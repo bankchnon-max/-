@@ -3541,7 +3541,7 @@ window.WPDAUTH = {
     const setSz=sewSetSizes();
     return (S.sewReturns||[]).filter(r=>!/^ยอดยกมา/.test(String(r.note||''))).map(r=>{
       const b=bag[r.batchId]||{}, size=COST.sizeKey(r.sizeFinished||b.sizeFinished||b.size||'');
-      const p=paid[r.id], rate=p?+p.line.rate||0:COST.sewRate(KSET, size), q=+r.qty||0;
+      const p=paid[r.id], rate=p?+p.line.rate||0:COST.sewRate(KSET, size), q=(+r.qty||0)+(+r.bad||0);   /* ค่าเย็บ = ที่รับกลับทั้งหมด (ใช้ได้ + เปื้อน) */
       const nm=String(r.sewerName||'').trim();
       return { r, b, size, cat:sewCat(r.productType||b.productType, size), rate, std:!p && !setSz.has(size), q, baht:p?+p.line.baht||0:r2(q*rate), sewer:(nm && nm!=='-')?nm:'ไม่ระบุช่าง',
         day:String(r.time||'').slice(0,10), paid:p?p.pay:null, sent:(sentBy[r.batchId]||[]) };

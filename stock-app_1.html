@@ -772,7 +772,9 @@
         <select id="retTypeSel"></select>
         <input id="retTypeName" list="dlProdType" placeholder="พิมพ์ประเภทใหม่" style="display:none;">
         <div class="rf" id="retQtyRow">
-          <div id="retQtyCell"><label>รับกลับมากี่ใบ</label><input id="retQty" type="number" inputmode="numeric"></div>
+          <div id="retQtyCell"><label>รับกลับมากี่ใบ (รวมที่เปื้อน)</label><input id="retQty" type="number" inputmode="numeric"></div>
+          <div id="retBadCell" style="max-width:150px;"><label>เปื้อน/เสีย (ใบ)</label><input id="retBad" type="number" inputmode="numeric" min="0" placeholder="0">
+            <div class="sumline" id="retBadHint" style="margin-top:3px;">หักออก ไม่เข้าสต๊อก</div></div>
           <div style="max-width:150px;"><label>ใช้ผ้ากี่ชิ้นต่อ 1 ใบ</label><input id="retPP" type="number" inputmode="numeric" min="1" value="1">
             <div class="sumline" style="margin-top:3px;">ส่งเย็บนับเป็นใบ = 1 · นับเป็นผืน (ปิกนิก 2 ผืน/ใบ) = 2</div></div>
           <div><label>ไซซ์หลังเย็บ (นิ้ว)</label><input id="retSizeFin" placeholder="เช่น 17.5x26">
@@ -1710,6 +1712,8 @@ window.WPDAUTH = {
       const sentByBatch={}, retByBatch={}, wdByBatch={};
       (sewSent||[]).forEach(s=>{ sentByBatch[s.batchId]=(sentByBatch[s.batchId]||0)+(+s.qty||0); });
       (sewReturns||[]).forEach(s=>{ retByBatch[s.batchId]=(retByBatch[s.batchId]||0)+(+s.qty||0); });
+      /* เปื้อน/เสียตอนรับกลับ: ไม่เข้าสต๊อก แต่ออกจากมือช่างแล้ว */
+      const badByBatch={}; (sewReturns||[]).forEach(s=>{ if(+s.bad) badByBatch[s.batchId]=(badByBatch[s.batchId]||0)+(+s.bad||0); });
       (fabricWithdraw||[]).forEach(w=>(w.picks||[]).forEach(p=>{ wdByBatch[p.batchId]=(wdByBatch[p.batchId]||0)+(+p.qty||0); }));
       const mixOut={}, mixIn={};
       (cutBatches||[]).forEach(b=>{ if(b.kind==='mix') (b.mixFrom||[]).forEach(m=>{ mixOut[m.batchId]=(mixOut[m.batchId]||0)+(+m.qty||0); mixIn[b.id]=(mixIn[b.id]||0)+(+m.qty||0); }); });
@@ -1724,7 +1728,8 @@ window.WPDAUTH = {
           cutSize:(cutKnown?b.size:null), cutKnown:cutKnown,
           sizeFinished:(b.sizeFinished||b.size), qtyCut:b.qtyCut, time:b.time, rollNo:b.rollNo,
           sent, returned, withdrawn, piecesPer:(isMix?1:pp), kind:b.kind||'', productType:b.productType||'', mixedOut,
-          cutBalance: r2(b.qtyCut-sent), sewingBalance: isMix?0:r2(sent-returned*pp), readyBalance: r2(returned-withdrawn-mixedOut) };
+          bad:(isMix?0:(badByBatch[b.id]||0)), stainPending:(+b.stainPending||0),
+          cutBalance: r2(b.qtyCut-sent), sewingBalance: isMix?0:r2(sent-(returned+(badByBatch[b.id]||0))*pp), readyBalance: r2(returned-withdrawn-mixedOut) };
       });
     },
     // สต๊อกพร้อมผลิต (นับจากรับกลับ หักเบิกไปแล้ว) แยกตามประเภทสินค้า+ชนิดผ้า+ไซซ์ — ผ้า/ไซซ์/ประเภทเดียวกันรวมเป็นก้อนเดียว
@@ -2842,7 +2847,7 @@ window.WPDAUTH = {
     $('tSewHist').querySelectorAll('[data-ss]').forEach(b=>b.onclick=async()=>{ if(!await ask('ลบรายการส่งเย็บนี้? (ยอดที่ถุงจะกลับมาเป็นรอส่งใหม่)'))return; S.sewSent=S.sewSent.filter(x=>x.id!==b.dataset.ss); await saveFabric(); rFabric(); toast('ลบแล้ว'); });
 
     $('tRetHist').innerHTML=retRows.length?'<tr><th><input type="checkbox" data-srall="1" style="width:auto;margin:0 6px 0 0;vertical-align:middle;"></th><th>วันที่รับกลับ</th><th>ถุง #</th><th>ชนิดผ้า</th><th>ไซซ์</th><th>ประเภทสินค้า</th><th>รับมา</th><th>ช่างเย็บ</th><th>หมายเหตุ</th></tr>'+
-      retRows.slice().reverse().map(s=>'<tr><td style="white-space:nowrap"><input type="checkbox" data-srsel="'+s.id+'" style="width:auto;margin:0 6px 0 0;vertical-align:middle;">'+(s.batchId?'<button class="ed" data-sred="'+s.batchId+'|'+s.id+'">แก้</button> ':'')+'<button class="x" data-sr="'+s.id+'">✕</button></td><td style="white-space:nowrap">'+thDate(s.time)+'</td><td>'+(s.batchId?'<a class="lnk" data-bagopen="'+s.batchId+'">#'+(s.batchNo||'—')+'</a>':'#'+(s.batchNo||'—'))+'</td><td><a class="lnk" data-fabopen="'+esc(s.fabricType)+'">'+esc(s.fabricType)+'</a></td><td>'+esc(s.size)+'</td><td>'+esc(s.productType||'—')+'</td><td>'+s.qty+'</td><td>'+esc(s.sewerName||'—')+'</td><td>'+esc(s.note||'')+'</td></tr>').join('')
+      retRows.slice().reverse().map(s=>'<tr><td style="white-space:nowrap"><input type="checkbox" data-srsel="'+s.id+'" style="width:auto;margin:0 6px 0 0;vertical-align:middle;">'+(s.batchId?'<button class="ed" data-sred="'+s.batchId+'|'+s.id+'">แก้</button> ':'')+'<button class="x" data-sr="'+s.id+'">✕</button></td><td style="white-space:nowrap">'+thDate(s.time)+'</td><td>'+(s.batchId?'<a class="lnk" data-bagopen="'+s.batchId+'">#'+(s.batchNo||'—')+'</a>':'#'+(s.batchNo||'—'))+'</td><td><a class="lnk" data-fabopen="'+esc(s.fabricType)+'">'+esc(s.fabricType)+'</a></td><td>'+esc(s.size)+'</td><td>'+esc(s.productType||'—')+'</td><td>'+s.qty+(+s.bad?' <span style="color:var(--red);white-space:nowrap">(เปื้อน '+s.bad+')</span>':'')+'</td><td>'+esc(s.sewerName||'—')+'</td><td>'+esc(s.note||'')+'</td></tr>').join('')
       :'<tr><td class="empty">'+(prodTypeFilter?'ประเภทนี้ยังไม่มีรายการ':'ยังไม่มีการรับกลับ')+'</td></tr>';
     $('tRetHist').querySelectorAll('[data-sred]').forEach(b=>b.onclick=()=>_openEdit('ret',b.dataset.sred));
     /* ลบหลายรายการ: ติ๊กแล้วกด "ลบที่เลือก" */
@@ -3162,6 +3167,7 @@ window.WPDAUTH = {
         '<div class="stat"><div class="v">'+st.cutBalance+'</div><div class="l">รอส่งเย็บ</div></div>'+
         '<div class="stat"><div class="v">'+st.sewingBalance+'</div><div class="l">อยู่ที่ช่าง (ชิ้น)</div></div>'+
         '<div class="stat"><div class="v">'+st.readyBalance+'</div><div class="l">พร้อมผลิต ('+(pp>1?'ใบ':'ชิ้น')+')</div></div></div>'+
+      (+b.stainPending?'<div class="sumline" style="margin-top:8px;color:var(--red);font-weight:600;">⚠ ตรวจไว้แล้ว เปื้อน '+(+b.stainPending)+' ใบ — ตอนรับกลับระบบจะหักให้</div>':'')+
       (sewText(batchId)?'<div class="sumline" style="margin-top:8px;">'+sewText(batchId)+(st.sewingBalance>0?' · <b>อยู่ที่ช่าง '+st.sewingBalance+' ชิ้น</b>':'')+'</div>':'')+
       '<div class="scr" style="margin-top:10px;"><table><tr><th>วันที่</th><th>ขั้น</th><th>รายละเอียด</th><th></th></tr>'+
         (b.kind==='mix'
@@ -3171,7 +3177,7 @@ window.WPDAUTH = {
           return row(x.time,'🔀 เทไปถุงคละ','<a class="lnk" data-bagopen="'+esc(x.id)+'">'+esc(x.batchNo)+'</a> · '+m.qty+' ใบ',''); }).join('')+
         sent.map(s=>row(s.time,'🧵 ส่งเย็บ',esc(s.sewerName||'ไม่ระบุช่าง')+' · '+s.qty+' ชิ้น · '+(s.productType?'<a class="lnk" data-ptopen="'+esc(s.productType)+'">'+esc(s.productType)+'</a>':'—')+(s.note?' · '+esc(s.note):''),
           '<button class="ed" data-fsedit="sent|'+s.id+'">แก้</button> <button class="x" data-fsdel="sent|'+s.id+'">✕</button>')).join('')+
-        rets.map(r=>row(r.time,'📦 รับกลับ',esc(r.sewerName||'ไม่ระบุช่าง')+' · '+r.qty+((+r.piecesPer||1)>1?' ใบ ('+r.piecesPer+' ผืน/ใบ)':' ชิ้น')+' · ไซซ์ '+esc(r.sizeFinished||b.size)+(r.note?' · '+esc(r.note):''),
+        rets.map(r=>row(r.time,'📦 รับกลับ',esc(r.sewerName||'ไม่ระบุช่าง')+' · '+(+r.bad?'ใช้ได้ ':'')+r.qty+((+r.piecesPer||1)>1?' ใบ ('+r.piecesPer+' ผืน/ใบ)':' ชิ้น')+(+r.bad?' · <b style="color:var(--red)">เปื้อน '+r.bad+'</b>':'')+' · ไซซ์ '+esc(r.sizeFinished||b.size)+(r.note?' · '+esc(r.note):''),
           '<button class="ed" data-fsedit="ret|'+r.id+'">แก้</button> <button class="x" data-fsdel="ret|'+r.id+'">✕</button>')).join('')+
         wds.map(w=>row(w.time,'🏭 ท้ายไลน์เบิก',w.qty+' '+(pp>1?'ใบ':'ชิ้น')+' <span style="color:var(--dim)">(แก้ที่แอพผลิต)</span>','')).join('')+
       '</table></div>'+
@@ -4048,6 +4054,8 @@ window.WPDAUTH = {
     const _old = !b.sizeFinished && String(b.time||'') < CUTSIZE_SINCE;
     if(retFillFor!==b.id){
       retFillFor=b.id; retAutoFin=''; retAutoNote=''; if(fin) fin.value=''; retAutoPP=$('retPP').value;
+      if($('retBad')) $('retBad').value = +b.stainPending ? String(+b.stainPending) : '';
+      if($('retBadHint')) $('retBadHint').innerHTML = +b.stainPending ? '<b style="color:var(--red)">ตรวจไว้แล้ว เปื้อน '+(+b.stainPending)+' ใบ</b> · หักออก ไม่เข้าสต๊อก' : 'หักออก ไม่เข้าสต๊อก';
       const sent=(S.sewSent||[]).filter(x=>x.batchId===b.id).sort((x,y)=>String(x.time).localeCompare(String(y.time))).pop();
       if(sent){ setPickOrNew('retTypeSel','retTypeName',sent.productType); setPickOrNew('retNameSel','retName',sent.sewerName); }
     }
@@ -4134,19 +4142,22 @@ window.WPDAUTH = {
       }
       const ppChange=list.filter(b=>(+bt(b).piecesPer||1)!==pp && b.returned>0);
       if(ppChange.length && !await ask('เปลี่ยนจำนวนผ้าต่อใบ?','ถุง #'+ppChange.map(b=>b.batchNo).join(', #')+' เคยรับกลับโดยนับคนละจำนวนผ้าต่อใบ\nครั้งนี้ '+pp+' ชิ้นต่อใบ — ยอดที่ช่างของถุงเหล่านี้จะคิดใหม่ ยืนยันไหม?')) return;
-      if(!await ask('รับกลับ '+list.length+' ถุงพร้อมกัน?','ถุง #'+list.map(b=>b.batchNo).join(', #')+' · '+list[0].fabricType+' '+list[0].size+'\nรวม '+list.reduce((a,b)=>a+qOf(b),0)+' ใบ'+(pp>1?' (ผ้า '+list.reduce((a,b)=>a+qOf(b)*pp,0)+' ชิ้น)':'')+'\nช่าง: '+(sewerName||'ไม่ระบุ')+' · สินค้า: '+(productType||'—'))) return;
+      const badOf=b=>Math.min(qOf(b), +b.stainPending||0), _bads=list.filter(b=>badOf(b)>0);
+      if(!await ask('รับกลับ '+list.length+' ถุงพร้อมกัน?','ถุง #'+list.map(b=>b.batchNo).join(', #')+' · '+list[0].fabricType+' '+list[0].size+'\nรวม '+list.reduce((a,b)=>a+qOf(b),0)+' ใบ'+(_bads.length?'\nหักเปื้อนที่ตรวจไว้: '+_bads.map(b=>'#'+b.batchNo+' '+badOf(b)+' ใบ').join(', '):'')+(pp>1?' (ผ้า '+list.reduce((a,b)=>a+qOf(b)*pp,0)+' ชิ้น)':'')+'\nช่าง: '+(sewerName||'ไม่ระบุ')+' · สินค้า: '+(productType||'—'))) return;
       const note=$('retNote').value.trim();
       list.forEach(b=>{ const x=bt(b), sizeFin=finRaw||x.sizeFinished||x.size;
         if(b.cutKnown) x.sizeFinished=sizeFin; else if(finRaw && finRaw!==x.size) x.sizeFinished=finRaw;
         if(pp>1 || x.piecesPer) x.piecesPer=pp;
-        S.sewReturns.push({ id:uid(), time:dateVal, batchId:b.batchId, batchNo:x.batchNo, fabricType:x.fabricType, size:x.size, sizeFinished:sizeFin, productType, qty:qOf(b), piecesPer:pp, sewerName, note }); });
+        const _bd=badOf(b), _r={ id:uid(), time:dateVal, batchId:b.batchId, batchNo:x.batchNo, fabricType:x.fabricType, size:x.size, sizeFinished:sizeFin, productType, qty:qOf(b)-_bd, piecesPer:pp, sewerName, note };
+        if(_bd) _r.bad=_bd; S.sewReturns.push(_r); delete x.stainPending; });
       await saveFabric(); $('retSizeFin').value=''; $('retPP').value='1'; $('retNote').value=''; retFillFor=null; retAutoFin=''; retAutoNote=''; retAutoPP='1';
       MULTI.ret=null; multiQty.ret={}; renderMulti('ret');
       rFabric(); toast('บันทึกรับกลับ '+list.length+' ถุงแล้ว — #'+list.map(b=>b.batchNo).join(', #'));
       return;
     }
-    const qty=+$('retQty').value;
+    const qty=+$('retQty').value, bad=Math.max(0,Math.round(+(($('retBad')||{}).value)||0));
     if(!qty){ toast('กรอกจำนวนที่รับกลับ'); return; }
+    if(bad>qty){ await info('ยอดเปื้อนมากกว่าที่รับกลับ','รับกลับ '+qty+' ใบ แต่กรอกเปื้อน '+bad+' ใบ'); return; }
     const batchId=$('retBatchSel').value;
     if(!batchId){ toast('เลือกถุงตัดที่จะรับกลับก่อน'); return; }
     const batch=S.cutBatches.find(b=>b.id===batchId); if(!batch){ toast('ไม่พบถุงนี้'); return; }
@@ -4172,11 +4183,13 @@ window.WPDAUTH = {
     }
     if(status.cutKnown) batch.sizeFinished=sizeFin; else if(finRaw && finRaw!==batch.size) batch.sizeFinished=finRaw;
     if(pp>1 || batch.piecesPer) batch.piecesPer=pp;
-    S.sewReturns.push({ id:uid(), time:dateVal, batchId, batchNo:batch.batchNo,
-      fabricType:batch.fabricType, size:batch.size, sizeFinished:sizeFin, productType, qty, piecesPer:pp, sewerName, note:$('retNote').value.trim() });
-    await saveFabric(); $('retQty').value=''; $('retSizeFin').value=''; $('retPP').value='1'; retFillFor=null; retAutoFin=''; retAutoNote=''; retAutoPP='1'; /* ชื่อผู้เย็บค้างไว้ */ $('retNote').value='';
+    const _rec={ id:uid(), time:dateVal, batchId, batchNo:batch.batchNo,
+      fabricType:batch.fabricType, size:batch.size, sizeFinished:sizeFin, productType, qty:qty-bad, piecesPer:pp, sewerName, note:$('retNote').value.trim() };
+    if(bad) _rec.bad=bad;
+    S.sewReturns.push(_rec); delete batch.stainPending;
+    await saveFabric(); $('retQty').value=''; if($('retBad')) $('retBad').value=''; if($('retBadHint')) $('retBadHint').textContent='หักออก ไม่เข้าสต๊อก'; $('retSizeFin').value=''; $('retPP').value='1'; retFillFor=null; retAutoFin=''; retAutoNote=''; retAutoPP='1'; /* ชื่อผู้เย็บค้างไว้ */ $('retNote').value='';
     // ประเภทสินค้าค้างไว้ จนกว่าจะเปลี่ยนเอง
-    rFabric(); toast('บันทึกรับกลับถุง #'+batch.batchNo+' แล้ว — '+qty+' ใบ'+(pp>1?' (ผ้า '+(qty*pp)+' ชิ้น)':''));
+    rFabric(); toast('บันทึกรับกลับถุง #'+batch.batchNo+' แล้ว — '+(bad?'ใช้ได้ '+(qty-bad)+' ใบ · เปื้อน '+bad+' ใบ':qty+' ใบ')+(pp>1?' (ผ้า '+(qty*pp)+' ชิ้น)':''));
   };
   $('btnProdTypeTh').onclick=async()=>{
     const t=$('prodTypeThSel').value; if(!t){ toast('เลือกประเภทสินค้าก่อน'); return; }
@@ -5535,7 +5548,7 @@ window.WPDAUTH = {
     S.sewSent.filter(x=>inRange(x,from,to)).forEach(s=>rows.push([ymd(s.time),hhmm(s.time),s.batchNo||'',s.fabricType,s.size,s.productType||'',s.qty,s.sewerName||'',s.note||'']));
     rows.push([]);
     rows.push(['[รับกลับจากเย็บ]']); rows.push(['วันที่','ถุง #','ชนิดผ้า','ไซซ์','ประเภทสินค้า','รับมา','ผู้เย็บ','หมายเหตุ']);
-    S.sewReturns.filter(x=>inRange(x,from,to)).forEach(s=>rows.push([ymd(s.time),s.batchNo||'',s.fabricType,s.size,s.productType||'',s.qty,s.sewerName||'',s.note||'']));
+    S.sewReturns.filter(x=>inRange(x,from,to)).forEach(s=>rows.push([ymd(s.time),s.batchNo||'',s.fabricType,s.size,s.productType||'',s.qty,s.sewerName||'',(+s.bad?'เปื้อน '+s.bad+(s.note?' | ':''):'')+(s.note||'')]));
     rows.push([]);
     rows.push(['[เบิกผ้าไปผลิต]']); rows.push(['วันที่','เวลา','ชนิดผ้า','ไซซ์','จำนวน','หยิบจากถุง','หมายเหตุ']);
     PROD.fabricWd.filter(x=>inRange(x,from,to)).forEach(w=>rows.push([ymd(w.time),hhmm(w.time),w.fabricType,w.size,w.qty,(w.picks||[]).map(p=>'#'+p.batchNo+':'+p.qty).join(' '),w.note||'']));

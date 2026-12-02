@@ -2500,7 +2500,7 @@ window.WPDAUTH = {
   function rTop(){
     const o=active();
     $('chipOrder').textContent = o ? o.customer+' — '+o.code : 'ยังไม่ได้เลือก';
-    $('chipTime').textContent = o&&o.startedAt ? 'เริ่ม '+hhmm(o.startedAt) : '';
+    $('chipTime').textContent = o&&(o.dayStartedAt||o.startedAt) ? 'เริ่มวันนี้ '+hhmm(o.dayStartedAt||o.startedAt) : '';
     const b=$('banner'); b.className='banner';
     if (o&&o.due){
       const diff=minsBetween(o.due,localISO());
@@ -2522,8 +2522,12 @@ window.WPDAUTH = {
   function queueTail(){ return queueList().reduce((m,o)=>Math.max(m,+o.queue||0),0)+1; }
   function queueRenum(){ queueList().forEach((o,i)=>{ o.queue=i+1; }); }
   function queuePos(o){ return queueList().findIndex(x=>x.id===o.id)+1; }
-  function startOrder(o){ if(!o) return; if(!o.startedAt) o.startedAt=localISO(); o.status='active'; o.queue=null; S.activeId=o.id; if(S.activeFeedId===o.id) S.activeFeedId=null; }
-  /* ═══ วันใหม่ = ใบใหม่ ═══ */
+  function markOrderStart(o){
+    const now=localISO(); if(!o.startedAt) o.startedAt=now;
+    if(dayOf(o.dayStartedAt||o.startedAt)!==todayStr()) o.dayStartedAt=now;
+  }
+  function startOrder(o){ if(!o) return; markOrderStart(o); o.status='active'; o.queue=null; S.activeId=o.id; if(S.activeFeedId===o.id) S.activeFeedId=null; }
+  /* ═══ วันใหม่ = เลขแพ็คเริ่มใหม่ · ใช้ออเดอร์และยอดเบิกเดิม ═══ */
   const ROLL_KEYS=['line','scrap','carry','feed','use','wd','fabricWd','bagWd','bagUse','caseUse','sheetWd','sheetUse','gasSwaps'];
   function lastActOf(ids){   /* เวลารายการล่าสุดของแต่ละออเดอร์ (ทุกชนิดรายการ) */
     const want=new Set(ids), m={};
@@ -2532,6 +2536,8 @@ window.WPDAUTH = {
     return m;
   }
   function packsOf(o){ return S.line.filter(l=>l.orderId===o.id).length; }
+  function packsToday(o){ return S.line.filter(l=>l.orderId===o.id && dayOf(l.time)===todayStr()).length; }
+  function nextPackSeq(o){ return S.line.filter(l=>l.orderId===o.id && dayOf(l.time)===todayStr()).reduce((m,l)=>Math.max(m,+l.seq||0),0)+1; }
   async function dayRollover(){
     if(!S.orders.length || modalOpen || formDirty || (typeof typing==='function' && typing())) return;
     const today=localISO().slice(0,10);
@@ -2539,7 +2545,7 @@ window.WPDAUTH = {
     if(!cand.length) return;
     const la=lastActOf(cand.map(o=>o.id)); let n=0;
     cand.forEach(o=>{
-      const last=[la[o.id]||'', String(o.startedAt||'')].sort().pop();
+      const last=[la[o.id]||'', String(o.startedAt||''), String(o.dayStartedAt||'')].sort().pop();
       if(!last || last.slice(0,10)>=today) return;
       o.status='done'; o.finishedAt=last.slice(0,19); o.autoClosed=today; o.queue=null; n++;
       if(S.activeId===o.id) S.activeId=null;
@@ -2548,21 +2554,17 @@ window.WPDAUTH = {
     });
     if(!n) return;
     await saveOrders(); rTop(); renderPanel(false);
-    toast('วันใหม่ — ปิดใบที่ค้างจากวันก่อนให้แล้ว '+n+' ใบ · จะทำต่อกด "ทำต่อวันนี้"');
+    toast('วันใหม่ — พักงานค้างจากวันก่อน '+n+' ออเดอร์ · กด "ทำต่อวันนี้" เพื่อใช้ออเดอร์และยอดเบิกเดิม');
   }
   setTimeout(dayRollover, 6000); setInterval(dayRollover, 60000);
-  /* ทำต่อวันนี้ = เปิดใบใหม่ สเปค/สูตรเดิม · จำนวนสั่ง = ที่เหลือ · เข้าหัวคิว */
+  /* ทำต่อวันนี้: เปิดออเดอร์เดิมเข้าคิว เก็บจำนวนสั่ง ประวัติ และรายการเบิกไว้ */
   async function contOrder(o){
-    if(!o) return;
-    const packs=packsOf(o), rem=Math.max(0,(+o.orderedPacks||0)-packs);
-    const n={ id:uid(), customer:o.customer, code:o.code, orderedPacks:rem||(+o.orderedPacks||0),
-      productType:o.productType, category:o.category, picnicSize:o.picnicSize||null, recipeVer:1, recipeLog:[],
-      fibers:(o.fibers||[]).map(f=>({name:f.name,kg:f.kg})), recipeTargetKg:o.recipeTargetKg||0, spec:Object.assign({},o.spec||{}),
-      due:null, status:'pending', startedAt:null, finishedAt:null, createdAt:localISO(), contOf:o.id };
-    if(!isPicnic(n)) n.queue=0;
-    S.orders.push(n); queueRenum();
-    await saveOrders(); rOrders();
-    toast('เปิดใบใหม่ '+o.customer+' — '+o.code+' · สั่ง '+n.orderedPacks+' แพ็ค'+(queuePos(n)?' · คิวที่ '+queuePos(n):''));
+    if(!o || o.status!=='done') return;
+    o.status='pending'; o.finishedAt=null; delete o.autoClosed;
+    if(!isPicnic(o)) o.queue=0;
+    queueRenum();
+    await saveOrders(); rTop(); rOrders();
+    toast('ทำต่อออเดอร์เดิม '+o.customer+' — '+o.code+' · วันนี้แพ็คถัดไปเลข '+nextPackSeq(o)+(queuePos(o)?' · คิวที่ '+queuePos(o):''));
   }
   /* คิว: บอกว่าตั้งสูตร/Standard ไว้แล้วหรือยัง — พร้อม = ถึงคิวกดเริ่มได้เลย */
   function preBadge(o){ const miss=[]; if(!(CALC.stdPerPack(o.spec)>0)) miss.push('Standard'); if(!isPicnic(o) && !(o.fibers||[]).length) miss.push('สูตร');
@@ -2580,7 +2582,7 @@ window.WPDAUTH = {
       (q.length?q.map(row).join('')+'<div class="sumline" style="margin-top:6px;">กด 🏁 จบงานแล้ว แอปจะเริ่ม <b>'+esc(((S.activeFeedId && S.activeFeedId!==S.activeId && q.find(x=>x.id===S.activeFeedId))||q[0]).customer)+'</b> ให้เลย</div>'
         :'<div class="empty">ยังไม่มีออเดอร์ในคิว — ออเดอร์ที่เพิ่มใหม่จะต่อคิวให้เอง หรือกด "+ เข้าคิว" ที่ออเดอร์ด้านล่าง</div>')+
       (function(){ const td=localISO().slice(0,10), L=S.orders.filter(o=>o.autoClosed===td && !S.orders.some(x=>x.contOf===o.id));
-        return L.length?'<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);"><div class="sumline" style="margin:0 0 4px;">ปิดใบที่ค้างจากวันก่อนให้แล้ว — วันนี้นับใหม่ ถ้าจะทำต่อกด "ทำต่อวันนี้"</div>'+
+        return L.length?'<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);"><div class="sumline" style="margin:0 0 4px;">งานค้างจากวันก่อน — กด "ทำต่อวันนี้" ใช้ออเดอร์เดิม เลขแพ็คของวันใหม่เริ่มที่ 1</div>'+
           L.map(o=>'<div class="qrow"><div class="qtx"><b>'+esc(o.customer)+'</b> — '+esc(o.code)+' <span style="color:var(--dim)">· ทำไป '+packsOf(o)+(o.orderedPacks?'/'+o.orderedPacks:'')+' แพ็ค เมื่อ '+thDate(o.finishedAt)+'</span></div>'+
             '<div class="qbtns"><button class="btn sec sm" data-qcont="'+o.id+'">↻ ทำต่อวันนี้</button></div></div>').join('')+'</div>':''; })();
     el.querySelectorAll('[data-qcont]').forEach(b=>b.onclick=()=>contOrder(orderById(b.dataset.qcont)));
@@ -2668,7 +2670,7 @@ window.WPDAUTH = {
           (!done && !on && !isPicnic(o) && !queuePos(o) ? '<button class="btn sm" data-qin="'+o.id+'">+ เข้าคิว</button>' : '')+
           (!done?'<button class="btn sec sm" data-pre="'+o.id+'">⚙️ ตั้งค่าล่วงหน้า</button>':'')+
           '<button class="btn sec sm" data-edit="'+o.id+'">แก้ไข</button>'+
-          (done?(String(o.finishedAt||'').slice(0,10)<localISO().slice(0,10)?'<button class="btn sec sm" data-qcont="'+o.id+'">↻ ทำต่อวันนี้ (ใบใหม่)</button>':'<button class="btn sec sm" data-reopen="'+o.id+'">เปิดงานใหม่</button>'):'')+
+          (done?(String(o.finishedAt||'').slice(0,10)<localISO().slice(0,10)?'<button class="btn sec sm" data-qcont="'+o.id+'">↻ ทำต่อวันนี้ (ออเดอร์เดิม)</button>':'<button class="btn sec sm" data-reopen="'+o.id+'">เปิดงานใหม่</button>'):'')+
           '<button class="btn dg sm" data-del="'+o.id+'">ลบ</button>'+
         '</div></div>';
     }).join('');
@@ -2676,7 +2678,7 @@ window.WPDAUTH = {
     g.querySelectorAll('[data-sel]').forEach(el=>el.onclick=async()=>{
       const o=orderById(el.dataset.sel); if(!o) return;
       if (o.status==='done'){ toast('ออเดอร์นี้จบงานแล้ว — กด "เปิดงานใหม่" ก่อน'); return; }
-      if (!o.startedAt) o.startedAt=localISO();
+      markOrderStart(o);
       /* งานปิกนิก = งานของจุดแพ็คปิกนิก (แท็บ 🧺 ปิกนิก) ไม่ใช่งานของไลน์ */
       if (isPicnic(o)){ o.status='active'; S.activePicnicId=o.id; await saveOrders(); rOrders(); toast('งานปิกนิก: '+o.customer+' — แพ็คที่แท็บ 🧺 ปิกนิก'); show('pic'); return; }
       const was=orderById(S.activeId); let back=null;
@@ -4007,7 +4009,7 @@ window.WPDAUTH = {
   }
   if($('picOrderSel')) $('picOrderSel').onchange=async()=>{
     const id=$('picOrderSel').value||null, o=id?orderById(id):null;
-    S.activePicnicId=id; if(o){ if(!o.startedAt) o.startedAt=localISO(); if(o.status!=='done') o.status='active'; }
+    S.activePicnicId=id; if(o){ markOrderStart(o); if(o.status!=='done') o.status='active'; }
     await saveOrders(); rTop(); rLine(true); toast(o?'จุดแพ็คปิกนิก: '+o.customer+' — '+o.code:'ยังไม่ได้เลือกงานปิกนิก');
   };
   function rLine(force){
@@ -4048,7 +4050,7 @@ window.WPDAUTH = {
     $('stdBox').innerHTML = o
       ? (std? '<div class="v">'+std+' กก.</div><div class="l">น้ำหนัก Standard ต่อแพ็ค (ต้องคุมให้ได้)</div>'+
           '<div class="brk">'+o.spec.weightPerPiece+' กก./ชิ้น × '+o.spec.piecesPerPack+' ชิ้น + '+bagSummary(o.spec)+'<br>'+
-          '<br>Standard เฉลี่ยต่อชิ้นรวมถุง '+CALC.stdPerPiece(o.spec)+' กก. · ผลิตแล้ว '+packs+
+          '<br>Standard เฉลี่ยต่อชิ้นรวมถุง '+CALC.stdPerPiece(o.spec)+' กก. · วันนี้ '+packsToday(o)+' แพ็ค · ผลิตสะสม '+packs+
           (o.orderedPacks?' / '+o.orderedPacks:'')+' แพ็ค'+
           (function(){
             const rs=S.line.filter(l=>l.orderId===o.id);
@@ -4065,7 +4067,7 @@ window.WPDAUTH = {
       const fb=$('btnFinish'); if(!fb) return;
       fb.className='bigbtn stop';
       fb.innerHTML='<span class="ic">🏁</span><span class="tx">จบงาน</span>'+
-        (o?'<span class="sub">'+esc(o.customer)+' · '+packs+' แพ็ค</span>':'');
+        (o?'<span class="sub">'+esc(o.customer)+' · วันนี้ '+packsToday(o)+' แพ็ค · สะสม '+packs+' แพ็ค</span>':'');
     })();
     $('btnPack').disabled=!o||!std;
     $('btnPack').style.opacity=(!o||!std)?.45:1;
@@ -4709,7 +4711,7 @@ window.WPDAUTH = {
     const _t=todayStr();
     /* แพ็คปิกนิกจากจุดแพ็ค ไม่นับเป็นการเดินของไลน์ (และกลับกัน) */
     const rows=S.line.filter(l=>dayOf(l.time)===_t && (isPicnic(o) ? l.orderId===o.id : !isPicnic(orderById(l.orderId))));
-    if(!rows.length) return (o.startedAt && dayOf(o.startedAt)===_t) ? o.startedAt : null;
+    if(!rows.length){ const st=o.dayStartedAt||o.startedAt; return st && dayOf(st)===_t ? st : null; }
     return rows.reduce((m,l)=>l.time>m?l.time:m,rows[0].time);
   }
   function beep(){
@@ -4768,11 +4770,9 @@ window.WPDAUTH = {
   function addPack0(gapReason,gapMin,flagged,actual,actualPc,partNum){
     const o=active(); const std=CALC.stdPerPack(o.spec);
     const t=todayStr();
-    /* เลขแพ็คนับต่อจากสินค้าตัวเดียวกันที่ทำวันนี้ (เปิดออเดอร์ใหม่ทำต่อ ไม่เริ่ม 1 ซ้ำ — ตอนเช็คขึ้นรถไม่สับสน) */
-    const _code=String(o.code||'').trim();
-    const seq=S.line.filter(l=>dayOf(l.time)===t && (l.orderId===o.id || (_code && String((orderById(l.orderId)||{}).code||'').trim()===_code)))
-      .reduce((m,l)=>Math.max(m,+l.seq||0),0)+1;
-    const prevRows=S.line.filter(l=>l.orderId===o.id);
+    /* ออเดอร์เดิม: วันใหม่เริ่ม 1 วันเดียวกันทำต่อเลขเดิม · ไม่ปนกับออเดอร์อื่น */
+    const seq=nextPackSeq(o);
+    const prevRows=S.line.filter(l=>l.orderId===o.id && dayOf(l.time)===t);
     const cumPrev=prevRows.reduce((s,l)=>s+(+l.stdPerPack||0),0);
     const cumActPrev=prevRows.reduce((s,l)=>s+((l.actualWeight!=null?+l.actualWeight:+l.stdPerPack)||0),0);
     const act = (actual==null||actual==='') ? null : r3(+actual);
@@ -5281,16 +5281,21 @@ window.WPDAUTH = {
 
   /* ---------- ปลอกหมอนที่เบิกมาไว้ที่ไลน์ (โครงเดียวกับก้อนใย/กระสอบถุง) ----------
      เบิกถุงบรรจุผ้า = ยกปลอกมาที่ไลน์ · บันทึก 1 แพ็ค = ใช้ปลอกเท่าจำนวนชิ้นต่อแพ็ค */
+  function priorOrderIds(o){
+    const ids=new Set(); let p=o;
+    while(p && !ids.has(p.id)){ ids.add(p.id); p=p.contOf?orderById(p.contOf):null; }
+    return ids;
+  }
   function caseLots(o){
-    const sp=o.spec||{}, fab=sp.fabricType, want=normSize(sp.fabricSize||'');
+    const sp=o.spec||{}, fab=sp.fabricType, want=normSize(sp.fabricSize||''), ids=priorOrderIds(o);
     if(!fab) return [];
     const bs=fabBatchesNow();
-    const sizeOf=id=>{ const b=bs.find(x=>x.batchId===id); return b?[b.size,b.cutSize]:[]; };
+    const sizeOf=id=>{ const b=bs.find(x=>x.batchId===id); return b?[normSize(b.size),normSize(b.cutSize)]:[]; };
     const used={}; (S.caseUse||[]).forEach(u=>{ const k=u.fwId+'\u0000'+u.batchId; used[k]=(used[k]||0)+(+u.pieces||0); });
     const lots=[];
     const since=trackSince(S.caseUse), tracked=new Set((S.caseUse||[]).map(u=>u.fwId));
     /* ปลอกที่เบิกให้ออเดอร์นี้นับเสมอ แม้ชื่อผ้าในสเปคพิมพ์ไม่ตรงกับชื่อในสต๊อก (เช่น ผ้าขาวริ้ว90 / ผ้าริ้ว90g) */
-    (S.fabricWd||[]).filter(w=>(w.fabricType===fab || w.orderId===o.id) && !fwHeldFor(w,o) && (String(w.time)>=since || tracked.has(w.id))).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(w=>{
+    (S.fabricWd||[]).filter(w=>(w.fabricType===fab || ids.has(w.orderId)) && !fwHeldFor(w,o) && (String(w.time)>=since || tracked.has(w.id))).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(w=>{
       (w.picks||[]).forEach(p=>{
         if(want && normSize(w.size)!==want && !sizeOf(p.batchId).includes(want)) return;
         const rem=(+p.qty||0)-(used[w.id+'\u0000'+p.batchId]||0);
@@ -5311,13 +5316,13 @@ window.WPDAUTH = {
     return { root, recv, used, left:recv-used, list:(root.custCaseIn||[]) };
   }
   /* เบิกรอไว้ให้ออเดอร์อื่นที่ยังไม่จบ → กันไว้ ไม่ให้งาน o หยิบ (ออเดอร์นั้นจบ/ถูกลบ = ปล่อยให้ใช้ได้) */
-  function fwHeldFor(w,o){ if(!w.pre || w.orderId===o.id) return false; const t=orderById(w.orderId); return !!t && t.status!=='done'; }
+  function fwHeldFor(w,o){ if(!w.pre || priorOrderIds(o).has(w.orderId)) return false; const t=orderById(w.orderId); return !!t && t.status!=='done'; }
   /* ปลอกที่เบิกรอไว้ให้ออเดอร์นี้ (ยังไม่ได้ใช้) */
-  function fwPreQty(o){ const used={}; (S.caseUse||[]).forEach(u=>{ used[u.fwId]=(used[u.fwId]||0)+(+u.pieces||0); });
-    return (S.fabricWd||[]).filter(w=>w.pre&&w.orderId===o.id).reduce((s,w)=>s+Math.max(0,(+w.qty||0)-(used[w.id]||0)),0); }
+  function fwPreQty(o){ const ids=priorOrderIds(o), used={}; (S.caseUse||[]).forEach(u=>{ used[u.fwId]=(used[u.fwId]||0)+(+u.pieces||0); });
+    return (S.fabricWd||[]).filter(w=>w.pre&&ids.has(w.orderId)).reduce((s,w)=>s+Math.max(0,(+w.qty||0)-(used[w.id]||0)),0); }
   /* สถานะเบิกผ้ารอของออเดอร์หมอน: ต้องใช้ = สั่ง × ใบ/แพ็ค · ครบ / ยังขาด / ยังไม่เบิก */
   function fwPreState(o){
-    const sp=o.spec||{}, need=(+o.orderedPacks||0)*(+sp.piecesPerPack||1), got=fwPreQty(o);
+    const sp=o.spec||{}, need=Math.max(0,(+o.orderedPacks||0)-packsOf(o))*(+sp.piecesPerPack||1), got=fwPreQty(o);
     const k=need>0&&got>=need?'full':got>0?'part':'none';
     const html=k==='full'?'<span class="bdg ok">✅ เบิกผ้าครบแล้ว '+got+' ใบ — ไม่ต้องเบิกเพิ่ม</span>'
       :k==='part'?'<span class="bdg warn">🧷 เบิกผ้ารอไว้ '+got+(need?'/'+need+' ใบ — ยังขาด '+(need-got)+' ใบ':' ใบ')+'</span>'
@@ -5350,7 +5355,7 @@ window.WPDAUTH = {
     if(sp.fabricType && [...fs.options].some(x=>x.value===sp.fabricType)){ fs.value=sp.fabricType; refreshFwSelects(); }
     const z=normSize(sp.fabricSize||''), ss=$('fwSizeSel');
     if(z && [...ss.options].some(x=>x.value===z)) ss.value=z;
-    const need=Math.max(0,(+o.orderedPacks||0)*(+sp.piecesPerPack||1)-fwPreQty(o));
+    const need=Math.max(0,Math.max(0,(+o.orderedPacks||0)-packsOf(o))*(+sp.piecesPerPack||1)-fwPreQty(o));
     if(need) $('fwQty').value=need;
     renderFwList(); updateFwPreview();
   }
@@ -6089,7 +6094,7 @@ window.WPDAUTH = {
     const nextId = _qn ? _qn.id : null;
     if(nextId){
       const nx=orderById(nextId);
-      if(!nx.startedAt) nx.startedAt=localISO();
+      markOrderStart(nx);
       nx.status='active'; nx.queue=null;
     }
     queueRenum();

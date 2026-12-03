@@ -182,6 +182,7 @@ const CustomerCaseStock=(()=>{
   return {owner,orderOwner,book,states,signature,freezeOwner,apply};
 })();
 </script>
+<style id="end-shift-style">#fr .bigbtn.shift{background:#5d91d4;color:#081e3b;border-color:#3f70ad;box-shadow:0 5px 0 #365f91}#fr .bigbtn:disabled{opacity:.45;cursor:default}#shiftCarryBox{border:1px solid #6893ce;background:var(--surface,#fff)}.shift-resume-row{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:10px 0}.shift-resume-row+.shift-resume-row{border-top:1px solid var(--line,#dce3e8)}@media(max-width:650px){#fr .bigactions{flex-wrap:wrap}#fr #btnEndShift{order:3;flex-basis:100%}.shift-resume-row{align-items:stretch;flex-direction:column}}</style>
 </head>
 <body>
 <style>
@@ -808,23 +809,43 @@ const CustomerCaseStock=(()=>{
     #fr .sidemenu .smlist .savechip { padding:10px 13px; font-size:14.5px; }
   }
 </style>
+<style id="menu-collapse-style">@media(min-width:1000px){
+  #fr .menubtn,#fr .sidemenu .smclose{display:inline-flex;align-items:center;justify-content:center}
+  #fr.side-collapsed{padding-left:0}
+  #fr.side-collapsed .sidemenu{transform:translateX(-105%);visibility:hidden;pointer-events:none}
+  #fr.side-collapsed .topbar .applogo{display:block}
+  #fr.side-collapsed .toast{left:50%}
+}
+</style>
 <script>
-/* เมนูด้านข้าง: ☰ เปิด · ✕ / แตะพื้นหลัง / Esc ปิด · ปุ่มหน้ารวม + โหมดสว่าง/มืด (ธีมสร้างไว้ข้างชิปบันทึก) ย้ายมาไว้ในเมนู */
+/* Sidebar: pinned or collapsed on desktop, overlay drawer on smaller screens. */
 (function(){
-  var m=document.getElementById('sideMenu'), bk=document.getElementById('sideBack');
-  function open(){ m.classList.add('open'); bk.classList.add('show'); m.setAttribute('aria-hidden','false'); }
-  function close(){ m.classList.remove('open'); bk.classList.remove('show'); m.setAttribute('aria-hidden','true'); }
+  var root=document.getElementById('fr'),m=document.getElementById('sideMenu'),bk=document.getElementById('sideBack'),btn=document.getElementById('menuBtn'),x=document.getElementById('sideClose');
+  var mq=window.matchMedia('(min-width:1000px)'),key='wpd_factory_menu_collapsed',collapsed=false;
+  try{collapsed=localStorage.getItem(key)==='1';}catch(e){}
+  btn.setAttribute('aria-controls','sideMenu');x.setAttribute('aria-controls','sideMenu');
+  function sync(){
+    root.classList.toggle('side-collapsed',collapsed);
+    var visible=mq.matches?!collapsed:m.classList.contains('open');
+    m.setAttribute('aria-hidden',visible?'false':'true');m.inert=!visible;
+    btn.setAttribute('aria-expanded',visible?'true':'false');btn.setAttribute('aria-label',visible?'พับเมนู':'เปิดเมนู');btn.title=visible?'พับเมนู':'เปิดเมนู';
+    x.setAttribute('aria-label',mq.matches?'พับเมนู':'ปิดเมนู');x.title=mq.matches?'พับเมนู':'ปิดเมนู';x.textContent=mq.matches?'‹':'✕';
+  }
+  function store(v){collapsed=v;try{localStorage.setItem(key,v?'1':'0');}catch(e){}sync();}
+  function open(){if(mq.matches)store(false);else{m.classList.add('open');bk.classList.add('show');sync();}}
+  function close(){if(mq.matches)store(true);else{m.classList.remove('open');bk.classList.remove('show');sync();}if(m.contains(document.activeElement))btn.focus();}
+  function changed(){m.classList.remove('open');bk.classList.remove('show');sync();}
   window.sideMenuClose=close;
-  document.getElementById('menuBtn').onclick=open;
-  document.getElementById('sideClose').onclick=close; bk.onclick=close;
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && m.classList.contains('open')) close(); });
-  document.getElementById('roleChip').addEventListener('click', close);   /* หัวหน้า → หน้าต่างใส่รหัส */
-  document.querySelectorAll('#sideTabs .nb').forEach(function(b){ b.addEventListener('click', close); });
-  document.addEventListener('DOMContentLoaded',function(){
-    var L=document.getElementById('sideList');
-    ['wpdMode','wpdHub'].forEach(function(id){ var e=document.getElementById(id); if(e) L.insertBefore(e, L.firstChild); });
-  });
+  btn.onclick=function(){if(mq.matches){store(!collapsed);}else if(m.classList.contains('open'))close();else open();};
+  x.onclick=close;bk.onclick=close;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(m.classList.contains('open')||(mq.matches&&!collapsed&&(m.contains(document.activeElement)||document.activeElement===btn))))close();});
+  document.getElementById('roleChip')?.addEventListener('click',function(){if(!mq.matches)close();});
+  document.querySelectorAll('#sideTabs .nb').forEach(function(b){b.addEventListener('click',function(){if(!mq.matches)close();});});
+  if(mq.addEventListener)mq.addEventListener('change',changed);else mq.addListener(changed);
+  document.addEventListener('DOMContentLoaded',function(){var L=document.getElementById('sideList');['wpdMode','wpdHub'].forEach(function(id){var e=document.getElementById(id);if(e)L.insertBefore(e,L.firstChild);});});
+  changed();
 })();
+
 </script>
 <script>
 /* ขนาดตัวหนังสือ (จำแยกแต่ละเครื่อง) — กดที่ชิปวน ปกติ → ใหญ่ → ใหญ่มาก · ค่าเริ่มต้น = ใหญ่ */
@@ -841,7 +862,8 @@ const CustomerCaseStock=(()=>{
   <div class="content"><div id="departmentBar" class="card" data-wfold="no" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px"></div>
 
     <!-- 1. ORDERS -->
-    <div class="panel" id="p-order">
+    <div id="shiftCarryBox" class="card" data-wfold="no" style="display:none"></div>
+      <div class="panel" id="p-order">
       <h2 class="pgtitle">ออเดอร์</h2>
       <div id="nowBox"></div>
       <div class="card">
@@ -1057,6 +1079,7 @@ const CustomerCaseStock=(()=>{
       </div>
       <div class="card bigactions">
         <button class="bigbtn pause" id="btnBreak"><span class="ic">⏸</span><span class="tx">พักงาน</span></button>
+        <button type="button" class="bigbtn shift" id="btnEndShift"><span class="ic">🌙</span><span class="tx">เลิกงานวันนี้</span><span class="sub">เก็บออเดอร์เดิมไว้ทำต่อ</span></button>
         <button class="bigbtn stop" id="btnFinish"><span class="ic">🏁</span><span class="tx">จบงาน</span></button>
       </div>
       <div class="card" id="cardLineLog">
@@ -2333,17 +2356,19 @@ window.WPDAUTH = {
   }
   function pinWorkDepartment(side){if(!validDepartment(side))return;workDepartment=side;departmentChoice=side;try{localStorage.setItem('wpd_work_department',side);localStorage.setItem('wpd_record_department',side);}catch(e){}}
   function departmentActiveOrder(side){
+    if(departmentShiftHold(side||workstationDepartment()))return null;
     const key=side||workstationDepartment(),mapped=orderById((S.activeBySide||{})[key]),legacy=orderById(S.activeId);
     const good=o=>o&&o.status==='active'&&!isPicnic(o)&&fiberSide(o)===key;
     return good(mapped)?mapped:good(legacy)?legacy:S.orders.filter(good).sort((a,b)=>String(b.startedAt||b.createdAt||'').localeCompare(String(a.startedAt||a.createdAt||'')))[0]||null;
   }
   function departmentFeedOrder(side){
+    if(departmentShiftHold(side||workstationDepartment()))return null;
     const key=side||workstationDepartment(),mapped=orderById((S.activeFeedBySide||{})[key]),legacy=orderById(S.activeFeedId);
-    const good=o=>o&&o.status!=='done'&&!isPicnic(o)&&fiberSide(o)===key;
+    const good=o=>o&&o.status!=='done'&&!isShiftPaused(o)&&!isPicnic(o)&&fiberSide(o)===key;
     return good(mapped)?mapped:good(legacy)?legacy:departmentActiveOrder(key);
   }
   function setDepartmentActive(o,side){
-    const key=side||(o?fiberSide(o):workstationDepartment());S.activeBySide=Object.assign({},S.activeBySide||{});
+    const key=side||(o?fiberSide(o):workstationDepartment());if(o)clearDepartmentShiftHold(key);S.activeBySide=Object.assign({},S.activeBySide||{});
     if(o)S.activeBySide[key]=o.id;else delete S.activeBySide[key];
     S.activeId=o?o.id:null;departmentLastActive=S.activeId;pinWorkDepartment(key);
   }
@@ -2356,7 +2381,7 @@ window.WPDAUTH = {
     S.activeBySide=Object.assign({},S.activeBySide||{});S.activeFeedBySide=Object.assign({},S.activeFeedBySide||{});
     if(S.activeId!==departmentLastActive){const o=orderById(S.activeId);if(o&&o.status==='active'&&!isPicnic(o)){S.activeBySide[fiberSide(o)]=o.id;pinWorkDepartment(fiberSide(o));}departmentLastActive=S.activeId;}
     if(S.activeFeedId!==departmentLastFeed){const o=orderById(S.activeFeedId);if(o&&o.status!=='done'){S.activeFeedBySide[fiberSide(o)]=o.id;if(current==='feed')pinWorkDepartment(fiberSide(o));}else delete S.activeFeedBySide[workstationDepartment()];departmentLastFeed=S.activeFeedId;}
-    ['sheet','pillow'].forEach(side=>{const o=departmentActiveOrder(side);if(o)S.activeBySide[side]=o.id;else delete S.activeBySide[side];const f=orderById(S.activeFeedBySide[side]);if(!f||f.status==='done'||fiberSide(f)!==side)delete S.activeFeedBySide[side];});
+    ['sheet','pillow'].forEach(side=>{const o=departmentActiveOrder(side);if(o)S.activeBySide[side]=o.id;else delete S.activeBySide[side];const f=orderById(S.activeFeedBySide[side]);if(!f||f.status==='done'||isShiftPaused(f)||departmentShiftHold(side)||fiberSide(f)!==side)delete S.activeFeedBySide[side];});
   }
   function departmentIndex(){
     const sig=wpdWriteSeq+'|'+S.orders.length+'|'+DEPARTMENT_KEYS.map(k=>(S[k]||[]).length).join(',');
@@ -2746,7 +2771,7 @@ window.WPDAUTH = {
   document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>show(b.dataset.p)));
 
   function renderPanel(force){
-    renderDepartmentBar();
+    renderDepartmentBar();renderShiftCarry();
     if (current==='order') rOrders();
     else if (current==='feed') rFeed(force);
     else if (current==='office'){ rOffice(); try{ rStoreInfo(); }catch(e){} }
@@ -2766,6 +2791,76 @@ window.WPDAUTH = {
     }
   }
 
+  /* End of day keeps the job open and its material reservations intact. */
+  var shiftActionBusy=false;
+  function isShiftPaused(o){return !!(o&&o.status==='paused'&&o.shiftPausedAt);}
+  function departmentShiftHold(side){return S.orders.find(o=>isShiftPaused(o)&&o.shiftHold&&fiberSide(o)===side&&!isPicnic(o))||null;}
+  function clearDepartmentShiftHold(side){S.orders.forEach(o=>{if(fiberSide(o)===side&&o.shiftHold)delete o.shiftHold;});}
+  function shiftGapStart(o,last){const r=(o&&o.shiftLog||[]).filter(e=>e.kind==='resume'&&dayOf(e.time)===todayStr()).slice(-1)[0];return r&&(!last||r.time>last)?r.time:last;}
+  function pauseOrderForShift(o,time,by,automatic){
+    if(!o||o.status!=='active')return false;
+    const side=fiberSide(o),pic=isPicnic(o),feed=pic?null:departmentFeedOrder(side);
+    o.shiftFeedId=feed&&feed.id!==o.id?feed.id:null;
+    o.status='paused';o.shiftPausedAt=time;o.dayEndedAt=time;o.shiftHold=!pic;o.queue=null;o.finishedAt=null;delete o.autoClosed;
+    if(automatic)o.autoPausedOn=todayStr();
+    if(automatic&&!pic)(S.breaks||[]).forEach(b=>{if(!b.end&&recordDepartment('breaks',b)===side&&(!b.orderId||b.orderId===o.id)){b.end=time<b.start?b.start:time;b.endedByShift=true;}});
+    (o.shiftLog||(o.shiftLog=[])).push({kind:'end-day',time,by,automatic:!!automatic,feedId:o.shiftFeedId});
+    if(pic){if(S.activePicnicId===o.id)S.activePicnicId=null;}
+    else{
+      S.activeBySide=Object.assign({},S.activeBySide||{});delete S.activeBySide[side];
+      S.activeFeedBySide=Object.assign({},S.activeFeedBySide||{});delete S.activeFeedBySide[side];
+      if(S.activeId===o.id)S.activeId=null;
+      const legacyFeed=orderById(S.activeFeedId);if(legacyFeed&&fiberSide(legacyFeed)===side)S.activeFeedId=null;
+      departmentLastActive=S.activeId;departmentLastFeed=S.activeFeedId;
+    }
+    return true;
+  }
+  async function endShiftToday(){
+    if(shiftActionBusy)return;
+    if(wpdBusy()||syncBusy||formDirty||modalOpen){toast('บันทึกหรือปิดแบบฟอร์มที่เปิดอยู่ก่อนเลิกงาน');return;}
+    const o=active();if(!o||current==='pic'){toast('เลือกออเดอร์ที่ทำอยู่ก่อน');return;}
+    shiftActionBusy=true;
+    try{
+      if(!await ask('เลิกงานวันนี้ — เก็บออเดอร์ไว้ทำต่อ?',o.customer+' — '+o.code+'\nวันนี้ '+packsToday(o)+' แพ็ค · สะสม '+packsOf(o)+' แพ็ค\n\nออเดอร์และยอดเบิกเดิมยังอยู่ ไม่เริ่มงานถัดไป\nพรุ่งนี้กด “ทำออเดอร์เดิมต่อ” เลขแพ็คของวันใหม่เริ่มที่ 1',{yes:'เลิกงานวันนี้',no:'ยกเลิก',tone:'ok'}))return;
+      const time=localISO(),by=opBy(),side=fiberSide(o);
+      const br=(S.breaks||[]).find(b=>!b.end&&recordDepartment('breaks',b)===side&&(!b.orderId||b.orderId===o.id));
+      if(br){br.end=time;br.endedByShift=true;}
+      pauseOrderForShift(o,time,by,false);
+      await saveOrders();if(br)await saveLine();
+      lastPackAt=null;idleNotified=false;idleBeeped=false;rTop();renderPanel(true);
+      toast('เลิกงานวันนี้แล้ว — เก็บ '+o.customer+' — '+o.code+' ไว้ทำต่อใบเดิม');
+    }finally{shiftActionBusy=false;}
+  }
+  async function resumeShiftOrder(id){
+    if(shiftActionBusy)return;
+    if(wpdBusy()||syncBusy||formDirty||modalOpen){toast('บันทึกหรือปิดแบบฟอร์มที่เปิดอยู่ก่อนทำต่อ');return;}
+    const o=orderById(id);if(!isShiftPaused(o))return;
+    shiftActionBusy=true;
+    try{
+      const side=fiberSide(o),was=departmentActiveOrder(side);
+      if(was&&was.id!==o.id){
+        if(!await ask('กลับไปทำออเดอร์ที่เก็บไว้?', 'ตอนนี้กำลังทำ '+was.customer+' — '+was.code+'\nจะเก็บงานนี้กลับหัวคิว แล้วทำ '+o.customer+' — '+o.code+' ต่อ',{yes:'ทำออเดอร์เดิมต่อ',no:'ยกเลิก',tone:'ok'}))return;
+        was.status='pending';was.queue=0;
+      }
+      const pausedAt=o.shiftPausedAt;markOrderStart(o);o.status='active';o.queue=null;o.finishedAt=null;delete o.shiftHold;
+      (o.shiftLog||(o.shiftLog=[])).push({kind:'resume',time:localISO(),by:opBy(),pausedAt});
+      if(isPicnic(o))S.activePicnicId=o.id;
+      else{
+        setDepartmentActive(o,side);
+        const feed=orderById(o.shiftFeedId);setDepartmentFeed(feed&&feed.status!=='done'&&!isShiftPaused(feed)&&fiberSide(feed)===side?feed:null,side);
+      }
+      queueRenum();await saveOrders();lastPackAt=localISO();idleNotified=false;idleBeeped=false;
+      show(isPicnic(o)?'pic':'line');rTop();toast('ทำออเดอร์เดิมต่อ — แพ็คถัดไปของวันนี้เลข '+nextPackSeq(o));
+    }finally{shiftActionBusy=false;}
+  }
+  function renderShiftCarry(){
+    const box=$('shiftCarryBox');if(!box)return;
+    const list=['order','feed','line'].includes(current)?S.orders.filter(o=>isShiftPaused(o)&&fiberSide(o)===selectedDepartment()&&!isPicnic(o)):[];
+    box.style.display=list.length?'':'none';
+    box.innerHTML=list.length?'<h3>🌙 ออเดอร์ที่เลิกงานไว้ — ทำต่อใบเดิม</h3>'+list.map(o=>'<div class="shift-resume-row"><div><b>'+esc(o.customer)+' — '+esc(o.code)+'</b><div class="sumline">เลิกงาน '+thDate(o.shiftPausedAt)+' '+hhmm(o.shiftPausedAt)+' · ผลิตสะสม '+packsOf(o)+(o.orderedPacks?' / '+o.orderedPacks:'')+' แพ็ค<br>เก็บสูตรและยอดเบิกเดิมไว้ · วันนี้แพ็คถัดไปเลข '+nextPackSeq(o)+' · วันใหม่เริ่มเลข 1</div></div><button type="button" class="btn" data-shift-resume="'+esc(o.id)+'">▶ ทำออเดอร์เดิมต่อ</button></div>').join(''):'';
+    box.querySelectorAll('[data-shift-resume]').forEach(b=>b.onclick=()=>resumeShiftOrder(b.dataset.shiftResume));
+  }
+
   /* ---------- 1. ORDERS ---------- */
   let query='';
   function matchOrder(o,q){
@@ -2774,7 +2869,7 @@ window.WPDAUTH = {
     return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
   }
   /* ═══ คิวผลิต: o.queue = ลำดับคิว · ออเดอร์ใหม่ต่อท้ายคิวเอง · เลือกทำ/เริ่ม = ออกจากคิว · ปิกนิกไม่เข้าคิว (แพ็คที่จุดปิกนิก) */
-  function queueList(side){ return S.orders.filter(o=>o.queue!=null && o.status!=='done' && !isPicnic(o) && o.id!==(departmentActiveOrder(fiberSide(o))||{}).id && (!side||fiberSide(o)===side)).sort((a,b)=>(+a.queue)-(+b.queue)); }
+  function queueList(side){ return S.orders.filter(o=>o.queue!=null && o.status!=='done' && !isShiftPaused(o) && !isPicnic(o) && o.id!==(departmentActiveOrder(fiberSide(o))||{}).id && (!side||fiberSide(o)===side)).sort((a,b)=>(+a.queue)-(+b.queue)); }
   function queueNext(){ return queueList(workstationDepartment())[0]||null; }
   function queueTail(side){ return queueList(side||selectedDepartment()).reduce((m,o)=>Math.max(m,+o.queue||0),0)+1; }
   function queueRenum(){ ['sheet','pillow'].forEach(side=>queueList(side).forEach((o,i)=>{o.queue=i+1;})); }
@@ -2800,18 +2895,18 @@ window.WPDAUTH = {
     const today=localISO().slice(0,10);
     const cand=S.orders.filter(o=>fiberSide(o)===workstationDepartment() && o.status==='active' && !o.stockJob);
     if(!cand.length) return;
-    const la=lastActOf(cand.map(o=>o.id)); let n=0;
+    const openBefore=(S.breaks||[]).filter(b=>!b.end).length,la=lastActOf(cand.map(o=>o.id));let n=0;
     cand.forEach(o=>{
       const last=[la[o.id]||'', String(o.startedAt||''), String(o.dayStartedAt||'')].sort().pop();
       if(!last || last.slice(0,10)>=today) return;
-      o.status='done'; o.finishedAt=last.slice(0,19); o.autoClosed=today; o.queue=null; n++;
+      pauseOrderForShift(o,last.slice(0,19),'ระบบวันใหม่',true);n++;
       if(S.activeId===o.id) S.activeId=null;
       if(S.activeFeedId===o.id) S.activeFeedId=null;
       if(S.activePicnicId===o.id) S.activePicnicId=null;
     });
     if(!n) return;
-    await saveOrders(); rTop(); renderPanel(false);
-    toast('วันใหม่ — พักงานค้างจากวันก่อน '+n+' ออเดอร์ · กด "ทำต่อวันนี้" เพื่อใช้ออเดอร์และยอดเบิกเดิม');
+    await saveOrders();if(openBefore!==(S.breaks||[]).filter(b=>!b.end).length)await saveLine();rTop();renderPanel(false);
+    toast('วันใหม่ — พักงานค้างจากวันก่อน '+n+' ออเดอร์ · กด "ทำออเดอร์เดิมต่อ" เพื่อใช้ออเดอร์และยอดเบิกเดิม');
   }
   setTimeout(dayRollover, 6000); setInterval(dayRollover, 60000);
   /* ทำต่อวันนี้: เปิดออเดอร์เดิมเข้าคิว เก็บจำนวนสั่ง ประวัติ และรายการเบิกไว้ */
@@ -2872,7 +2967,7 @@ window.WPDAUTH = {
   /* การ์ด "กำลังผลิต" — งานที่ท้ายไลน์ + งานปิกนิก (ถ้ามี) */
   function rNow(){
     const box=$('nowBox'); if(!box) return;
-    const L=S.orders.filter(o=>o.status==='active'&&fiberSide(o)===selectedDepartment());
+    const L=S.orders.filter(o=>o.status==='active'&&fiberSide(o)===selectedDepartment()&&!departmentShiftHold(fiberSide(o)));
     if(!L.length){ box.innerHTML='<div class="nowcard idle">ยังไม่มีงานที่กำลังผลิต — เลือกออเดอร์ในคิวด้านล่าง แล้วกด "เริ่มเลย"</div>'; return; }
     const C=2*Math.PI*36;
     box.innerHTML=L.map(o=>{
@@ -2907,12 +3002,12 @@ window.WPDAUTH = {
       : 'ทั้งหมด '+ownOrders.length+' ออเดอร์ · ค้นเจอแล้วกดชื่อลูกค้าเพื่อเริ่มงานได้เลย';
     g.innerHTML=list.map(o=>{
       const on=(departmentActiveOrder(fiberSide(o))||{}).id===o.id || (isPicnic(o) && S.activePicnicId===o.id);
-      const done=o.status==='done';
+      const paused=isShiftPaused(o),done=o.status==='done';
       const packs=S.line.filter(l=>l.orderId===o.id).length;
       const stdP=CALC.stdPerPack(o.spec);
       const rt=CALC.recipeTotal(o.fibers), ok=CALC.recipeComplete(o.fibers,o.recipeTargetKg);
       return '<div class="ocard '+(on?'sel':'')+' '+(done?'fin':'')+'">'+
-        '<span class="st '+(done?'done':on?'active':'pending')+'">'+(done?'เสร็จแล้ว':on?'กำลังทำ':(queuePos(o)?'คิวที่ '+queuePos(o):isPicnic(o)?'รอคิว':'ยังไม่เข้าคิว'))+'</span>'+
+        '<span class="st '+(done?'done':on?'active':'pending')+'">'+(paused?'เลิกงานแล้ว · รอทำต่อ':done?'เสร็จแล้ว':on?'กำลังทำ':(queuePos(o)?'คิวที่ '+queuePos(o):isPicnic(o)?'รอคิว':'ยังไม่เข้าคิว'))+'</span>'+
         '<div class="cust" data-sel="'+o.id+'">'+esc(o.customer)+'</div>'+
         '<div class="code" data-sel="'+o.id+'">'+esc(o.code)+' <span class="bdg ok">'+esc(catLabel(o))+'</span>'+(isPicnic(o)?'':' <span class="bdg">'+(fiberSide(o)==='pillow'?'🛏️ โรง 2':'🧵 โรง 1')+'</span>')+'</div>'+
         '<div class="meta">สั่ง '+(o.orderedPacks||0)+' แพ็ค · ผลิตแล้ว '+packs+' แพ็ค'+
@@ -2924,9 +3019,10 @@ window.WPDAUTH = {
           (o.finishedAt?'<br>จบงาน '+shortDT(o.finishedAt)+(o.autoClosed?' (ปิดให้ตอนขึ้นวันใหม่)':''):'')+
           (o.contOf&&orderById(o.contOf)?'<br>↻ ต่อจากใบ '+thDate(orderById(o.contOf).createdAt||orderById(o.contOf).startedAt)+' (ทำไป '+packsOf(orderById(o.contOf))+' แพ็ค)':'')+'</div>'+
         '<div class="acts">'+
-          (!done && !on && !isPicnic(o) && !queuePos(o) ? '<button class="btn sm" data-qin="'+o.id+'">+ เข้าคิว</button>' : '')+
+          (!done && !paused && !on && !isPicnic(o) && !queuePos(o) ? '<button class="btn sm" data-qin="'+o.id+'">+ เข้าคิว</button>' : '')+
           (!done?'<button class="btn sec sm" data-pre="'+o.id+'">⚙️ ตั้งค่าล่วงหน้า</button>':'')+
           '<button class="btn sec sm" data-edit="'+o.id+'">แก้ไข</button>'+
+          (paused?'<button class="btn sm" data-shift-resume="'+o.id+'">▶ ทำออเดอร์เดิมต่อ</button>':'')+
           (done?(String(o.finishedAt||'').slice(0,10)<localISO().slice(0,10)?'<button class="btn sec sm" data-qcont="'+o.id+'">↻ ทำต่อวันนี้ (ออเดอร์เดิม)</button>':'<button class="btn sec sm" data-reopen="'+o.id+'">เปิดงานใหม่</button>'):'')+
           '<button class="btn dg sm" data-del="'+o.id+'">ลบ</button>'+
         '</div></div>';
@@ -2934,6 +3030,7 @@ window.WPDAUTH = {
 
     g.querySelectorAll('[data-sel]').forEach(el=>el.onclick=async()=>{
       const o=orderById(el.dataset.sel); if(!o) return;
+      if(isShiftPaused(o)){await resumeShiftOrder(o.id);return;}
       if (o.status==='done'){ toast('ออเดอร์นี้จบงานแล้ว — กด "เปิดงานใหม่" ก่อน'); return; }
       markOrderStart(o);
       /* งานปิกนิก = งานของจุดแพ็คปิกนิก (แท็บ 🧺 ปิกนิก) ไม่ใช่งานของไลน์ */
@@ -2946,6 +3043,7 @@ window.WPDAUTH = {
       o.status='active';setDepartmentActive(o);o.queue=null;queueRenum();
       await saveOrders(); rTop(); rOrders(); toast('เลือกออเดอร์: '+o.customer+(back?' · '+back.customer+' — '+back.code+' กลับไปเป็นคิว 1':''));
     });
+    g.querySelectorAll('[data-shift-resume]').forEach(b=>b.onclick=()=>resumeShiftOrder(b.dataset.shiftResume));
     g.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
     g.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>openPre(b.dataset.pre));
     g.querySelectorAll('[data-qin]').forEach(b=>b.onclick=async()=>{ const o=orderById(b.dataset.qin); if(!o) return; o.queue=queueTail(); queueRenum(); await saveOrders(); rOrders(); toast('เข้าคิวที่ '+queuePos(o)+' แล้ว'); });
@@ -3136,7 +3234,7 @@ window.WPDAUTH = {
       .map(([k,t])=>'<optgroup label="'+t+'">'+g[k].map(o=>'<option value="'+o.id+'">'+label(o)+'</option>').join('')+'</optgroup>').join('');
   }
   function rFeed(force){
-    rOp('feed');renderDepartmentBar();
+    rOp('feed');renderDepartmentBar();renderShiftCarry();
     const o=activeFeed(), t=todayStr();
     const info=$('feedInfo'), ring=$('ring');
 
@@ -4264,7 +4362,7 @@ window.WPDAUTH = {
     await saveOrders(); rTop(); rLine(true); toast(o?'จุดแพ็คปิกนิก: '+o.customer+' — '+o.code:'ยังไม่ได้เลือกงานปิกนิก');
   };
   function rLine(force){
-    renderDepartmentBar();
+    renderDepartmentBar();renderShiftCarry();
     /* แบบเก่า: งานที่ไลน์เป็นปิกนิก → ย้ายไปจุดแพ็คปิกนิก (แท็บ 🧺 ปิกนิก) */
     if(current==='line'){ const _lo=S.orders.find(x=>x.id===S.activeId);
       if(_lo && isPicnic(_lo)){ if(!S.activePicnicId) S.activePicnicId=_lo.id; S.activeId=null; saveOrders(); rTop();
@@ -4279,7 +4377,7 @@ window.WPDAUTH = {
     /* แสดงเฉพาะของที่งานนี้ใช้ กันกดผิด: หมอน/ปิกนิก ไม่ใช้แก๊ส · ใยแผ่นไม่ใช้ปลอกผ้า (ยังไม่เลือกออเดอร์ = ซ่อนเบิกปลอก) */
     const _caseJob = !!o && (o.productType==='หมอน' || isPicnic(o));
     /* ใยปั่น/ใยสาง ก็ไม่ใช้แก๊ส */
-    const _noGas = _caseJob || (!!o && prodCat(o)==='ใยปั่น/ใยสาง');
+    const _noGas = _caseJob || (!o&&workstationDepartment()==='pillow') || (!!o && prodCat(o)==='ใยปั่น/ใยสาง');
     if($('cardGas')) $('cardGas').style.display = _noGas ? 'none' : '';
     if($('cardFabWd')) $('cardFabWd').style.display = _caseJob && !isCust(o) ? '' : 'none';
     if($('actNRow')) $('actNRow').style.display = o && !isPicnic(o) && (+(o.spec||{}).piecesPerPack||0)>1 ? '' : 'none';
@@ -4317,10 +4415,11 @@ window.WPDAUTH = {
     if($('btnGoSpec')) $('btnGoSpec').onclick=()=>{ specOpen=true; buildSpecForm(); flash('cardSpec'); };
     (function(){
       const fb=$('btnFinish'); if(!fb) return;
-      fb.className='bigbtn stop';
+      fb.className='bigbtn stop';fb.disabled=!o;if($('btnBreak'))$('btnBreak').disabled=!o;
       fb.innerHTML='<span class="ic">🏁</span><span class="tx">จบงาน</span>'+
         (o?'<span class="sub">'+esc(o.customer)+' · วันนี้ '+packsToday(o)+' แพ็ค · สะสม '+packs+' แพ็ค</span>':'');
     })();
+    if($('btnEndShift')){$('btnEndShift').disabled=!o;$('btnEndShift').style.display=current==='pic'?'none':'';}
     $('btnPack').disabled=!o||!std;
     $('btnPack').style.opacity=(!o||!std)?.45:1;
     { const _need=mustWeigh(o), bs=$('btnPackStd'), N=weighEvery();
@@ -4962,8 +5061,8 @@ window.WPDAUTH = {
     const _t=todayStr();
     /* แพ็คปิกนิกจากจุดแพ็ค ไม่นับเป็นการเดินของไลน์ (และกลับกัน) */
     const rows=departmentRows('line').filter(l=>dayOf(l.time)===_t && (isPicnic(o) ? l.orderId===o.id : !isPicnic(orderById(l.orderId))));
-    if(!rows.length){ const st=o.dayStartedAt||o.startedAt; return st && dayOf(st)===_t ? st : null; }
-    return rows.reduce((m,l)=>l.time>m?l.time:m,rows[0].time);
+    if(!rows.length){ const st=o.dayStartedAt||o.startedAt; return shiftGapStart(o,st&&dayOf(st)===_t?st:null); }
+    return shiftGapStart(o,rows.reduce((m,l)=>l.time>m?l.time:m,rows[0].time));
   }
   function beep(){
     try{
@@ -5823,7 +5922,7 @@ window.WPDAUTH = {
     /* ไลน์: ไม่นับแพ็คปิกนิกจากจุดแพ็ค · จุดแพ็คปิกนิก: ไม่ถามช่วงห่าง */
     const prev=current==='pic' ? null : departmentRows('line').filter(l=>dayOf(l.time)===_today && (isPicnic(o) || !isPicnic(orderById(l.orderId)))).sort((a,b)=>a.time<b.time?-1:1).pop();
     const now=localISO();
-    const gap=prev?Math.max(0,minsBetween(now,prev.time)-breakOverlapMinutes(prev.time,now)):null;
+    const gapFrom=prev?shiftGapStart(o,prev.time):null,gap=gapFrom?Math.max(0,minsBetween(now,gapFrom)-breakOverlapMinutes(gapFrom,now)):null;
     if(gap!==null && gap>(+S.settings.gapMin||20)){
       $('gapMin').textContent=gap; $('gpOther').value=''; openOv('ovGap');
       const fin=r=>{ closeOv('ovGap'); addPack(r,gap,true,actual,actualPc,_pn); };
@@ -6346,6 +6445,7 @@ window.WPDAUTH = {
   $('gsCancel').onclick=()=>closeOv('ovGapSet');
   $('gsSave').onclick=async()=>{ S.settings.gapMin=+$('gsVal').value||20; const _we=$('gsWeigh').value.trim(); S.settings.weighEvery=_we===''?5:Math.max(0,Math.round(+_we)||0); await saveSet(); closeOv('ovGapSet'); toast('บันทึกแล้ว'); };
 
+  $('btnEndShift').onclick=endShiftToday;
   $('btnFinish').onclick=async()=>{
     const o=active();
     if(!o){ toast('ยังไม่ได้เลือกออเดอร์'); return; }

@@ -15,6 +15,173 @@
 <link rel="apple-touch-icon" href="/icons/factory-192.png">
 <script>if("serviceWorker" in navigator && location.protocol==="https:") addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
 <!-- /wpd-pwa -->
+<style id="customer-stock-style">#customerStock{padding:20px;border:1px solid var(--w-border,#dce4e5);border-radius:15px;background:var(--w-panel,#fff);color:var(--w-text,#1b2430);margin:14px 0}
+#customerStock h3{margin:0;font-size:21px}#customerStock p{margin:5px 0;color:var(--w-dim,#647281);font-size:13px}
+.cc-ledger-title{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.cc-owner{border-radius:20px;background:#e3f3ec;color:#1d6b50;padding:4px 12px;font-size:12px;white-space:nowrap}
+.cc-customer{margin-top:20px}.cc-customer h4{margin:0 0 12px;font-size:19px}.cc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cc-metrics>div{padding:14px;background:var(--w-panel2,#f2f5f6);border-radius:10px}.cc-metrics span{display:block;color:var(--w-dim,#647281);font-size:12px}.cc-metrics strong{display:block;font-size:27px;line-height:1.4}.cc-metrics small{font-size:13px;font-weight:400}.cc-metrics .cc-highlight{background:#e5f4ed;color:#196c4c}
+.cc-reserved{padding:11px 0;font-size:13px;color:var(--w-dim,#647281)}.cc-table{width:100%;border-collapse:collapse;font-size:13px}.cc-table th{text-align:left;background:var(--w-panel2,#f3f6f7);color:var(--w-dim,#647281);padding:10px;white-space:nowrap}.cc-table td{padding:12px 10px;border-bottom:1px solid var(--w-border,#e7ecee);vertical-align:middle}.cc-table td:first-child{min-width:210px}.cc-table .cc-balance{font-weight:700;font-size:20px;color:#268261}.cc-status{font-size:12px;color:var(--w-dim,#647281)}.cc-controls{min-width:285px;white-space:nowrap}.cc-controls .btn{padding:7px 10px!important;font-size:12px!important}.cc-note{padding-top:10px}.cc-empty{padding:25px 0;color:var(--w-dim,#647281)}
+#ccLedgerDialog{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--w-border,#dce4e5);border-radius:18px;padding:24px;background:var(--w-panel,#fff);color:var(--w-text,#1b2430);font:15px/1.6 Sarabun,sans-serif;box-shadow:0 20px 80px #0004}#ccLedgerDialog::backdrop{background:#10203088}.cc-dialog-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.cc-dialog-head h2{font-size:22px;margin:0}#ccMoveClose{font:22px sans-serif;border:0;background:transparent;color:inherit;cursor:pointer}.cc-dialog-desc{margin:12px 0}.cc-dialog-balance{padding:12px;background:var(--w-panel2,#f2f6f4);border-radius:9px}.cc-dialog-balance strong{float:right;color:#247757}
+#ccLedgerDialog label{display:block;margin:14px 0 4px;font-weight:600}#ccLedgerDialog input,#ccLedgerDialog select{box-sizing:border-box;width:100%;border:1px solid var(--w-border,#cbd5df);border-radius:9px;padding:10px 12px;color:inherit;background:var(--w-input,#fff);font:inherit}#ccLedgerDialog .btn{border:0;border-radius:9px;padding:10px 15px;background:#176c50;color:white;font:600 14px Sarabun,sans-serif;cursor:pointer}#ccLedgerDialog .btn.sec{background:var(--w-panel2,#edf1f3);color:inherit}.cc-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}.cc-move-preview{padding:12px;background:var(--w-panel2,#eef5f1);border-radius:9px;margin-top:18px;font-size:14px}#ccMoveError{color:#cf3030}.cc-form-help{font-size:13px;color:var(--w-dim,#657380)}.cc-history>div{padding:13px 0;border-bottom:1px solid var(--w-border,#e0e5e9)}#ccLedgerDialog button:disabled{opacity:.45;cursor:default}
+@media(max-width:650px){.cc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#customerStock{padding:14px}.cc-metrics strong{font-size:24px}#ccLedgerDialog{padding:18px}}
+
+#ccStockReceiveForm{margin-top:18px;padding:16px;background:var(--w-panel2,#f4f6f7);border-radius:12px}#ccStockReceiveStatus{font-weight:600}#customerStock .cc-controls .btn{margin:3px 0}#customerStock .rf{align-items:flex-end}#p-fabric[data-fstep="customer"] .card[data-step="customer"]{display:block}
+</style>
+<script id="customer-stock-engine">/* Customer-owned cases stay in a separate ledger after an order is complete. */
+const CustomerCases=(()=>{
+  const is=o=>!!(o&&o.productType==='หมอน'&&(o.spec||{}).custCases);
+  const key=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+  const size=o=>key((o.spec||{}).fabricSize).replace(/\s*[x×*]\s*/g,'x');
+  function root(orders,o){
+    const seen=new Set(); let r=o;
+    while(r&&r.contOf){
+      if(seen.has(r.id)) throw Error('สายออเดอร์อ้างอิงวนซ้ำ กรุณาตรวจสอบก่อน');
+      seen.add(r.id);const parent=orders.find(x=>x.id===r.contOf);if(!parent)break;r=parent;
+    }
+    return r;
+  }
+  function item(o){
+    const label=o.custCaseKind||String(o.code||'').replace(/หมอนหนุน\s*ปลอกลูกค้า/g,'').replace(/\d+(?:\.\d+)?\s*[xX×*]\s*\d+(?:\.\d+)?/g,'');
+    return key(label);
+  }
+  const sameItem=(a,b)=>is(a)&&is(b)&&key(a.customer)===key(b.customer)&&size(a)&&size(a)===size(b)&&item(a)&&item(a)===item(b);
+  function count(v){const n=Number(v);if(!Number.isSafeInteger(n)||n<0)throw Error('จำนวนปลอกในข้อมูลไม่ถูกต้อง กรุณาตรวจสอบก่อน');return n;}
+  function state(orders,line,o){
+    const r=root(orders,o),chain=orders.filter(x=>is(x)&&root(orders,x).id===r.id),ids=new Set(chain.map(x=>x.id));
+    const list=(r.custCaseIn||[]).filter(x=>!x.voidedAt),moves=(r.custCaseMoves||[]);
+    const recv=list.reduce((n,x)=>n+count(x.qty),0),external=list.filter(x=>!x.transferId).reduce((n,x)=>n+count(x.qty),0);
+    const used=(line||[]).filter(x=>ids.has(x.orderId)).reduce((n,x)=>n+count(x.piecesPerPack||0),0);
+    const live=moves.filter(x=>!x.voidedAt),returned=live.filter(x=>x.kind==='return').reduce((n,x)=>n+count(x.qty),0),transferred=live.filter(x=>x.kind==='transfer'||x.kind==='stock-return').reduce((n,x)=>n+count(x.qty),0);
+    const left=recv-used-returned-transferred,closed=chain.every(x=>x.status==='done');
+    const planned=Math.max(0,...chain.map(x=>count(x.orderedPacks||0)*count((x.spec||{}).piecesPerPack||0)));
+    const needed=closed?0:Math.max(0,planned-used),reserved=Math.min(Math.max(0,left),needed),missing=needed-reserved;
+    return {root:r,chain,recv,external,used,left,returned,transferred,closed,reserved,missing,surplus:left-reserved,planned,list,moves};
+  }
+  function states(orders,line){return orders.filter(o=>is(o)&&root(orders,o).id===o.id).map(o=>state(orders,line,o));}
+  function signature(s){return JSON.stringify([s.root,s.used,s.chain.map(x=>[x.id,x.status,x.orderedPacks,x.spec])]);}
+  function qty(raw){if(raw==null||String(raw).trim()==='')throw Error('กรอกจำนวนปลอก');const n=Number(raw);if(!Number.isSafeInteger(n)||n<=0)throw Error('จำนวนต้องเป็นจำนวนเต็มมากกว่า 0');return n;}
+  function apply(source,line,action){
+    const data=JSON.parse(JSON.stringify(source)),orders=data.orders||[],r=orders.find(x=>x.id===action.sourceId);
+    if(!is(r)||root(orders,r).id!==r.id)throw Error('ไม่พบยอดปลอกลูกค้าต้นทาง');
+    const history=r.custCaseMoves||(r.custCaseMoves=[]);
+    if(history.some(x=>x.id===action.id))return {data,replayed:true};
+    const s=state(orders,line,r);
+    // Ignore the newly initialized empty history when comparing legacy records.
+    if(!Object.prototype.hasOwnProperty.call(source.orders.find(x=>x.id===r.id),'custCaseMoves'))delete r.custCaseMoves;
+    if(signature(state(orders,line,r))!==action.expected)throw Error('ยอดหรือสถานะเปลี่ยนแล้ว กรุณาปิดแล้วเปิดรายการใหม่');
+    r.custCaseMoves=history;
+    const note=String(action.note||'').trim();if(!note)throw Error('กรอกหมายเหตุเพื่อเก็บประวัติ');
+    const event={id:action.id,kind:action.kind,time:action.time,by:action.by||'ผู้ใช้',note};
+    if(action.kind==='void'){
+      const old=history.find(x=>x.id===action.moveId&&x.kind!=='void');
+      if(!old||old.voidedAt)throw Error('รายการนี้ยกเลิกไปแล้วหรือไม่พบรายการ');
+      if(old.kind==='transfer'){
+        const target=orders.find(x=>x.id===old.targetId);if(!target)throw Error('ไม่พบออเดอร์ปลายทาง');
+        const ts=state(orders,line,target);
+        if(ts.used>0||ts.chain.some(o=>o.status==='active'||o.startedAt))throw Error('ออเดอร์ปลายทางเริ่มผลิตแล้ว ยกเลิกการยกปลอกไม่ได้');
+        if(ts.left<old.qty)throw Error('ปลอกปลายทางถูกใช้หรือส่งต่อแล้ว ยกเลิกไม่ได้');
+        const receipt=(target.custCaseIn||[]).find(x=>x.transferId===old.id);
+        if(!receipt||receipt.voidedAt)throw Error('ไม่พบรายการรับจากออเดอร์เดิม');
+        receipt.voidedAt=action.time;receipt.voidedBy=event.by;
+      }
+      old.voidedAt=action.time;old.voidedBy=event.by;old.voidReason=note;
+      Object.assign(event,{moveId:old.id,qty:old.qty,originalKind:old.kind});
+    }else{
+      if(!s.closed)throw Error('รอให้จบงานในสายออเดอร์นี้ก่อน จึงคืนหรือยกปลอกเหลือไปงานใหม่ได้');
+      const n=qty(action.qty);if(n>s.left)throw Error('จำนวนเกินปลอกลูกค้าคงเหลือ');
+      Object.assign(event,{qty:n,from:s.left,to:s.left-n});
+      if(action.kind==='transfer'){
+        const t=orders.find(x=>x.id===action.targetId);
+        if(!sameItem(r,t)||root(orders,t).id!==t.id||t.id===r.id)throw Error('เลือกออเดอร์ใหม่ของลูกค้า ชนิดปลอก และไซซ์เดียวกัน');
+        if(t.status==='done')throw Error('ออเดอร์ปลายทางจบแล้ว กรุณาเลือกออเดอร์ใหม่');
+        const ts=state(orders,line,t);
+        if(ts.left<0)throw Error('ยอดปลอกปลายทางติดลบ กรุณาตรวจสอบก่อน');
+        (t.custCaseIn||(t.custCaseIn=[])).push({id:'cc-in-'+action.id,transferId:action.id,sourceRootId:r.id,time:action.time,qty:n,by:event.by,note:'ยกปลอกคงเหลือจาก '+r.code+' · '+note});
+        Object.assign(event,{targetId:t.id,targetCode:t.code});
+      }else if(action.kind!=='return')throw Error('ประเภทรายการไม่ถูกต้อง');
+    }
+    history.push(event);return {data,replayed:false};
+  }
+  return {is,key,size,item,root,state,states,signature,sameItem,qty,apply};
+})();
+
+/* Customer goods are received in stock; job allocations do not count as production. */
+const CustomerCaseStock=(()=>{
+  const clone=x=>JSON.parse(JSON.stringify(x)),key=CustomerCases.key;
+  function owner(x){
+    const o={customer:String(x.customer||'').normalize('NFKC').trim(),kind:String(x.kind||'').normalize('NFKC').trim(),size:String(x.size||'').normalize('NFKC').replace(/\s*[xX×*]\s*/g,'x').replace(/\s*(นิ้ว|inches|inch|in|\")\s*$/i,'').trim()};
+    o.valid=!!(o.customer&&o.kind&&/^\d+(?:\.\d+)?x\d+(?:\.\d+)?$/.test(o.size));
+    o.key=o.valid?JSON.stringify([key(o.customer),key(o.kind),key(o.size)]):null;return o;
+  }
+  function orderOwner(o){
+    if(o.customerCaseOwner)return owner(o.customerCaseOwner);
+    const sp=o.spec||{},size=sp.fabricSize||((String(o.code||'').match(/\d+(?:\.\d+)?\s*[xX×*]\s*\d+(?:\.\d+)?/)||[])[0]||'');
+    return owner({customer:o.customer,kind:o.custCaseKind||CustomerCases.item(o)||sp.fabricType,size});
+  }
+  const book=data=>data.customerCaseStock||{receipts:[],events:[]};
+  function states(data,line){
+    const pools=new Map(),get=o=>{const k=o.key||'unresolved:'+o.legacyId;if(!pools.has(k))pools.set(k,{key:k,owner:o,received:0,used:0,returned:0,poolReady:0,dirty:0,discarded:0,closedReady:0,inJobs:0,jobs:[],receipts:[],events:[]});return pools.get(k);};
+    const b=book(data);
+    for(const r of b.receipts||[]){const g=get(owner(r.owner));g.receipts.push(r);if(r.voidedAt)continue;g.received+=r.qty;g.poolReady+=r.qty-(r.dirtyQty||0);g.dirty+=r.dirtyQty||0;}
+    for(const s of CustomerCases.states(data.orders||[],line||[])){
+      const o=orderOwner(s.root);o.legacyId=s.root.id;const g=get(o);g.jobs.push(s);g.received+=s.external;g.used+=s.used;g.returned+=s.returned;
+      if(s.closed)g.closedReady+=s.left;else g.inJobs+=s.left;
+    }
+    for(const e of b.events||[]){const g=get(owner(e.owner));g.events.push(e);if(e.voidedAt)continue;
+      if(e.kind==='allocate')g.poolReady-=e.qty;
+      if(e.kind==='stock-return')g.poolReady+=e.qty;
+      if(e.kind==='return'){g[e.condition==='dirty'?'dirty':'poolReady']-=e.qty;g.returned+=e.qty;}
+      if(e.kind==='dirty'){g.poolReady-=e.qty;g.dirty+=e.qty;}
+      if(e.kind==='recover'){g.dirty-=e.qty;g.poolReady+=e.qty;}
+      if(e.kind==='discard'){g.dirty-=e.qty;g.discarded+=e.qty;}
+    }
+    return [...pools.values()].map(g=>Object.assign(g,{ready:g.poolReady+g.closedReady,held:g.poolReady+g.closedReady+g.inJobs+g.dirty}));
+  }
+  function signature(g){return JSON.stringify([g.key,g.receipts,g.events,g.jobs.map(s=>[s.root,s.used,s.chain.map(o=>[o.id,o.status,o.startedAt,o.spec])])]);}
+  function freezeOwner(orders,line,o){
+    if(!o||!CustomerCases.is(o))return;
+    const s=CustomerCases.state(orders,line,o),r=s.root;
+    if(!r.customerCaseOwner&&(s.recv||s.used||s.moves.length)){const p=orderOwner(r);if(p.valid)r.customerCaseOwner={customer:p.customer,kind:p.kind,size:p.size};}
+  }
+  function reclaim(data,line,g,n,a){
+    let need=Math.max(0,n-g.poolReady);
+    for(const s of g.jobs.filter(x=>x.closed&&x.left>0).sort((a,b)=>String(a.root.createdAt||'').localeCompare(String(b.root.createdAt||'')))){
+      if(need<=0)break;const q=Math.min(need,s.left),r=s.root,id=a.id+':release:'+r.id;
+      r.customerCaseOwner={customer:g.owner.customer,kind:g.owner.kind,size:g.owner.size};
+      (r.custCaseMoves||(r.custCaseMoves=[])).push({id,kind:'stock-return',qty:q,time:a.time,by:a.by,note:a.note});
+      data.customerCaseStock.events.push({id,kind:'stock-return',owner:r.customerCaseOwner,qty:q,time:a.time,by:a.by,note:a.note,sourceId:r.id});need-=q;
+    }
+    if(need>0)throw Error('ผ้าส่วนนี้ยังจัดสรรให้งานที่ไม่จบอยู่ จึงยังนำออกไม่ได้');
+  }
+  function apply(source,line,a){
+    const data=clone(source),b=data.customerCaseStock||(data.customerCaseStock={receipts:[],events:[]});b.receipts=b.receipts||[];b.events=b.events||[];
+    if([...b.receipts,...b.events].some(x=>x.id===a.id))return {data,replayed:true};
+    if(!a.id||!a.time||!String(a.by||'').trim())throw Error('ข้อมูลผู้รับหรือวันเวลาไม่ครบ');
+    const n=CustomerCases.qty(a.qty),p=owner(a.owner);if(!p.valid)throw Error('กรอกลูกค้า ชนิดผ้า และขนาด เช่น 19x29 ให้ครบ');
+    const cleanOwner={customer:p.customer,kind:p.kind,size:p.size},note=String(a.note||'').trim();
+    if(a.kind==='receive'){
+      const dirty=Number(a.dirtyQty||0);if(!Number.isSafeInteger(dirty)||dirty<0||dirty>n)throw Error('จำนวนผ้าเปื้อนต้องเป็นจำนวนเต็ม ตั้งแต่ 0 ถึงจำนวนที่รับ');
+      b.receipts.push({id:a.id,owner:cleanOwner,qty:n,dirtyQty:dirty,time:a.time,by:a.by,note,source:'stock'});return {data,replayed:false};
+    }
+    if(!note)throw Error('กรอกหมายเหตุเพื่อเก็บประวัติ');
+    const g=states(data,line).find(g=>g.key===p.key);if(!g)throw Error('ไม่พบยอดผ้าลูกค้ารายการนี้');
+    if(signature(g)!==a.expected)throw Error('ยอดผ้าหรือสถานะงานเปลี่ยนแล้ว กรุณาปิดแล้วเปิดรายการใหม่');
+    if(g.ready<0||g.dirty<0||g.inJobs<0)throw Error('ยอดเดิมติดลบ กรุณาตรวจสอบรายการรับและผลิตก่อน');
+    if(['allocate','dirty'].includes(a.kind)||(a.kind==='return'&&a.condition!=='dirty')){if(n>g.ready)throw Error('จำนวนเกินผ้าพร้อมใช้');reclaim(data,line,g,n,a);}
+    if(['recover','discard'].includes(a.kind)||(a.kind==='return'&&a.condition==='dirty'))if(n>g.dirty)throw Error('จำนวนเกินผ้าเปื้อนที่มี');
+    const e={id:a.id,kind:a.kind,owner:cleanOwner,qty:n,time:a.time,by:a.by,note};
+    if(a.kind==='allocate'){
+      const target=(data.orders||[]).find(o=>o.id===a.targetId);if(!target||!CustomerCases.is(target))throw Error('เลือกออเดอร์ที่ลูกค้าส่งปลอกมาเอง');
+      const ts=CustomerCases.state(data.orders,line,target);if(ts.root.id!==target.id||ts.closed||orderOwner(target).key!==p.key)throw Error('ออเดอร์ต้องเป็นลูกค้า ชนิดผ้า และขนาดเดียวกัน และยังไม่จบ');
+      target.customerCaseOwner=cleanOwner;
+      (target.custCaseIn||(target.custCaseIn=[])).push({id:'cc-stock-'+a.id,transferId:a.id,stockAllocationId:a.id,time:a.time,qty:n,by:a.by,note:'จัดสรรจากแอพสต๊อก · '+note});e.targetId=target.id;e.targetCode=target.code;
+    }else if(a.kind==='return')e.condition=a.condition==='dirty'?'dirty':'ready';
+    else if(!['dirty','recover','discard'].includes(a.kind))throw Error('ประเภทรายการไม่ถูกต้อง');
+    b.events.push(e);return {data,replayed:false};
+  }
+  return {owner,orderOwner,book,states,signature,freezeOwner,apply};
+})();
+</script>
 </head>
 <body>
 <style>
@@ -914,11 +1081,7 @@
       <div class="card" id="cardCustCase" style="display:none;">
         <h3>🧵 ปลอกของลูกค้า (ลูกค้าส่งมาให้เป่า)</h3>
         <div id="ccSum" class="sumline"></div>
-        <div class="rf" style="margin-top:8px;">
-          <div><label>รับปลอกจากลูกค้า (ใบ)</label><input id="ccQty" type="number" inputmode="numeric" placeholder="เช่น 200"></div>
-          <div><label>หมายเหตุ</label><input id="ccNote" placeholder="เช่น ปลอกลายดอก มากับรถลูกค้า"></div>
-        </div>
-        <button class="btn w" id="btnCustCase" style="margin-top:8px;">บันทึกรับปลอกจากลูกค้า</button>
+        <p><a class="btn sec" href="stock-app_1.html#customer-fabric">ไปแอพสต๊อก → ผ้า → ผ้าลูกค้า</a></p>
         <div class="scr" style="margin-top:10px;"><table id="tCustCase"></table></div>
       </div>
       <div class="card" id="cardFabWd">
@@ -2251,7 +2414,7 @@ window.WPDAUTH = {
 
   function snapshot(k){
     stampNewDepartmentRows(k);
-    if(k==='v3_orders'){updateDepartmentPointers();return {orders:S.orders,activeId:S.activeId,activeFeedId:S.activeFeedId,activeBySide:S.activeBySide||{},activeFeedBySide:S.activeFeedBySide||{},activePicnicId:S.activePicnicId||null,fiberMaster:S.fiberMaster||[]};}
+    if(k==='v3_orders'){updateDepartmentPointers();return {orders:S.orders,activeId:S.activeId,activeFeedId:S.activeFeedId,activeBySide:S.activeBySide||{},customerCaseStock:S.customerCaseStock||{receipts:[],events:[]},activeFeedBySide:S.activeFeedBySide||{},activePicnicId:S.activePicnicId||null,fiberMaster:S.fiberMaster||[]};}
     if(k==='v3_feed')   return {feed:S.feed,wd:S.wd,use:S.use,fabricWd:S.fabricWd,bagWd:S.bagWd,bagUse:S.bagUse,gasSwaps:S.gasSwaps,
                                 sheetWd:S.sheetWd||[],sheetUse:S.sheetUse||[],caseUse:S.caseUse||[]};
     if(k==='v3_line')   return {line:S.line,scrap:S.scrap,breaks:S.breaks,carry:S.carry||[]};
@@ -2342,7 +2505,7 @@ window.WPDAUTH = {
     const A=parse(a,null), B=parse(b,{}), C=parse(c,{}), D=parse(d,null), SF=parse(sf,{receipts:[],baleUsage:[]}),
       SA=parse(sa,{receipts:[],cuts:[],cutBatches:[],sewSent:[],sewReturns:[]}), SB=parse(sb,{receipts:[]}), SG=parse(sg,{receipts:[]}),
       SN=parse(sn,{});
-    if (A){ S.orders=A.orders||[]; S.activeBySide=A.activeBySide||{};S.activeFeedBySide=A.activeFeedBySide||{}; S.activeId=A.activeId||null; S.activeFeedId=A.activeFeedId||null; S.activePicnicId=A.activePicnicId||null; S.fiberMaster=A.fiberMaster||[]; }
+    if (A){ S.orders=A.orders||[]; S.activeBySide=A.activeBySide||{};S.customerCaseStock=A.customerCaseStock||{receipts:[],events:[]};S.activeFeedBySide=A.activeFeedBySide||{}; S.activeId=A.activeId||null; S.activeFeedId=A.activeFeedId||null; S.activePicnicId=A.activePicnicId||null; S.fiberMaster=A.fiberMaster||[]; }
     else if (!S.orders.length){
       S.orders=[{ id:uid(), customer:'ทรัพย์รุ่งเรือง', code:'ใย 300*34*46', orderedPacks:0,
         fibers:[{name:'15DHC64',kg:2},{name:'15DHC-T64',kg:1},{name:'15DHW64',kg:1},{name:'LM',kg:1}],
@@ -2687,7 +2850,7 @@ window.WPDAUTH = {
     el.querySelectorAll('[data-qout]').forEach(b=>b.onclick=async()=>{ const o=orderById(b.dataset.qout); if(!o) return; o.queue=null; queueRenum(); await saveOrders(); rOrders(); toast('เอาออกจากคิวแล้ว'); });
     /* ลบออเดอร์ทิ้งจากคิว — ถ้ามีรายการบันทึกแล้ว เตือนก่อน (รายการยังอยู่แต่ไม่แสดงชื่อ) */
     el.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=async()=>{
-      const o=orderById(b.dataset.qdel); if(!o) return;if(hasDepartmentHistory(o)){toast('ออเดอร์นี้มีประวัติแล้ว ให้ปิดงานเพื่อเก็บประวัติเดิม');return;}
+      const o=orderById(b.dataset.qdel); if(!o) return;if(ccStockProtect(o))return;if(hasDepartmentHistory(o)){toast('ออเดอร์นี้มีประวัติแล้ว ให้ปิดงานเพื่อเก็บประวัติเดิม');return;}
       const has=['line','feed','use','wd','fabricWd','caseUse','bagUse','bagWd'].some(k=>(S[k]||[]).some(r=>r && r.orderId===o.id));
       if(!await ask('ลบออเดอร์ '+o.customer+'?', o.code+' · '+(o.orderedPacks||0)+' แพ็ค'+(has?'\n⚠ ออเดอร์นี้มีรายการบันทึกแล้ว — รายการยังอยู่แต่จะไม่แสดงชื่อออเดอร์':'\nยังไม่มีรายการบันทึก ลบได้เลย'), { yes:'ลบออเดอร์', tone:'danger' })) return;
       S.orders=S.orders.filter(x=>x.id!==o.id);
@@ -2792,7 +2955,7 @@ window.WPDAUTH = {
       await saveOrders(); rOrders(); toast('เปิดงานใหม่แล้ว');
     });
     g.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
-      const o=orderById(b.dataset.del);if(hasDepartmentHistory(o)){toast('ออเดอร์นี้มีประวัติแล้ว ให้ปิดงานเพื่อเก็บประวัติเดิม');return;}
+      const o=orderById(b.dataset.del);if(ccStockProtect(o))return;if(hasDepartmentHistory(o)){toast('ออเดอร์นี้มีประวัติแล้ว ให้ปิดงานเพื่อเก็บประวัติเดิม');return;}
       if (!await ask('ลบออเดอร์','ลบ "'+o.customer+' — '+o.code+'" ? ข้อมูลที่บันทึกไว้จะยังอยู่แต่จะไม่แสดงชื่อ')) return;
       S.orders=S.orders.filter(x=>x.id!==o.id);
       if (S.activeId===o.id) S.activeId=null;
@@ -2953,7 +3116,8 @@ window.WPDAUTH = {
   $('edCat').addEventListener('change',()=>syncSideRow('edCat','edSideRow','edSide',$('edCode').value));
   $('edSave').onclick=async()=>{
     const o=orderById(editId); if(!o) return;
-    preserveDepartmentBeforeOrderEdit(o);
+    if(!ccStockValidateIdentity(o,{customer:$('edCust').value,kind:CustomerCaseStock.orderOwner(CustomerCases.root(S.orders,o)).kind,size:(o.spec||{}).fabricSize||CustomerCaseStock.orderOwner(o).size}))return;
+    preserveDepartmentBeforeOrderEdit(o);CustomerCaseStock.freezeOwner(S.orders,S.line,o);
     o.customer=$('edCust').value.trim()||o.customer;
     o.code=$('edCode').value.trim()||o.code;
     if($('edCat').value){ o.category=$('edCat').value; o.productType=catBase(o.category); o.picnicSize=o.category==='ปิกนิก'?($('edPicSize').value||null):null; }
@@ -4321,7 +4485,7 @@ window.WPDAUTH = {
     if(isCust(o)){ const c=ccState(o);
       return c.left>=need ? '<div class="bagst ok">✓ ปลอกของลูกค้าเหลือ <b>'+c.left+' ใบ</b> · พอ ~'+Math.floor(c.left/(need||1))+' แพ็ค (รับมา '+c.recv+' · ใช้ไป '+c.used+')</div>'
         : c.left>0 ? '<div class="bagst bad" style="border-color:var(--w-amber,#b45309);color:var(--w-amber,#b45309);background:rgba(217,119,6,.10);">⚠ ปลอกของลูกค้าเหลือ <b>'+c.left+' ใบ</b> ไม่ครบแพ็ค — ลงเป็นแพ็คเศษได้ (ใส่ "ชิ้นในแพ็คนี้" = '+c.left+') หรือลงรับปลอกเพิ่ม</div>'
-        : '<div class="bagst bad">⛔ ปลอกของลูกค้า'+(c.recv?'หมดแล้ว (รับมา '+c.recv+' ใช้ครบ)':' ยังไม่ได้ลงรับ')+' — ลงรับปลอกจากลูกค้าในการ์ด 🧵 ก่อน</div>'; }
+        : '<div class="bagst bad">⛔ ปลอกของลูกค้า'+(c.recv?'หมดแล้ว (รับมา '+c.recv+' ใช้ครบ)':' ยังไม่ได้ลงรับ')+' — รับและจัดสรรผ้าในแอพสต๊อก → ผ้า → ผ้าลูกค้า ก่อน</div>'; }
     if(!sp.fabricType) return '<div class="bagst bad">⛔ ออเดอร์นี้ยังไม่ได้ตั้งชนิดผ้าปลอก — ลงแพ็คไม่ได้ (แจ้งออฟฟิศ)</div>';
     const have=caseAtLine(o);
     if(have>=need) return '<div class="bagst ok">✓ ปลอก <b>'+esc(sp.fabricType)+'</b> ที่ไลน์เหลือ <b>'+have+' ใบ</b> · พอ ~'+Math.floor(have/(need||1))+' แพ็ค</div>';
@@ -4456,6 +4620,7 @@ window.WPDAUTH = {
         '<datalist id="dlFabType">'+STOCKFABRIC.types.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div>'+
         '<div><label>ไซซ์ปลอก (ไซซ์สำเร็จหลังเย็บ)</label><input id="spFabSize" list="dlFabSize" value="'+esc(sp.fabricSize||'')+'" placeholder="เช่น 17.5x26">'+
         '<datalist id="dlFabSize">'+[...new Set(fabBatchesNow().filter(b=>!sp.fabricType||b.fabricType===sp.fabricType).map(b=>b.size))].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div></div>'+
+        '<div id="spCcKindRow" style="display:'+(sp.custCases?'':'none')+'"><label for="spCcKind">ชนิด / ลายผ้าลูกค้า (ให้ตรงกับแอพสต๊อก)</label><input id="spCcKind" value="'+esc(o.custCaseKind||CustomerCaseStock.orderOwner(o).kind||'')+'" placeholder="เช่น ริ้วใหญ่ หรือ ไม่ริ้ว"></div>'+
         '<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;"><input type="checkbox" id="spCustCase" style="width:22px;height:22px;margin:0;"'+(sp.custCases?' checked':'')+'> 🧵 ลูกค้าส่งปลอกมาเอง — เป่าใส่ปลอกของลูกค้า (ไม่ใช้ผ้าเรา ไม่ต้องเบิกปลอก ไม่คิดค่าผ้า/เย็บ)</label>'+
         '<div class="sumline" style="margin-top:2px;">บันทึกแพ็คแล้ว ระบบหักปลอกออกจากถุงบรรจุผ้าที่เบิกมาไว้ที่ไลน์ให้เอง (ชิ้นต่อแพ็ค = ปลอกที่ใช้) — ต้องกด "เบิกถุงบรรจุผ้า" ด้านล่างก่อน</div>'
       ) : '') +
@@ -4465,6 +4630,7 @@ window.WPDAUTH = {
       '<div class="bigstd" id="spPreview" style="margin-top:10px;"></div>'+
       '<div class="acts" style="margin-top:11px;"><button class="btn" id="spSave" style="flex:1;">บันทึกค่า Standard</button>'+
       (isSet?'<button class="btn sec sm" id="spCancel">ยกเลิก</button>':'')+'</div>';
+    if($('spCustCase'))$('spCustCase').onchange=()=>{formDirty=true;if($('spCcKindRow'))$('spCcKindRow').style.display=$('spCustCase').checked?'':'none';};
     /* ปิกนิก: เลือกกระสอบที่การ์ด "แพ็คปิกนิก" แทน ไม่ต้องตั้งเบอร์กระสอบใน Standard */
     if((_isPicnic || isReuseBag(packNameVal)) && $('spPackBagLot')){ const _c=$('spPackBagLot').closest('div'); if(_c) _c.style.display='none'; }
 
@@ -4689,7 +4855,7 @@ window.WPDAUTH = {
       prev(); }; });
     wireAutoFill();
     if($('spPackBag')) $('spPackBag').addEventListener('input',refreshPackBagLotOptions);
-    ['spBag','spBag2','spTol','spPackBag','spFabType','spFabSize','spBagSize','spBag2Size'].forEach(id=>{ if($(id)) $(id).oninput=()=>{ formDirty=true; }; });
+    ['spBag','spBag2','spTol','spPackBag','spFabType','spFabSize','spBagSize','spBag2Size','spCcKind','spCustCase'].forEach(id=>{ if($(id)) $(id).oninput=()=>{ formDirty=true; }; });
     /* เก็บสิ่งที่พิมพ์ค้างไว้ก่อนวาดฟอร์มใหม่ จะได้ไม่หาย */
     function keepTypedSpec(){
       o.spec=o.spec||{};
@@ -4747,6 +4913,10 @@ window.WPDAUTH = {
       const _fabKg = isPillow && $('spFabKg') ? (+$('spFabKg').value||0) : 0;
       const _fibKg = isPillow && $('spFiberKg') && $('spFiberKg').value!=='' ? (+$('spFiberKg').value||0)
                                                                             : r3(Math.max(0,w-_fabKg));
+      if(CustomerCases.is(o)&&ccStockProtectHasHistory(o)&&!$('spCustCase')?.checked){await info('มีประวัติผ้าลูกค้าแล้ว','งานนี้มีรายการรับหรือผลิตแล้ว ให้สร้างออเดอร์ใหม่ถ้าจะเปลี่ยนไปใช้ผ้าของโรงงาน');return;}
+      if($('spCustCase')?.checked&&!ccStockValidateIdentity(o,{customer:o.customer,kind:$('spCcKind')?.value||CustomerCaseStock.orderOwner(o).kind,size:$('spFabSize')?.value||CustomerCaseStock.orderOwner(o).size},true))return;
+      CustomerCaseStock.freezeOwner(S.orders,S.line,o);
+      if($('spCcKind'))o.custCaseKind=$('spCcKind').value.trim();
       o.spec={ weightPerPiece:w, piecesPerPack:n,
         fabricWeightPerPiece:_fabKg, fiberWeightPerPiece:_fibKg,
         bagName:_draft.bagName, bagWeight:_draft.bagWeight,
@@ -5390,12 +5560,7 @@ window.WPDAUTH = {
   function isCust(o){ return !!(o && o.productType==='หมอน' && (o.spec||{}).custCases); }
   function ccRoot(o){ let r=o, g=0; while(r && r.contOf && orderById(r.contOf) && g++<50) r=orderById(r.contOf); return r; }
   function ccChain(o){ const r=ccRoot(o); return S.orders.filter(x=>ccRoot(x)===r); }
-  function ccState(o){
-    const ch=ccChain(o), ids=new Set(ch.map(x=>x.id)), root=ccRoot(o);
-    const recv=(root.custCaseIn||[]).reduce((a,x)=>a+(+x.qty||0),0);
-    const used=S.line.filter(l=>ids.has(l.orderId)).reduce((a,l)=>a+(+l.piecesPerPack||0),0);
-    return { root, recv, used, left:recv-used, list:(root.custCaseIn||[]) };
-  }
+  function ccState(o){return CustomerCases.state(S.orders,S.line,o);}
   /* เบิกรอไว้ให้ออเดอร์อื่นที่ยังไม่จบ → กันไว้ ไม่ให้งาน o หยิบ (ออเดอร์นั้นจบ/ถูกลบ = ปล่อยให้ใช้ได้) */
   function fwHeldFor(w,o){ if(!w.pre || priorOrderIds(o).has(w.orderId)) return false; const t=orderById(w.orderId); return !!t && t.status!=='done'; }
   /* ปลอกที่เบิกรอไว้ให้ออเดอร์นี้ (ยังไม่ได้ใช้) */
@@ -5626,7 +5791,7 @@ window.WPDAUTH = {
       const _need=_pn||+(o.spec||{}).piecesPerPack||0, _cs=ccState(o);
       if(_cs.left<_need){
         alarm();
-        await info('⛔ ปลอกของลูกค้าไม่พอ — ลงแพ็คไม่ได้', (_cs.recv?'รับปลอกจากลูกค้า '+_cs.recv+' ใบ ใช้ไปแล้ว '+_cs.used+' ใบ เหลือ '+_cs.left+' ใบ\nแพ็คนี้ใช้ '+_need+' ใบ':'ยังไม่ได้ลงรับปลอกจากลูกค้าเลย')+
+        await info('⛔ ปลอกของลูกค้าไม่พอ — ลงแพ็คไม่ได้', (_cs.recv?'รับปลอกจากลูกค้า '+_cs.recv+' ใบ ใช้ไปแล้ว '+_cs.used+' ใบ เหลือ '+_cs.left+' ใบ\nแพ็คนี้ใช้ '+_need+' ใบ':'ยังไม่ได้จัดสรรผ้าจากแอพสต๊อกให้งานนี้')+
           (_cs.left>0?'\n→ ถ้าไม่ครบแพ็ค ใส่ช่อง "แพ็คเศษ — ชิ้นในแพ็คนี้" = '+_cs.left+' แล้วบันทึกใหม่':'')+
           '\n→ หรือลงจำนวนปลอกที่ลูกค้าส่งมาเพิ่มในการ์ด "🧵 ปลอกของลูกค้า"');
         const _c=$('cardCustCase'); if(_c){ _c.classList.remove('folded'); _c.scrollIntoView({block:'start',behavior:'smooth'}); _c.style.outline='3px solid var(--w-red,#cf3e45)'; setTimeout(()=>{ _c.style.outline=''; },4000); }
@@ -6114,29 +6279,28 @@ window.WPDAUTH = {
   }
   /* ═══ การ์ดปลอกของลูกค้า — งานที่ทำอยู่ หรือออเดอร์ที่เปิดหน้าต่าง ⚙️ ═══ */
   function ccTarget(){ const p=preOrder(); return p&&isCust(p)?p:active(); }
-  function rCustCase(){
-    const o=ccTarget(); if(!o || !isCust(o) || !$('ccSum')) return;
-    const c=ccState(o), need=+(o.spec||{}).piecesPerPack||0;
-    const ordered=ccChain(o).reduce((m,x)=>Math.max(m,+x.orderedPacks||0),0);
-    $('ccSum').innerHTML='<b>'+esc(o.customer)+'</b> — '+esc(o.code)+'<br>รับมา <b>'+c.recv+'</b> ใบ · ใช้ไปแล้ว <b>'+c.used+'</b> ใบ · '+
-      (c.left>=0?'เหลือ <b style="color:var(--accent2)">'+c.left+' ใบ</b>'+(need?' (พอ ~'+Math.floor(c.left/need)+' แพ็ค)':''):'<b style="color:var(--w-red,#cf3e45)">ใช้เกินที่รับมา '+(-c.left)+' ใบ</b>')+
-      (c.left>0?'<br><span style="color:var(--dim)">ทำเสร็จแล้วปลอกที่เหลือ = คืนลูกค้า</span>':'');
-    $('tCustCase').innerHTML=c.list.length?'<tr><th>เวลา</th><th>จำนวน</th><th>ผู้ลง</th><th>หมายเหตุ</th><th></th></tr>'+c.list.slice().reverse().map(x=>
-      '<tr><td>'+thDate(x.time)+' '+String(x.time||'').slice(11,16)+'</td><td><b>'+x.qty+'</b> ใบ</td><td>'+esc(x.by||'—')+'</td><td style="white-space:normal">'+esc(x.note||'')+'</td><td><button class="x" data-ccdel="'+x.id+'">✕</button></td></tr>').join('')
-      :'<tr><td class="empty">ยังไม่ได้ลงรับปลอกจากลูกค้า</td></tr>';
-    $('tCustCase').querySelectorAll('[data-ccdel]').forEach(b=>b.onclick=async()=>{
-      if(!await ask('ลบรายการรับปลอกนี้?','จำนวนปลอกของลูกค้าจะลดลงตามรายการนี้')) return;
-      const r=ccState(ccTarget()).root; r.custCaseIn=(r.custCaseIn||[]).filter(x=>x.id!==b.dataset.ccdel); await saveOrders(); rCustCase(); rQueue(); toast('ลบแล้ว'); });
+  function ccStockProtectHasHistory(o){const s=CustomerCases.state(S.orders,S.line,o);return !!(s.recv||s.used||s.moves.length||s.root.customerCaseOwner);}
+  function ccStockProtect(o){
+    if(!o||!CustomerCases.is(o))return false;
+    const c=CustomerCases.state(S.orders,S.line,o);
+    if(c.recv||c.used||c.moves.length||c.root.customerCaseOwner){toast('ออเดอร์มีประวัติผ้าลูกค้าแล้ว ให้ปิดงานเพื่อเก็บยอดและประวัติไว้');return true;}return false;
   }
-  if($('btnCustCase')) $('btnCustCase').onclick=async()=>{
-    const o=ccTarget(); if(!o || !isCust(o)){ toast('งานนี้ไม่ได้ตั้งว่าลูกค้าส่งปลอกมาเอง'); return; }
-    const q=Math.round(+$('ccQty').value||0); if(!(q>0)){ toast('ใส่จำนวนปลอกที่รับมา'); return; }
-    const r=ccState(o).root; r.custCaseIn=r.custCaseIn||[];
-    r.custCaseIn.push({ id:uid(), time:localISO(), qty:q, by:opBy(), note:$('ccNote').value.trim() });
-    await saveOrders(); $('ccQty').value=''; $('ccNote').value='';
-    rCustCase(); rQueue(); if(current==='line') rLine(true);
-    toast('รับปลอกจากลูกค้าแล้ว '+q+' ใบ — เหลือใช้ '+ccState(o).left+' ใบ');
-  };
+  function rCustCase(){
+    const o=ccTarget();if(!o||!isCust(o)||!$('ccSum'))return;
+    const c=ccState(o),p=CustomerCaseStock.orderOwner(c.root),g=CustomerCaseStock.states(S,S.line).find(g=>g.key===p.key);
+    $('ccSum').innerHTML='<b>'+esc(p.customer)+'</b> — '+esc(p.kind)+' · '+esc(p.size)+'<br>จัดสรรให้งานนี้ <b>'+c.recv+'</b> ใบ · ใช้ผลิตจริง <b>'+c.used+'</b> ใบ · เหลือในงาน <b>'+c.left+'</b> ใบ'+
+      '<br>พร้อมจัดสรรในสต๊อก <b>'+(g?g.ready:0)+'</b> ใบ · ผ้าเปื้อน <b>'+(g?g.dirty:0)+'</b> ใบ'+
+      '<br><span style="color:var(--dim)">รับผ้าเพิ่มและจัดสรรที่แอพสต๊อก → ผ้า → ผ้าลูกค้า · ผ้าที่เหลือหลังจบงานยังเก็บเป็นของลูกค้า</span>';
+    $('tCustCase').innerHTML=c.list.length?'<tr><th>เวลา</th><th>จำนวน</th><th>ผู้บันทึก</th><th>รายการ</th></tr>'+c.list.slice().reverse().map(r=>'<tr><td>'+thDate(r.time)+' '+String(r.time||'').slice(11,16)+'</td><td>'+r.qty+' ใบ</td><td>'+esc(r.by||'')+'</td><td>'+esc(r.stockAllocationId?'จัดสรรจากแอพสต๊อก':r.transferId?'ยกมาจากงานเดิม':'รับเดิมในออเดอร์')+' · '+esc(String(r.note||'').replace(/^จัดสรรจากแอพสต๊อก · /,''))+'</td></tr>').join(''):'<tr><td class="empty">ยังไม่ได้จัดสรรผ้าให้งานนี้ — ทำรายการในแอพสต๊อกก่อนผลิต</td></tr>';
+  }
+  function ccStockValidateIdentity(o,next,requireValid){
+    if(requireValid&&!CustomerCaseStock.owner(next).valid){toast('ระบุลูกค้า ชนิดผ้า และขนาด เช่น 19x29 ให้ครบ');return false;}
+    if(!CustomerCases.is(o)||!ccStockProtectHasHistory(o))return true;
+    const before=CustomerCaseStock.orderOwner(CustomerCases.root(S.orders,o)),after=CustomerCaseStock.owner(next);
+    if(!before.valid&&requireValid&&after.valid)return true;
+    if(before.key!==after.key){toast('มีประวัติผ้าลูกค้าแล้ว ลูกค้า ชนิด และขนาดต้องเป็นเดิม — ให้สร้างออเดอร์ใหม่ถ้าเปลี่ยนผ้า');return false;}return true;
+  }
+
   /* ═══ ผลการเบิก — ค้างไว้ใต้ปุ่ม จนกว่าจะกดเบิกครั้งต่อไป ═══
      ระหว่างกดเบิก จดข้อความที่เด้ง (toast / กล่องแจ้ง / คำถามที่กดยกเลิก) แล้วดูว่ามีรายการเบิกเพิ่มจริงไหม */
   let _wdCap=null;
@@ -6966,7 +7130,7 @@ window.WPDAUTH = {
     if(!bkDownload('winpoly-factory-before-restore_'+bkStamp()+'.json',bkJson('auto before restore'))){
       out.innerHTML='<span class="bdg bad">❌ ไม่ได้นำกลับ — สำรองข้อมูลปัจจุบันลงเครื่องไม่สำเร็จ</span>'; return; }
     const A=b.data.v3_orders||{}, B=b.data.v3_feed||{}, C=b.data.v3_line||{};
-    S.orders=A.orders||[];S.activeBySide=A.activeBySide||{};S.activeFeedBySide=A.activeFeedBySide||{};S.activeId=A.activeId||null;S.activeFeedId=A.activeFeedId||null;S.activePicnicId=A.activePicnicId||null;S.fiberMaster=A.fiberMaster||[];rememberDepartmentRows();
+    S.orders=A.orders||[];S.customerCaseStock=A.customerCaseStock||{receipts:[],events:[]};S.activeBySide=A.activeBySide||{};S.activeFeedBySide=A.activeFeedBySide||{};S.activeId=A.activeId||null;S.activeFeedId=A.activeFeedId||null;S.activePicnicId=A.activePicnicId||null;S.fiberMaster=A.fiberMaster||[];rememberDepartmentRows();
     S.feed=B.feed||[]; S.wd=B.wd||[]; S.use=B.use||[]; S.fabricWd=B.fabricWd||[]; S.bagWd=B.bagWd||[]; S.bagUse=B.bagUse||[]; S.gasSwaps=B.gasSwaps||[];
     S.sheetWd=B.sheetWd||[]; S.sheetUse=B.sheetUse||[]; S.caseUse=B.caseUse||[];
     S.line=C.line||[]; S.scrap=C.scrap||[]; S.breaks=C.breaks||[]; S.carry=C.carry||[];

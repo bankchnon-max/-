@@ -944,7 +944,7 @@
       </div>
       <div class="card">
         <h3>🛍️ เบิกกระสอบถุง</h3>
-        <p class="sumline">พิมพ์น้ำหนัก (กก.) ที่ต้องการ ระบบไล่หยิบจากกระสอบเก่าสุดในแอพสต๊อกให้อัตโนมัติจนครบ พร้อมลงเบอร์กระสอบให้เอง</p>
+        <p class="sumline">หยิบกระสอบใหม่ ให้เลือกเบอร์ที่หยิบจริงแล้วบันทึกใบเบิกใหม่ ระบบเก็บวันเวลาและประวัติกระสอบเดิมแยกกัน</p>
         <div class="rf">
           <div><label>ประเภท</label><select id="bwKindSel"><option value="zip">ถุงซิล</option><option value="pack">ถุงแพ็ค</option></select></div>
           <div><label>ชื่อถุง</label><select id="bwNameSel"></select></div>
@@ -952,7 +952,7 @@
         </div>
         <label>⚖ ชั่งกระสอบนี้ได้จริง (กก. ทั้งกระสอบ) — ไม่ได้ชั่ง เว้นว่าง = ใช้ตามที่รับเข้า</label><input id="bwQty" type="number" inputmode="decimal" step="0.01" placeholder="เช่น 24.6">
         <div class="sumline" id="bwPreview" style="margin-top:8px;"></div>
-        <button class="btn w" id="btnBagWd">ยืนยันเบิกทั้งหมด</button>
+        <div id="bwNewHint" class="sumline" style="margin:8px 0;color:var(--accent2)">ใบเบิกใหม่ — ลงเวลาวันนี้ ไม่เปลี่ยนประวัติกระสอบเดิม</div><button class="btn w" id="btnBagWd">บันทึกใบเบิกใหม่</button>
         <div class="sumline" style="margin-top:12px; font-weight:600;">ถุงที่อยู่ที่ไลน์ตอนนี้ — ใช้ต่องานหน้าได้จนกว่ากระสอบจะหมด</div>
         <div class="scr"><table id="tBagAtLine"></table></div>
         <div class="scr" style="margin-top:11px;"><table id="tBagWdHist"></table></div>
@@ -1183,13 +1183,13 @@
   </div>
   <div class="ov" id="ovBwEdit">
     <div class="box">
-      <h3>แก้ไขรายการเบิกถุง</h3>
+      <h3>แก้ข้อมูลใบเบิกเดิม</h3><p class="sumline">ใช้แก้ข้อมูลที่ลงผิดในใบเดิม · ถ้าหยิบกระสอบใหม่ ให้บันทึกเป็นใบเบิกใหม่</p><button type="button" class="btn sec w" id="beNew">เปลี่ยนกระสอบ / เบิกกระสอบใหม่</button>
       <label>ชนิด / ชื่อถุง</label><select id="beName"></select>
       <label>กระสอบที่หยิบมาจริง</label><select id="beSack"></select>
       <label>น้ำหนักที่เบิก (กก.)</label><input id="beKg" type="number" inputmode="decimal" step="0.01">
       <div id="beHint" class="sumline"></div>
       <div class="ba" style="margin-top:12px;">
-        <button class="btn" id="beSave">บันทึก</button>
+        <button class="btn" id="beSave">บันทึกข้อมูลใบเดิม</button>
         <button class="btn sec" id="beCancel">ปิด</button>
       </div>
     </div>
@@ -4089,7 +4089,7 @@ window.WPDAUTH = {
           const diffPctPiece = (l.actualPiece!=null && l.stdPiece) ? r2((l.actualPiece-l.stdPiece)/l.stdPiece*100) : null;
           const bandPiece = diffPctPiece!=null ? CALC.diffColorBand(diffPctPiece, bands) : null;
           return '<tr><td>'+l.seq+'</td><td>'+hhmm(l.time)+'</td>'+byCell(l)+
-          '<td>'+(l.bagNo||'—')+'</td><td>'+esc(l.bagLot||'—')+'</td>'+
+          '<td>'+(l.bagNo||'—')+'</td><td>'+esc(packBagLot(l))+'</td>'+
           '<td>'+(l.stdPiece==null?'—':l.stdPiece)+'</td>'+
           '<td><b style="color:'+(bandPiece?bandPiece.color:'var(--dim)')+'">'+(l.actualPiece==null?'—':l.actualPiece)+'</b></td>'+
           '<td>'+l.stdPerPack+'</td>'+
@@ -4281,14 +4281,7 @@ window.WPDAUTH = {
       await saveFeed(); el.dataset.h=''; refreshBwSelects();
       toast('ย้ายกระสอบ #'+no+' มา'+SIDE_TH[to]+'แล้ว');
     });
-    el.querySelectorAll('[data-bwgo]').forEach(b=>b.onclick=()=>{
-      const v=b.dataset.bwgo, i=v.indexOf(':'), kind=v.slice(0,i), name=decodeURIComponent(v.slice(i+1));
-      $('bwKindSel').value=kind; $('bwKindSel').dispatchEvent(new Event('change'));
-      $('bwNameSel').value=name; $('bwNameSel').dispatchEvent(new Event('change'));
-      if(b.dataset.bwsack){ $('bwSackSel').value=b.dataset.bwsack; $('bwSackSel').dispatchEvent(new Event('change')); }
-      const c=$('bwKindSel').closest('.card'); if(c){ c.scrollIntoView({behavior:'smooth',block:'start'}); if(c.id) flash(c.id); }
-      toast('เลือก'+(kind==='zip'?'ถุงซิล':'ถุงแพ็ค')+' '+name+' ไว้ให้แล้ว — เช็คเบอร์กระสอบที่หยิบมาจริง แล้วกดบันทึกการเบิก');
-    });
+    el.querySelectorAll('[data-bwgo]').forEach(b=>b.onclick=()=>{const v=b.dataset.bwgo,i=v.indexOf(':');beginNewBagWithdrawal(v.slice(0,i),decodeURIComponent(v.slice(i+1)),b.dataset.bwsack,false);});
   }
   function bagStockLine(sp){
     if(!sp) return '';
@@ -5867,7 +5860,7 @@ window.WPDAUTH = {
     $('tBagWdHist').innerHTML=hist.length?'<tr><th>เวลา</th><th>ประเภท</th><th>ชื่อ</th><th>กก.</th><th>หยิบจากกระสอบ</th><th></th></tr>'+
       hist.map(w=>'<tr><td>'+(w.time||'').slice(0,16).replace('T',' ')+'</td><td>'+(w.kind==='zip'?'ถุงซิล':'ถุงแพ็ค')+'</td><td>'+esc(w.name)+(bagSide(w)?'<br><span style="color:var(--dim)">'+SIDE_TH[bagSide(w)]+'</span>':'')+'</td><td>'+w.kg+
         '</td><td>'+(w.picks||[]).map(p=>'#'+p.sackNo+':'+(p.kg!=null?p.kg:p.take)+' กก.').join(', ')+
-        ((S.bagUse||[]).some(u=>u.bwId===w.id && u.closeout)?' <span class="bdg warn">กดหมดแล้ว</span> <button class="btn sec sm" data-bwreopen="'+w.id+'">ยกเลิกหมด</button>':'')+'</td><td style="white-space:nowrap"><button class="btn sec sm" data-bwe="'+w.id+'">แก้</button> <button class="x" data-bwd="'+w.id+'">✕</button></td></tr>').join('')
+        ((S.bagUse||[]).some(u=>u.bwId===w.id && u.closeout)?' <span class="bdg warn">กดหมดแล้ว</span> <button class="btn sec sm" data-bwreopen="'+w.id+'">ยกเลิกหมด</button>':'')+'</td><td style="white-space:nowrap"><button class="btn sec sm" data-bwe="'+w.id+'">แก้ข้อมูลเดิม</button> <button class="x" data-bwd="'+w.id+'">✕</button></td></tr>').join('')
       :'<tr><td class="empty">ยังไม่มีการเบิก</td></tr>';
     $('tBagWdHist').querySelectorAll('[data-bwe]').forEach(b=>b.onclick=()=>openBwEdit(b.dataset.bwe));
     $('tBagWdHist').querySelectorAll('[data-bwreopen]').forEach(b=>b.onclick=async()=>{
@@ -5885,6 +5878,38 @@ window.WPDAUTH = {
     });
   }
   /* ═══ แก้รายการเบิกถุง: เปลี่ยนชนิด/ชื่อถุง/กระสอบ/น้ำหนัก — แพ็คที่ใช้ถุงจากรายการนี้ไปแล้วเปลี่ยนตาม ═══ */
+  // Historical pack lots follow their recorded usage rows, never the current sack in Standard.
+  function packBagLot(row,uses){
+    const linked=(uses||S.bagUse||[]).filter(u=>u.lineId===row.id&&!u.closeout&&(+u.pieces||0)>0);
+    if(!linked.length)return row.bagLot||row.bagUsedSize||'—';
+    const seen=new Set();return linked.filter(u=>{const k=[u.kind,u.name,u.sackNo].join('|');if(seen.has(k))return false;seen.add(k);return true;}).map(u=>(u.kind==='zip'?'ถุงซิล':'ถุงแพ็ค')+' #'+u.sackNo).join(', ');
+  }
+  function beginNewBagWithdrawal(kind,name,sackId,fromEdit){
+    if(fromEdit)closeOv('ovBwEdit');
+    bwPick=null;$('bwQty').value='';
+    $('bwKindSel').value=kind;$('bwKindSel').dispatchEvent(new Event('change'));
+    $('bwNameSel').value=name;$('bwNameSel').dispatchEvent(new Event('change'));
+    if(sackId&&Array.from($('bwSackSel').options).some(o=>o.value===sackId))$('bwSackSel').value=sackId;
+    updateBwPreview();
+    const card=$('bwKindSel').closest('.card');if(card){card.classList.remove('folded');card.scrollIntoView({behavior:'smooth',block:'start'});}
+    $('bwNewHint').textContent='ใบเบิกใหม่ — เลือกกระสอบที่หยิบจริง แล้วกดบันทึก ระบบลงเวลาวันนี้และเก็บประวัติกระสอบเดิมไว้';
+    toast('เลือกกระสอบจริง แล้วกด “บันทึกใบเบิกใหม่”');
+  }
+  function saveBagEditData(w,sk,kind,name,kg,uses,time){
+    if(!sk||sk.kind!==kind||sk.name!==name)throw Error('เลือกกระสอบที่ตรงกับชนิดและชื่อถุง');
+    if(!Number.isFinite(kg)||kg<=0)throw Error('กรอกน้ำหนักที่เบิกให้มากกว่า 0');
+    const p=(w.picks||[])[0],changed=w.kind!==kind||w.name!==name||(w.picks||[]).length!==1||(!p||p.sackId!==sk.sackId||String(p.sackNo)!==String(sk.sackNo));
+    if(uses.length&&changed)throw Error('รายการนี้ใช้ถุงไปแล้ว จึงเปลี่ยนกระสอบย้อนหลังไม่ได้ — ใช้ปุ่ม “เบิกกระสอบใหม่”');
+    const back=(w.picks||[]).filter(p=>p.sackId===sk.sackId).reduce((n,p)=>n+(+(p.kg!=null?p.kg:p.take)||0),0);
+    if(kg>r3(sk.remainingKg+back)+.0001)throw Error('น้ำหนักเกินยอดที่กระสอบนี้มี');
+    const used=r3(uses.reduce((n,u)=>n+(+u.kg||0),0));
+    if(kg<used-.0001)throw Error('น้ำหนักน้อยกว่ายอดใช้ไปแล้ว '+used+' กก.');
+    const before={kind:w.kind,name:w.name,kg:w.kg,picks:JSON.parse(JSON.stringify(w.picks||[]))};
+    w.kind=kind;w.name=name;w.kg=kg;w.picks=[{sackId:sk.sackId,sackNo:sk.sackNo,kg}];w.editedAt=time;
+    (w.editLog||(w.editLog=[])).push({time,by:opBy(),before,after:{kind,name,kg,sackId:sk.sackId,sackNo:sk.sackNo}});
+    // Keep the actual usage weights and historical production lots unchanged.
+  }
+
   let beId=null;
   function beKN(){ const v=$('beName').value||'', i=v.indexOf(':'); return i<0?['','']:[v.slice(0,i), decodeURIComponent(v.slice(i+1))]; }
   function beSackOptions(){
@@ -5899,10 +5924,8 @@ window.WPDAUTH = {
     beHint();
   }
   function beHint(){
-    const w=S.bagWd.find(x=>x.id===beId); if(!w) return;
-    const sk=sackStatusNow().find(x=>x.sackId===$('beSack').value), pcs=(S.bagUse||[]).filter(u=>u.bwId===w.id).reduce((a,u)=>a+(+u.pieces||0),0);
-    $('beHint').innerHTML=(pcs?'แพ็คไปแล้ว <b>'+pcs+' ใบ</b> จากรายการนี้ — บันทึกแล้วจะเปลี่ยนเป็นถุง/กระสอบที่เลือกให้':'ยังไม่ได้ใช้ถุงจากรายการนี้')+
-      (sk&&sk.weightPerBag>0&&+$('beKg').value>0?'<br>≈ '+piecesOf(+$('beKg').value,sk.weightPerBag)+' ใบ':'');
+    const w=S.bagWd.find(x=>x.id===beId);if(!w)return;const us=(S.bagUse||[]).filter(u=>u.bwId===w.id),pcs=us.reduce((n,u)=>n+(+u.pieces||0),0);
+    $('beHint').textContent=us.length?'ใช้ไปแล้ว '+pcs+' ใบ — ล็อกชนิดถุงและเบอร์กระสอบเพื่อรักษาประวัติ ถ้าจะเปลี่ยนกระสอบให้กด “เบิกกระสอบใหม่” ด้านบน':'ยังไม่ได้ใช้ถุงจากใบนี้ จึงแก้กระสอบที่ลงผิดได้';
   }
   function openBwEdit(id){
     const w=S.bagWd.find(x=>x.id===id); if(!w) return; beId=id;
@@ -5913,26 +5936,20 @@ window.WPDAUTH = {
     $('beKg').value=w.kg||'';
     beSackOptions();
     const p0=(w.picks||[])[0]; if(p0) $('beSack').value=p0.sackId; beHint();
+    const _locked=(S.bagUse||[]).some(u=>u.bwId===w.id);$('beName').disabled=_locked;$('beSack').disabled=_locked;
+    $('beNew').onclick=()=>beginNewBagWithdrawal(w.kind,w.name,null,true);
     openOv('ovBwEdit');
   }
   $('beName').onchange=beSackOptions; $('beSack').onchange=beHint; $('beKg').oninput=beHint;
   $('beCancel').onclick=()=>closeOv('ovBwEdit');
   $('beSave').onclick=async()=>{
-    const w=S.bagWd.find(x=>x.id===beId); if(!w) return;
-    const [kind,name]=beKN(), kg=r3(+$('beKg').value||0);
-    const sk=sackStatusNow().find(x=>x.sackId===$('beSack').value);
-    if(!sk){ toast('เลือกกระสอบที่หยิบมาจริง'); return; }
-    if(!(kg>0)){ toast('กรอกน้ำหนักที่เบิก'); return; }
-    const back=(w.picks||[]).filter(p=>p.sackId===sk.sackId).reduce((a,p)=>a+(+(p.kg!=null?p.kg:p.take)||0),0);
-    if(kg>r3(sk.remainingKg+back)+0.0001){ await info('กระสอบนี้มีไม่พอ','กระสอบ #'+sk.sackNo+' เหลือ '+r3(sk.remainingKg+back)+' กก. แต่กรอก '+kg+' กก.'); return; }
-    const uses=(S.bagUse||[]).filter(u=>u.bwId===w.id), pcs=uses.reduce((a,u)=>a+(+u.pieces||0),0), wpb=+sk.weightPerBag||0;
-    if(wpb>0 && pcs>0 && piecesOf(kg,wpb)<pcs){ await info('น้ำหนักน้อยกว่าที่ใช้ไปแล้ว','แพ็คไปแล้ว '+pcs+' ใบ ('+r3(pcs*wpb)+' กก.) — น้ำหนักที่เบิกต้องไม่น้อยกว่านี้'); return; }
-    const was=(w.kind==='zip'?'ถุงซิล':'ถุงแพ็ค')+' '+w.name+' #'+(w.picks||[]).map(p=>p.sackNo).join(',');
-    w.kind=kind; w.name=name; w.kg=kg; w.picks=[{ sackId:sk.sackId, sackNo:sk.sackNo, kg:kg }]; w.editedAt=localISO();
-    uses.forEach(u=>{ u.kind=kind; u.name=name; u.sackNo=String(sk.sackNo); if(wpb>0) u.kg=r3((+u.pieces||0)*wpb); });
-    await saveFeed(); closeOv('ovBwEdit'); refreshBwSelects(); refreshBwSackOptions(); if(current==='line'||current==='pic') rLine();
-    toast('แก้รายการเบิกถุงแล้ว ('+was+' → '+(kind==='zip'?'ถุงซิล':'ถุงแพ็ค')+' '+name+' #'+sk.sackNo+')'+(pcs?' — แพ็คที่ใช้ไปแล้ว '+pcs+' ใบ เปลี่ยนตามแล้ว':''));
+    const w=S.bagWd.find(x=>x.id===beId);if(!w)return;
+    const [kind,name]=beKN(),kg=Number($('beKg').value),sk=sackStatusNow().find(x=>x.sackId===$('beSack').value),uses=(S.bagUse||[]).filter(u=>u.bwId===w.id);
+    try{saveBagEditData(w,sk,kind,name,kg,uses,localISO());}catch(e){await info('ยังไม่บันทึกใบเบิกเดิม',e.message);return;}
+    await saveFeed();closeOv('ovBwEdit');refreshBwSelects();refreshBwSackOptions();if(current==='line'||current==='pic')rLine();
+    toast('บันทึกข้อมูลใบเบิกเดิมแล้ว — ประวัติการใช้ถุงคงเดิม');
   };
+
   let bwPick=null;
   function refreshBwSackOptions(){
     const sel=$('bwSackSel'); if(!sel) return;
@@ -5976,16 +5993,25 @@ window.WPDAUTH = {
       updateBwPreview();
     };
     $('bwQty').oninput=updateBwPreview;
+    let bagWithdrawalSaving=false;
     $('btnBagWd').onclick=async()=>{
-      if(!bwPick || !bwPick.picks.length){ toast('เลือกกระสอบที่หยิบมาก่อน'); return; }
-      const total=bwPick.total, sk=bwPick.sack, bwPickW=bwPick.picks[0]&&bwPick.picks[0].weighedKg;
-      S.bagWd.push({ by:opBy(), id:uid(), time:localISO(), orderId:(active()?active().id:null), side:(active()?fiberSide(active()):null), kind:$('bwKindSel').value, name:$('bwNameSel').value,
-        kg:total, picks:bwPick.picks.map(p=>Object.assign({sackId:p.sackId,sackNo:p.sackNo,kg:p.take}, p.weighedKg>0?{weighedKg:p.weighedKg}:{})) });
-      await saveFeed();
-      $('bwQty').value=''; $('bwPreview').innerHTML=''; bwPick=null;
-      refreshBwSelects(); refreshBwSackOptions();
-      toast('ยกกระสอบ #'+sk.sackNo+' มาที่ไลน์'+(active()?SIDE_TH[fiberSide(active())]:'')+'แล้ว — ถุง '+total+' กก. ('+sk.weightPerBag+' กก./ใบ)'+(bwPickW>0?' · ชั่งจริง '+bwPickW+' กก.':''));
+      if(bagWithdrawalSaving)return;
+      if(!bwPick||!bwPick.picks.length){toast('เลือกกระสอบที่หยิบมาก่อน');return;}
+      const pick=JSON.parse(JSON.stringify(bwPick)),total=Number(pick.total),sk=sackStatusNow().find(s=>s.sackId===pick.sack.sackId),weighed=pick.picks[0].weighedKg;
+      if(!sk||!sackHasBag(sk)){toast('กระสอบนี้ไม่มีถุงเหลือในสต๊อกแล้ว เลือกกระสอบใหม่');return;}
+      if(!Number.isFinite(total)||total<=0){toast('น้ำหนักที่เบิกต้องมากกว่า 0');return;}
+      if(sk.kind!==$('bwKindSel').value||sk.name!==$('bwNameSel').value){toast('ชนิดถุงเปลี่ยนแล้ว กรุณาเลือกกระสอบใหม่');return;}
+      bagWithdrawalSaving=true;$('btnBagWd').disabled=true;
+      try{
+        const row={by:opBy(),id:uid(),time:localISO(),orderId:active()?active().id:null,side:active()?fiberSide(active()):null,kind:sk.kind,name:sk.name,kg:total,picks:pick.picks.map(p=>Object.assign({sackId:p.sackId,sackNo:p.sackNo,kg:p.take},p.weighedKg>0?{weighedKg:p.weighedKg}:{}))};
+        S.bagWd.push(row);await saveFeed();
+        $('bwQty').value='';$('bwPreview').innerHTML='';bwPick=null;
+        $('bwNewHint').textContent='บันทึกใบเบิกใหม่ #'+sk.sackNo+' เวลา '+row.time.slice(0,16).replace('T',' ')+' แล้ว · ประวัติกระสอบเดิมคงเดิม';
+        refreshBwSelects();refreshBwSackOptions();
+        toast('บันทึกใบเบิกใหม่ กระสอบ #'+sk.sackNo+' แล้ว · ถุง '+total+' กก.'+(weighed>0?' · ชั่งจริง '+weighed+' กก.':''));
+      }finally{bagWithdrawalSaving=false;$('btnBagWd').disabled=false;}
     };
+
   }
 
   /* บังคับชั่ง: แพ็คแรกของงาน และเมื่อไม่ได้ชั่งติดกันครบ N−1 แพ็ค — เฉพาะงานใย (หมอนชั่งทุกใบอยู่แล้ว · ปิกนิกไม่บังคับ) */
@@ -6378,7 +6404,7 @@ window.WPDAUTH = {
     const packRows=L.map((l,i)=>{ cS+=(+l.stdPerPack||0); cA+=((l.actualWeight!=null?+l.actualWeight:+l.stdPerPack)||0);
       const dp=(l.actualWeight!=null && l.stdPerPack)?r2((l.actualWeight-l.stdPerPack)/l.stdPerPack*100):null;
       const lost=(l.isDowntime||(l.gapMinutes&&l.gapMinutes>gap)) && (+l.gapMinutes||0)<480;
-      return '<tr>'+td(l.seq||i+1)+td(tm(l.time))+td(esc(l.by||'—'))+td(l.bagNo||'—')+td(esc(l.bagLot||l.bagUsedSize||'—'))+
+      return '<tr>'+td(l.seq||i+1)+td(tm(l.time))+td(esc(l.by||'—'))+td(l.bagNo||'—')+td(esc(packBagLot(l)))+
         td(l.stdPerPack!=null?l.stdPerPack:'—')+td(l.actualWeight!=null?'<b>'+l.actualWeight+'</b>':'<span style="color:var(--dim)">ตาม Std</span>')+
         td(dp==null?'—':(dp>0?'+':'')+dp+'%')+td(l.gapMinutes!=null?(lost?'<b style="color:var(--w-red,#cf3e45)">'+l.gapMinutes+'</b>':l.gapMinutes):'—')+
         td(r3(cA))+'<td style="white-space:normal">'+esc(l.note||'')+'</td></tr>'; });
@@ -6712,7 +6738,7 @@ window.WPDAUTH = {
     rows.push(['วันที่','เวลา','ลูกค้า','รหัสงาน','ประเภท','ลำดับ','ถุงที่','ลอตถุง','Std/ชิ้น','จริง/ชิ้น',
       'Std/แพ็ค','จริง/แพ็ค','ส่วนต่าง','รวมจริงสะสม','รวม Std สะสม','ถุงวัตถุดิบเลขที่','ขนาดถุง','ห่าง(นาที)','สาเหตุ','หมายเหตุ','ผู้ลงข้อมูล']);
     S.line.filter(x=>inRange(x,R)).forEach(l=>rows.push([dayOf(l.time),hhmm(l.time),nm(l.orderId),cd(l.orderId),
-      tp(l.orderId),l.seq,l.bagNo||'',l.bagLot||'',l.stdPiece,l.actualPiece==null?'':l.actualPiece,
+      tp(l.orderId),l.seq,l.bagNo||'',packBagLot(l),l.stdPiece,l.actualPiece==null?'':l.actualPiece,
       l.stdPerPack,l.actualWeight==null?'':l.actualWeight,l.diff==null?'':l.diff,
       l.cumActual==null?l.cumStd:l.cumActual,l.cumStd,l.bagUsedLot||'',l.bagUsedSize||'',l.gapMinutes||'',l.gapReason||'',l.note||'',l.by||'']));
     rows.push([]);

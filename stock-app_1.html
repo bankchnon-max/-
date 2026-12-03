@@ -740,21 +740,43 @@ const CustomerCaseStock=(()=>{
     #sk .sidemenu .smlist .savechip { padding:10px 13px; font-size:14.5px; }
   }
 </style>
+<style id="menu-collapse-style">@media(min-width:1000px){
+  #sk .menubtn,#sk .sidemenu .smclose{display:inline-flex;align-items:center;justify-content:center}
+  #sk.side-collapsed{padding-left:0}
+  #sk.side-collapsed .sidemenu{transform:translateX(-105%);visibility:hidden;pointer-events:none}
+  #sk.side-collapsed .topbar .applogo{display:block}
+  #sk.side-collapsed .toast{left:50%}
+}
+</style>
 <script>
-/* เมนูด้านข้าง: ☰ เปิด · ✕ / แตะพื้นหลัง / Esc / แตะแท็บ = ปิด · ปุ่มหน้ารวม + โหมด (ธีมสร้างไว้ข้างชิปบันทึก) ย้ายมาไว้ในเมนู */
+/* Sidebar: pinned or collapsed on desktop, overlay drawer on smaller screens. */
 (function(){
-  var m=document.getElementById('sideMenu'), bk=document.getElementById('sideBack');
-  function open(){ m.classList.add('open'); bk.classList.add('show'); m.setAttribute('aria-hidden','false'); }
-  function close(){ m.classList.remove('open'); bk.classList.remove('show'); m.setAttribute('aria-hidden','true'); }
-  document.getElementById('menuBtn').onclick=open;
-  document.getElementById('sideClose').onclick=close; bk.onclick=close;
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && m.classList.contains('open')) close(); });
-  document.querySelectorAll('#sideTabs .nb').forEach(function(b){ b.addEventListener('click', close); });
-  document.addEventListener('DOMContentLoaded',function(){
-    var L=document.getElementById('sideList');
-    ['wpdMode','wpdHub'].forEach(function(id){ var e=document.getElementById(id); if(e) L.insertBefore(e, L.firstChild); });
-  });
+  var root=document.getElementById('sk'),m=document.getElementById('sideMenu'),bk=document.getElementById('sideBack'),btn=document.getElementById('menuBtn'),x=document.getElementById('sideClose');
+  var mq=window.matchMedia('(min-width:1000px)'),key='wpd_stock_menu_collapsed',collapsed=false;
+  try{collapsed=localStorage.getItem(key)==='1';}catch(e){}
+  btn.setAttribute('aria-controls','sideMenu');x.setAttribute('aria-controls','sideMenu');
+  function sync(){
+    root.classList.toggle('side-collapsed',collapsed);
+    var visible=mq.matches?!collapsed:m.classList.contains('open');
+    m.setAttribute('aria-hidden',visible?'false':'true');m.inert=!visible;
+    btn.setAttribute('aria-expanded',visible?'true':'false');btn.setAttribute('aria-label',visible?'พับเมนู':'เปิดเมนู');btn.title=visible?'พับเมนู':'เปิดเมนู';
+    x.setAttribute('aria-label',mq.matches?'พับเมนู':'ปิดเมนู');x.title=mq.matches?'พับเมนู':'ปิดเมนู';x.textContent=mq.matches?'‹':'✕';
+  }
+  function store(v){collapsed=v;try{localStorage.setItem(key,v?'1':'0');}catch(e){}sync();}
+  function open(){if(mq.matches)store(false);else{m.classList.add('open');bk.classList.add('show');sync();}}
+  function close(){if(mq.matches)store(true);else{m.classList.remove('open');bk.classList.remove('show');sync();}if(m.contains(document.activeElement))btn.focus();}
+  function changed(){m.classList.remove('open');bk.classList.remove('show');sync();}
+  window.sideMenuClose=close;
+  btn.onclick=function(){if(mq.matches){store(!collapsed);}else if(m.classList.contains('open'))close();else open();};
+  x.onclick=close;bk.onclick=close;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(m.classList.contains('open')||(mq.matches&&!collapsed&&(m.contains(document.activeElement)||document.activeElement===btn))))close();});
+  document.getElementById('roleChip')?.addEventListener('click',function(){if(!mq.matches)close();});
+  document.querySelectorAll('#sideTabs .nb').forEach(function(b){b.addEventListener('click',function(){if(!mq.matches)close();});});
+  if(mq.addEventListener)mq.addEventListener('change',changed);else mq.addListener(changed);
+  document.addEventListener('DOMContentLoaded',function(){var L=document.getElementById('sideList');['wpdMode','wpdHub'].forEach(function(id){var e=document.getElementById(id);if(e)L.insertBefore(e,L.firstChild);});});
+  changed();
 })();
+
 </script>
 
   <div class="content">

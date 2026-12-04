@@ -2519,17 +2519,39 @@ window.WPDAUTH = {
   let STOCKGAS = [];   // สถานะถังแก๊สทั้งหมด อ่านจากแอพสต๊อก (v3s_gas)
   /* งานปิกนิก: เอา "ใยแผ่นที่ผลิตเสร็จแล้ว" มาแพ็คต่อ จึงต้องรู้ยอดสินค้าสำเร็จรูปด้วย */
   let STOCKFIN = { shipments:[], finAdjustments:[] };
+  // Keep individual source strings; never concatenate the entire history as a UI hash.
+  let readSources=null, readRevision=0, readSourceSeq=-1;
+  let uiTouching=false, uiScrollUntil=0;
+  const syncGestureBusy=()=>uiTouching || Date.now()<uiScrollUntil;
+  document.addEventListener('touchstart',()=>{uiTouching=true;},{passive:true});
+  const endTouch=e=>{uiTouching=!!(e.touches&&e.touches.length);uiScrollUntil=Date.now()+350;};
+  document.addEventListener('touchend',endTouch,{passive:true});
+  document.addEventListener('touchcancel',endTouch,{passive:true});
+  document.addEventListener('scroll',()=>{uiScrollUntil=Date.now()+350;},{passive:true,capture:true});
+  window.addEventListener('blur',()=>{uiTouching=false;});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)uiTouching=false;});
+  const readUiBlocked=()=>loadOk && (modalOpen||typing()||formDirty||syncGestureBusy());
+  const yieldForUi=()=>new Promise(resolve=>setTimeout(resolve,0));
   async function readAll(){
     const _seq=wpdWriteSeq, _busy=wpdBusy();
     const [a,b,c,d,sf,sa,sb,sg,sn] = await Promise.all([rawGet('v3_orders'),rawGet('v3_feed'),rawGet('v3_line'),rawGet('v3_set'),
       rawGet('v3s_fiber'),rawGet('v3s_fabric'),rawGet('v3s_bag'),rawGet('v3s_gas'),rawGet('v3s_fin')]);
     /* มีการบันทึกเกิดขึ้นระหว่างที่กำลังดึงข้อมูล = ข้อมูลที่ได้มาเก่ากว่าในเครื่อง ห้ามเอามาทับ รอบหน้าค่อยดึงใหม่ */
-    if(wpdStale(_seq,_busy)) return lastHash;
-    const hash = [a,b,c,d,sf,sa,sb,sg,sn].map(x=>x||'').join('|');
+    if(wpdStale(_seq,_busy)||readUiBlocked()) return null;
+    const sources=[a,b,c,d,sf,sa,sb,sg,sn];
+    const unchanged=readSources && sources.every((s,i)=>s===readSources[i]);
+    if(unchanged && readSourceSeq===_seq && !wpdNeedReload) return lastHash;
+    await yieldForUi();
+    if(wpdStale(_seq,_busy)||readUiBlocked()) return null;
     const parse = (s,f)=>{ try{ return s?JSON.parse(s):f; }catch(e){ return f; } };
-    const A=parse(a,null), B=parse(b,{}), C=parse(c,{}), D=parse(d,null), SF=parse(sf,{receipts:[],baleUsage:[]}),
-      SA=parse(sa,{receipts:[],cuts:[],cutBatches:[],sewSent:[],sewReturns:[]}), SB=parse(sb,{receipts:[]}), SG=parse(sg,{receipts:[]}),
-      SN=parse(sn,{});
+    const A=parse(a,null), D=parse(d,null);
+    const B=parse(b,{}); await yieldForUi();
+    const C=parse(c,{}); await yieldForUi();
+    const SF=parse(sf,{receipts:[],baleUsage:[]}), SA=parse(sa,{receipts:[],cuts:[],cutBatches:[],sewSent:[],sewReturns:[]});
+    await yieldForUi();
+    const SB=parse(sb,{receipts:[]}), SG=parse(sg,{receipts:[]}), SN=parse(sn,{});
+    // An operator may have entered data while the network or parsing was pending.
+    if(wpdStale(_seq,_busy)||readUiBlocked()) return null;
     if (A){ S.orders=A.orders||[]; S.activeBySide=A.activeBySide||{};S.customerCaseStock=A.customerCaseStock||{receipts:[],events:[]};S.activeFeedBySide=A.activeFeedBySide||{}; S.activeId=A.activeId||null; S.activeFeedId=A.activeFeedId||null; S.activePicnicId=A.activePicnicId||null; S.fiberMaster=A.fiberMaster||[]; }
     else if (!S.orders.length){
       S.orders=[{ id:uid(), customer:'ทรัพย์รุ่งเรือง', code:'ใย 300*34*46', orderedPacks:0,
@@ -2566,7 +2588,9 @@ window.WPDAUTH = {
     STOCKGAS = CALC.gasStatus(SG.receipts||[], S.gasSwaps);
     STOCKFIN = { shipments:SN.shipments||[], finAdjustments:SN.finAdjustments||[] };
     wpdMarkLoaded({v3_orders:a, v3_feed:b, v3_line:c, v3_set:d});rememberDepartmentRows();
-    return hash;
+    readSources=sources; readSourceSeq=_seq;
+    readRevision++;
+    return 'read:'+readRevision;
   }
 
   /* ---------- UI HELPERS ---------- */
@@ -7475,16 +7499,14 @@ window.WPDAUTH = {
   function openBreak(){ return departmentRows('breaks').find(b=>!b.end)||null; }
   // นาทีที่พักอยู่ในช่วงเวลา a→b (ใช้หักออกจากการนับ "เวลาที่หาย")
   function breakOverlapMinutes(a,b){
-    const S=departmentViewState();
-    return S.breaks.reduce((sum,br)=>{
+    return departmentRows('breaks').reduce((sum,br)=>{
       const st=br.start, en=br.end||localISO();
       const lo=st>a?st:a, hi=en<b?en:b;
       return sum + (hi>lo ? Math.max(0,minsBetween(hi,lo)) : 0);
     },0);
   }
   function breakMinutes(from,to){
-    const S=departmentViewState();
-    return S.breaks.reduce((sum,b)=>{
+    return departmentRows('breaks').reduce((sum,b)=>{
       if(dayOf(b.start)<from||dayOf(b.start)>to) return sum;
       const end=b.end||localISO();
       return sum+Math.max(0,minsBetween(end,b.start));
@@ -7603,7 +7625,7 @@ window.WPDAUTH = {
   async function syncNow(force){
     if(syncBusy||!hasStore) return;
     if(!force){
-      if(modalOpen||typing()||formDirty) return;
+      if(modalOpen||typing()||formDirty||syncGestureBusy()) return;
       if(Object.keys(pending).length||Object.keys(inflight).some(k=>inflight[k])) return;
       if(document.hidden) return;
     }
@@ -7612,6 +7634,8 @@ window.WPDAUTH = {
       const p=((await rawGet('v3_pulse'))||'')+'|'+((await rawGet('v3s_pulse'))||'');   /* แอพผลิต | แอพสต๊อก */
       if(p!=='|' && p===lastPulse && !wpdNeedReload){ pollFails=0; pollMs=3000; syncBusy=false; return; }
       const h=await readAll();
+      // Leave the pulse unconsumed so the next idle poll retries a deferred read.
+      if(h===null)return;
       lastPulse=p;
       pollFails=0; pollMs=3000;
       if(h!==lastHash){ lastHash=h; paintRole(); rTop(); renderPanel(false);
@@ -7620,7 +7644,7 @@ window.WPDAUTH = {
       pollFails++;
       pollMs=Math.min(30000, 3000*Math.pow(2,pollFails));   // ถ้าเน็ตมีปัญหา ค่อย ๆ ถ่างออก
     }
-    syncBusy=false;
+    finally{syncBusy=false;}
   }
   function wpdRefreshAfterMerge(){
     if(!wpdMergedAt) return; wpdMergedAt=0;

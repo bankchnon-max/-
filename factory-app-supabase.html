@@ -1095,7 +1095,7 @@ const CustomerCaseStock=(()=>{
           <div><label>อยากได้กี่แผ่น (ไม่บังคับ — ไว้ให้ระบบติ๊กให้)</label><input id="swQty" type="number" inputmode="numeric" placeholder="เช่น 50"></div>
           <div><button class="btn sec" id="btnSwAuto" style="margin-top:0;">✓ ติ๊กให้พอตามจำนวน</button></div>
         </div>
-        <div class="sumline" style="margin-top:10px; font-weight:600;">แสดงเฉพาะใยแผ่น 800g ขึ้นไป — ติ๊กงานที่หยิบมาใช้จริง</div>
+        <div class="sumline" style="margin-top:10px; font-weight:600;">แสดงเฉพาะใยแผ่น 800g ขึ้นไปที่ตรงกับไซซ์ปิกนิกที่เลือก — ติ๊กงานที่หยิบมาใช้จริง</div>
         <div id="swList" class="scr" style="max-height:320px;"></div>
         <div class="sumline" id="swPreview"></div>
         <button class="btn w" id="btnSheetWd">🧺 ยืนยันเบิกใยแผ่นที่ติ๊กไว้</button>
@@ -4164,7 +4164,7 @@ window.WPDAUTH = {
   }
   function picnicSheetEligible(a){ return picnicSheetGrade(a)>=800; }
   function picSheetAtLine(o){
-    return CALC.sheetAtLine(S.sheetWd,S.sheetUse,o.id).filter(w=>picnicSheetEligible(orderById(w.srcOrderId)));
+    return CALC.sheetAtLine(S.sheetWd,S.sheetUse,o.id).filter(w=>picnicSheetEligible(orderById(w.srcOrderId)) && sheetFit(o,orderById(w.srcOrderId)||{}).match);
   }
   function picSheetLineTotal(o){ return r3(picSheetAtLine(o).reduce((sum,w)=>sum+w.remaining,0)); }
   function sheetFit(o, a){
@@ -4177,7 +4177,7 @@ window.WPDAUTH = {
   }
   function picSheetList(o){
     const first=id=>{ const l=(S.line||[]).filter(x=>x.orderId===id).map(x=>x.time).sort()[0]; return l||'9999'; };
-    return sheetAvail().filter(x=>x.available>0.0000001 && picnicSheetEligible(x)).map(a=>Object.assign({}, a, { fit:sheetFit(o,a) }))
+    return sheetAvail().filter(x=>x.available>0.0000001 && picnicSheetEligible(x)).map(a=>Object.assign({}, a, { fit:sheetFit(o,a) })).filter(a=>a.fit.match)
       .sort((a,b)=>(b.fit.match-a.fit.match) || ((b.fit.g===800)-(a.fit.g===800)) || first(a.orderId).localeCompare(first(b.orderId)));
   }
   /* วันที่จากแพ็คที่ผลิตจริงของงานต้นทาง ไม่ใช้วันสร้างออเดอร์หรือวันเบิก */
@@ -4223,7 +4223,7 @@ window.WPDAUTH = {
   function renderSwList(avail){
     const box=$('swList'); if(!box) return;
     const rows=swRows(avail);
-    if(!rows.length){ box.innerHTML='<div class="empty" style="padding:8px;">ไม่มีใยแผ่น 800g ขึ้นไปเหลือให้เบิก</div>'; updateSwPreview(); return; }
+    if(!rows.length){ box.innerHTML='<div class="empty" style="padding:8px;">ไม่มีใยแผ่น 800g ขึ้นไปที่ตรงกับไซซ์นี้เหลือให้เบิก</div>'; updateSwPreview(); return; }
     const prev={}, prevQ={};
     box.querySelectorAll('[data-swb]').forEach(c=>{ prev[c.dataset.swb]=c.checked; });
     box.querySelectorAll('[data-swq]').forEach(i=>{ prevQ[i.dataset.swq]=i.value; });
@@ -4345,6 +4345,26 @@ window.WPDAUTH = {
     return match?{fabricType:'ผ้าลายคละ',fabricSize:match[1]}:null;
   }
   function caseSpec(o){ return Object.assign({},(o||{}).spec||{},picnicFabricTarget(o)||{}); }
+  let picnicWithdrawalContext=null;
+  function syncPicnicWithdrawalContext(o){
+    const pic=current==='pic'&&isPicnic(o), key=pic?[o.id,picnicSize(o),(o.spec||{}).packBagName||''].join('|'):null;
+    if(pic && key!==picnicWithdrawalContext){
+      for(const id of ['swQty','fwQty','bwQty'])if($(id))$(id).value='';
+      for(const id of ['swList','fwList','swPreview','fwPreview','bwPreview'])if($(id))$(id).innerHTML='';
+      if($('bwKindSel'))$('bwKindSel').value='pack';
+      if($('bwNameSel'))$('bwNameSel').value='';
+      if($('bwSackSel'))$('bwSackSel').innerHTML='<option value="">— เลือกกระสอบที่หยิบมา —</option>';
+      fwPick=null;bwPick=null;
+    }
+    picnicWithdrawalContext=key;
+  }
+  function picnicWithdrawalSummary(o){
+    const z=picnicSize(o), fab=picnicFabricTarget(o), bag=(o.spec||{}).packBagName;
+    return '<b>เบิกตามไซซ์ '+esc(z)+'</b><br>ใยแผ่น 800g ขึ้นไปสำหรับ '+esc(z)+
+      ' · '+esc(fab?fab.fabricType+' '+fab.fabricSize:'ยังไม่ระบุไซซ์ผ้า')+
+      '<br>ถุงแพ็ค: '+esc(bag||'ยังไม่ได้ตั้งใน Standard ของไซซ์นี้')+
+      '<br>เลือกของที่หยิบจริง แล้วกดยืนยันเบิกก่อนแพ็ค';
+  }
   function picStockJob(z){
     const id='picstk-'+z.replace('.','_');
     let o=orderById(id);
@@ -4379,7 +4399,7 @@ window.WPDAUTH = {
     });
     $('picLineNote').innerHTML = !cur||cur.status==='done'
       ? '<span style="color:#c62828;font-weight:700">👆 กดเลือกไซซ์ก่อน — ถึงจะเบิกใยแผ่น / ปลอก / ถุง และกดแพ็คได้</span>'
-      : (cur.stockJob ? '' : 'ตอนนี้แพ็คเข้างาน <b>'+esc(cur.customer)+' — '+esc(cur.code)+'</b> · กดไซซ์ด้านบนเพื่อแพ็คเก็บสต๊อกแทน');
+      : (cur.stockJob ? picnicWithdrawalSummary(cur) : 'ตอนนี้แพ็คเข้างาน <b>'+esc(cur.customer)+' — '+esc(cur.code)+'</b> · กดไซซ์ด้านบนเพื่อแพ็คเก็บสต๊อกแทน');
   }
   if($('picOrderSel')) $('picOrderSel').onchange=async()=>{
     const id=$('picOrderSel').value||null, o=id?orderById(id):null;
@@ -4395,6 +4415,7 @@ window.WPDAUTH = {
     rPicSel();
     rOp('line');
     const o=active(), t=todayStr();
+    syncPicnicWithdrawalContext(o);
     if(o && pillowZipFix(o)){ saveOrders(); toast('งานหมอน: ตั้งถุงซิลเป็นใบละ 1 ถุง (แพ็คละ '+o.spec.zipPerPack+' ใบ) ให้แล้ว'); }
     renderBagStat(o);
     if((o?o.id:null)!==lastLineOrder){ lastLineOrder=o?o.id:null; specOpen=null;
@@ -4408,7 +4429,7 @@ window.WPDAUTH = {
     if($('actNRow')) $('actNRow').style.display = o && !isPicnic(o) && (+(o.spec||{}).piecesPerPack||0)>1 ? '' : 'none';
     if($('cardCustCase')){ $('cardCustCase').style.display = isCust(o) ? '' : 'none'; if(isCust(o)) rCustCase(); }
     if($('fwFabSel')) refreshFwSelects();
-    if($('bwKindSel')){ refreshBwSelects(); refreshBwSackOptions(); }
+    if($('bwKindSel')){ refreshBwSelects(); refreshBwSackOptions(); updateBwPreview(); }
     if($('gasAvailInfo')) refreshGasUI();
     if($('cardSheet')) refreshSheetUI();
     rCarry(o);
@@ -5580,7 +5601,7 @@ window.WPDAUTH = {
     const sh=picWithdrawnSheets(o);
     /* ยังไม่ได้เลือก (หรือที่เลือกไว้หมดแล้ว) → เลือกใยแผ่นที่ไซซ์ตรงที่สุดให้ */
     if(!sh.some(a=>a.orderId===sel.sheet) && sh.length) sel.sheet=sh[0].orderId;
-    sel.sheet=fill('ptSheet', sh.map(a=>({ v:a.orderId, t:(a.fit.match?'✓ ':'')+'เหลือ '+a.available+' แผ่น · '+a.code+' · '+sheetProductionLabel(a.orderId)+((a.customer && String(a.code||'').includes(a.customer))?'':' — '+a.customer) })), sel.sheet, '— ยังไม่มีใยแผ่นที่เบิกไว้ — เบิกด้านล่างก่อน —');
+    sel.sheet=fill('ptSheet', sh.map(a=>({ v:a.orderId, t:(a.fit.match?'✓ ':'')+'เหลือ '+a.available+' แผ่น · '+a.code+' · '+sheetProductionLabel(a.orderId)+((a.customer && String(a.code||'').includes(a.customer))?'':' — '+a.customer) })), sel.sheet, '— ยังไม่มีใยแผ่นไซซ์นี้ที่เบิกไว้ — เบิกด้านล่างก่อน —');
     { let h=$('ptSheetHint'); if(!h){ h=document.createElement('div'); h.id='ptSheetHint'; h.style.cssText='font-size:12.5px;margin-top:4px'; $('ptSheet').insertAdjacentElement('afterend',h); }
       const cur=sh.find(a=>a.orderId===sel.sheet), t=PICNIC_SHEET[picnicSize(o)];
       const _bad=!!(cur&&!cur.fit.match&&t); h.style.color=_bad?'#c62828':'#2e7d32'; h.style.fontWeight=_bad?'700':'500';
@@ -6262,9 +6283,13 @@ window.WPDAUTH = {
   function refreshBwSelects(){
     renderBagAtLine(); renderBagStat(active());   /* เบิก/ลบ/แก้ถุงแล้ว กล่องสถานะถุงอัปเดตทันที */
     const nameSel=$('bwNameSel'); if(!nameSel) return;
+    const picnicOrder=current==='pic'&&isPicnic(active())?active():null;
+    const picnicName=picnicOrder?(picnicOrder.spec||{}).packBagName||'':'';
+    $('bwKindSel').disabled=!!picnicOrder;nameSel.disabled=!!picnicOrder;
+    if(picnicOrder)$('bwKindSel').value='pack';
     const kind=$('bwKindSel').value;
-    const names=Object.keys(STOCKBAG[kind]||{});
-    const keep=nameSel.value;
+    const names=picnicOrder?(picnicName&&!isReuseBag(picnicName)?[picnicName]:[]):Object.keys(STOCKBAG[kind]||{});
+    const keep=picnicOrder?picnicName:nameSel.value;
     nameSel.innerHTML='<option value="">— เลือกชื่อถุง —</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
     if(names.includes(keep)) nameSel.value=keep;
     updateBwPreview();
@@ -6367,7 +6392,7 @@ window.WPDAUTH = {
     const sel=$('bwSackSel'); if(!sel) return;
     const kind=$('bwKindSel').value, name=$('bwNameSel').value;
     const keep=sel.value;
-    if(!name){ sel.innerHTML='<option value="">— เลือกชื่อถุงก่อน —</option>'; return; }
+    if(!name){sel.innerHTML='<option value="">'+(current==='pic'&&isPicnic(active())?'— ตั้งถุงแพ็คของไซซ์นี้ใน Standard ก่อน —':'— เลือกชื่อถุงก่อน —')+'</option>';bwPick=null;return;}
     /* กระสอบเก่าสุด (รับเข้าก่อน) ขึ้นก่อน — ใช้ของเก่าก่อน */
     const live=sackStatusNow().filter(x=>x.kind===kind && x.name===name && sackHasBag(x))
       .sort((a,b)=>String(a.time).localeCompare(String(b.time))||(+a.sackNo||0)-(+b.sackNo||0));
@@ -6385,7 +6410,7 @@ window.WPDAUTH = {
     const kg=+$('bwQty').value||0;
     if(!sackId){ box.innerHTML=''; bwPick=null; return; }
     const sk=sackStatusNow().find(x=>x.sackId===sackId);
-    if(!sk){ box.innerHTML=''; bwPick=null; return; }
+    if(!sk || sk.kind!==$('bwKindSel').value || sk.name!==$('bwNameSel').value){ box.innerHTML=''; bwPick=null; return; }
     /* ชั่งจริง = ทั้งกระสอบตอนนี้ (รวมตัวกระสอบ) → ถุงที่ยกมา = ชั่งได้ − กระสอบเปล่า · ไม่ชั่ง = ที่เหลือตามระบบ */
     const weighed=kg>0, take=weighed ? Math.max(0, kg-(+sk.tareKg||0)) : sk.remainingKg;
     if(weighed && kg>200){ box.innerHTML='<span style="color:var(--red)">'+kg+' กก. ดูหนักผิดปกติ — เช็คตัวเลขอีกที</span>'; bwPick=null; return; }

@@ -1048,7 +1048,7 @@ const CustomerCaseStock=(()=>{
         <h3>🧺 แพ็คปิกนิก — เลือกของที่ใช้ แล้วกด 1 ครั้ง = 1 แพ็ค</h3>
         <label>ใครแพ็ค</label><select id="ptWho"><option value="contract">🤝 เหมา (คนรับเหมาแพ็ค)</option><option value="staff">👷 พนักงานแพ็ค</option></select>
         <div class="sumline" id="ptInfo"></div>
-        <label>ใยแผ่นที่ใช้ — จากงานไหน</label><select id="ptSheet"></select>
+        <label>ใยแผ่นที่ใช้ — 800g ขึ้นไป</label><select id="ptSheet"></select>
         <label>ปลอก — ถุงที่หยิบมา</label><select id="ptCase"></select>
         <label>ถุงแพ็ค — กระสอบที่หยิบมา</label><select id="ptSack"></select>
         <button class="pictap" id="btnPicTap">＋1 แพ็ค<small id="ptBtnSub"></small></button>
@@ -1095,7 +1095,7 @@ const CustomerCaseStock=(()=>{
           <div><label>อยากได้กี่แผ่น (ไม่บังคับ — ไว้ให้ระบบติ๊กให้)</label><input id="swQty" type="number" inputmode="numeric" placeholder="เช่น 50"></div>
           <div><button class="btn sec" id="btnSwAuto" style="margin-top:0;">✓ ติ๊กให้พอตามจำนวน</button></div>
         </div>
-        <div class="sumline" style="margin-top:10px; font-weight:600;">ติ๊กงานใยแผ่นที่หยิบมาใช้จริง — ใส่ได้ว่าเอามากี่แผ่นต่องาน</div>
+        <div class="sumline" style="margin-top:10px; font-weight:600;">แสดงเฉพาะใยแผ่น 800g ขึ้นไป — ติ๊กงานที่หยิบมาใช้จริง</div>
         <div id="swList" class="scr" style="max-height:320px;"></div>
         <div class="sumline" id="swPreview"></div>
         <button class="btn w" id="btnSheetWd">🧺 ยืนยันเบิกใยแผ่นที่ติ๊กไว้</button>
@@ -3669,7 +3669,7 @@ window.WPDAUTH = {
     await saveFeed();
     $('swQty').value=''; const box=$('swList'); if(box) box.innerHTML='';
     refreshSheetUI();
-    toast('เบิกใยแผ่นมาที่ไลน์แล้ว '+total+' แผ่น — ที่ไลน์เหลือ '+CALC.sheetLineTotal(S.sheetWd,S.sheetUse,o.id)+' แผ่น');
+    toast('เบิกใยแผ่นมาที่ไลน์แล้ว '+total+' แผ่น — ที่ไลน์เหลือ '+picSheetLineTotal(o)+' แผ่น');
   };
 
   if($('btnGasSwap')) $('btnGasSwap').onclick=async()=>{
@@ -4157,18 +4157,36 @@ window.WPDAUTH = {
   }
   /* ใยแผ่นไหนเหมาะกับงานปิกนิกนี้: ไซซ์ตรง (ขนาดปิกนิกสำเร็จ) และ 800g ขึ้นก่อน */
   const PICNIC_SHEET={ '3F':[36,75], '3.5F':[42,75], '5F':[59,75], '6F':[72,78] };
+  /* ปิกนิกใช้ใยแผ่นเกรด 800g ขึ้นไปเท่านั้น — ไม่เดาเกรดจากน้ำหนักต่อชิ้น */
+  function picnicSheetGrade(a){
+    const m=String((a||{}).code||'').match(/(\d+(?:\.\d+)?)\s*(?:g(?:rams?)?|กรัม)(?=\s|[x×*]|$)/i);
+    return m?+m[1]:0;
+  }
+  function picnicSheetEligible(a){ return picnicSheetGrade(a)>=800; }
+  function picSheetAtLine(o){
+    return CALC.sheetAtLine(S.sheetWd,S.sheetUse,o.id).filter(w=>picnicSheetEligible(orderById(w.srcOrderId)));
+  }
+  function picSheetLineTotal(o){ return r3(picSheetAtLine(o).reduce((sum,w)=>sum+w.remaining,0)); }
   function sheetFit(o, a){
     const code=String(a.code||'').replace(/["”″]/g,''), z=picnicSize(o), t=PICNIC_SHEET[z];
     /* รหัสแบบ 800gx72x78 / 450gx59x74 — สองตัวท้ายคือกว้าง x ยาว */
     const nums=code.split(/[x×*]/).map(s=>parseFloat(s)).filter(n=>isFinite(n));
     const w=nums.length>=2?nums[nums.length-2]:0, l=nums.length>=2?nums[nums.length-1]:0;
     const match=!!t && w>0 && Math.abs(w-t[0])<=2 && Math.abs(l-t[1])<=4;
-    return { match, g:+((code.match(/(\d+)\s*g/i)||[])[1])||0, z };
+    return { match, g:picnicSheetGrade(a), z };
   }
   function picSheetList(o){
     const first=id=>{ const l=(S.line||[]).filter(x=>x.orderId===id).map(x=>x.time).sort()[0]; return l||'9999'; };
-    return sheetAvail().filter(x=>x.available>0.0000001).map(a=>Object.assign({}, a, { fit:sheetFit(o,a) }))
+    return sheetAvail().filter(x=>x.available>0.0000001 && picnicSheetEligible(x)).map(a=>Object.assign({}, a, { fit:sheetFit(o,a) }))
       .sort((a,b)=>(b.fit.match-a.fit.match) || ((b.fit.g===800)-(a.fit.g===800)) || first(a.orderId).localeCompare(first(b.orderId)));
+  }
+  /* วันที่จากแพ็คที่ผลิตจริงของงานต้นทาง ไม่ใช้วันสร้างออเดอร์หรือวันเบิก */
+  function sheetProductionDates(id){
+    return [...new Set((S.line||[]).filter(l=>l.orderId===id).map(l=>String(l.time||'').slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  }
+  function sheetProductionLabel(id){
+    const dates=sheetProductionDates(id);
+    return dates.length?'ผลิต '+dates.map(d=>thDate(d)).join(', '):'ไม่พบวันที่ผลิต';
   }
   function refreshSheetUI(){
     const o=active(), card=$('cardSheet');
@@ -4176,20 +4194,20 @@ window.WPDAUTH = {
     card.style.display = isPicnic(o) ? '' : 'none';
     if(!isPicnic(o)) return;
 
-    const avail=sheetAvail().filter(x=>x.available>0.0000001);
+    const avail=picSheetList(o);
     renderSwList(avail);
     const atLine=CALC.sheetAtLine(S.sheetWd,S.sheetUse,o.id);
-    const total=CALC.sheetLineTotal(S.sheetWd,S.sheetUse,o.id);
+    const total=picSheetLineTotal(o);
     $('sheetLineInfo').innerHTML = total>0
       ? 'ที่ไลน์มีใยแผ่นรอแพ็คอยู่ <b style="color:var(--accent2)">'+total+' แผ่น</b>'+
         ' — แพ็คได้อีก '+total+' ชิ้น'
       : (avail.length
           ? '<span class="bdg warn">ยังไม่มีใยแผ่นที่ไลน์</span> เลือกงานแล้วกดเบิกก่อน ถึงจะแพ็คได้'
-          : '<span class="bdg bad">ไม่มีใยแผ่นเหลือให้เบิกเลย</span> ต้องผลิตใยแผ่นก่อน หรือของถูกส่งลูกค้าไปหมดแล้ว');
+          : '<span class="bdg bad">ไม่มีใยแผ่น 800g ขึ้นไปเหลือให้เบิก</span> ต้องผลิตใยแผ่นก่อน หรือของถูกส่งลูกค้าไปหมดแล้ว');
 
     $('tSheetWd').innerHTML = atLine.length
-      ? '<tr><th>เบิกเมื่อ</th><th>มาจากงาน</th><th style="text-align:right">เบิกมา</th><th style="text-align:right">ใช้ไป</th><th style="text-align:right">เหลือที่ไลน์</th></tr>'+
-        atLine.map(x=>'<tr><td>'+thDate(x.time)+' '+String(x.time).slice(11,16)+'</td><td>'+esc(srcLabel(x.srcOrderId))+'</td>'+
+      ? '<tr><th>เบิกเมื่อ</th><th>มาจากงาน</th><th>วันที่ผลิต</th><th style="text-align:right">เบิกมา</th><th style="text-align:right">ใช้ไป</th><th style="text-align:right">เหลือที่ไลน์</th></tr>'+
+        atLine.map(x=>'<tr><td>'+thDate(x.time)+' '+String(x.time).slice(11,16)+'</td><td>'+esc(srcLabel(x.srcOrderId))+'</td><td>'+esc(sheetProductionLabel(x.srcOrderId))+'</td>'+
           '<td style="text-align:right">'+x.qty+'</td><td style="text-align:right">'+x.used+'</td>'+
           '<td style="text-align:right" class="kn">'+x.remaining+'</td></tr>').join('')
       : '';
@@ -4198,20 +4216,20 @@ window.WPDAUTH = {
   /* รายการงานใยแผ่นให้ติ๊ก (เก่าสุดก่อน = งานที่ผลิตก่อน) — จำค่าที่ติ๊ก/พิมพ์ไว้ระหว่างวาดใหม่ */
   function swRows(avail){
     const o=active();
-    if(o && isPicnic(o)) return picSheetList(o);   /* ไซซ์ตรงกับงานปิกนิก + 800g ขึ้นก่อน */
+    if(o && isPicnic(o)) return picSheetList(o);   /* เฉพาะ 800g ขึ้นไป เรียงไซซ์ตรงก่อน */
     const first=id=>{ const l=(S.line||[]).filter(x=>x.orderId===id).map(x=>x.time).sort()[0]; return l||'9999'; };
     return (avail||sheetAvail().filter(x=>x.available>0.0000001)).slice().sort((a,b)=>first(a.orderId).localeCompare(first(b.orderId)));
   }
   function renderSwList(avail){
     const box=$('swList'); if(!box) return;
     const rows=swRows(avail);
-    if(!rows.length){ box.innerHTML='<div class="empty" style="padding:8px;">ไม่มีใยแผ่นเหลือให้เบิก</div>'; updateSwPreview(); return; }
+    if(!rows.length){ box.innerHTML='<div class="empty" style="padding:8px;">ไม่มีใยแผ่น 800g ขึ้นไปเหลือให้เบิก</div>'; updateSwPreview(); return; }
     const prev={}, prevQ={};
     box.querySelectorAll('[data-swb]').forEach(c=>{ prev[c.dataset.swb]=c.checked; });
     box.querySelectorAll('[data-swq]').forEach(i=>{ prevQ[i.dataset.swq]=i.value; });
-    box.innerHTML='<table><tr><th style="width:34px;"></th><th>งานใยแผ่น</th><th>เหลือ</th><th>เอามากี่แผ่น</th></tr>'+
+    box.innerHTML='<table><tr><th style="width:34px;"></th><th>งานใยแผ่น</th><th>วันที่ผลิต</th><th>เหลือ</th><th>เอามากี่แผ่น</th></tr>'+
       rows.map(a=>'<tr><td><input type="checkbox" data-swb="'+esc(a.orderId)+'" style="width:22px;height:22px;margin:0;"'+(prev[a.orderId]?' checked':'')+'></td>'+
-        '<td>'+esc(a.customer+' — '+a.code)+'</td><td><b style="color:var(--accent2)">'+a.available+'</b> แผ่น</td>'+
+        '<td>'+esc(a.customer+' — '+a.code)+'</td><td>'+esc(sheetProductionLabel(a.orderId))+'</td><td><b style="color:var(--accent2)">'+a.available+'</b> แผ่น</td>'+
         '<td><input type="number" inputmode="numeric" data-swq="'+esc(a.orderId)+'" value="'+(prevQ[a.orderId]!=null?esc(prevQ[a.orderId]):a.available)+'" style="max-width:96px;margin:0;"></td></tr>').join('')+'</table>';
     box.querySelectorAll('[data-swb]').forEach(c=>c.onchange=updateSwPreview);
     box.querySelectorAll('[data-swq]').forEach(i=>i.oninput=updateSwPreview);
@@ -4225,7 +4243,7 @@ window.WPDAUTH = {
       const a=rows.find(x=>x.orderId===c.dataset.swb); if(!a) return;
       const inp=box.querySelector('[data-swq="'+CSS.escape(c.dataset.swb)+'"]');
       const q=r3(inp?(+inp.value||0):a.available);
-      if(q>0) out.push({ src:a.orderId, label:a.customer+' — '+a.code, qty:q, max:a.available });
+      if(q>0) out.push({ src:a.orderId, label:a.customer+' — '+a.code+' · '+sheetProductionLabel(a.orderId), qty:q, max:a.available });
     });
     return out;
   }
@@ -4246,8 +4264,8 @@ window.WPDAUTH = {
     if(!isPicnic(o)) return null;
     S.sheetUse=S.sheetUse||[];
     const need=sheetsPerPack(o);
-    const q=CALC.sheetAtLine(S.sheetWd,S.sheetUse,o.id);
-    if(!q.length) return { short:'ไม่มีใยแผ่นที่ไลน์ — ต้องกดเบิกก่อน' };
+    const q=picSheetAtLine(o);
+    if(q.reduce((sum,w)=>sum+w.remaining,0)<need) return { short:'ใยแผ่น 800g ขึ้นไปที่ไลน์ไม่พอ — เบิกเพิ่มก่อน' };
     let left=need;
     for(const b of q){
       if(left<=0) break;
@@ -4256,7 +4274,7 @@ window.WPDAUTH = {
         wdId:b.wdId, srcOrderId:b.srcOrderId, qty:r3(take) });
       left=r3(left-take);
     }
-    const rest=CALC.sheetLineTotal(S.sheetWd,S.sheetUse,o.id);
+    const rest=picSheetLineTotal(o);
     return left>0.0000001
       ? { short:'ใยแผ่นที่ไลน์ขาดอีก '+left+' แผ่น — เบิกเพิ่มก่อน', remaining:rest }
       : { msg:'ใยแผ่นที่ไลน์เหลือ '+rest+' แผ่น', remaining:rest };
@@ -5506,11 +5524,11 @@ window.WPDAUTH = {
     const sh=picSheetList(o);
     /* ยังไม่ได้เลือก (หรือที่เลือกไว้หมดแล้ว) → เลือกใยแผ่นที่ไซซ์ตรงที่สุดให้ */
     if(!sh.some(a=>a.orderId===sel.sheet) && sh.length) sel.sheet=sh[0].orderId;
-    sel.sheet=fill('ptSheet', sh.map(a=>({ v:a.orderId, t:(a.fit.match?'✓ ':'')+'เหลือ '+a.available+' แผ่น · '+a.code+((a.customer && String(a.code||'').includes(a.customer))?'':' — '+a.customer) })), sel.sheet, '— ไม่มีใยแผ่นเหลือให้เบิก —');
+    sel.sheet=fill('ptSheet', sh.map(a=>({ v:a.orderId, t:(a.fit.match?'✓ ':'')+'เหลือ '+a.available+' แผ่น · '+a.code+' · '+sheetProductionLabel(a.orderId)+((a.customer && String(a.code||'').includes(a.customer))?'':' — '+a.customer) })), sel.sheet, '— ไม่มีใยแผ่น 800g ขึ้นไปเหลือให้เบิก —');
     { let h=$('ptSheetHint'); if(!h){ h=document.createElement('div'); h.id='ptSheetHint'; h.style.cssText='font-size:12.5px;margin-top:4px'; $('ptSheet').insertAdjacentElement('afterend',h); }
       const cur=sh.find(a=>a.orderId===sel.sheet), t=PICNIC_SHEET[picnicSize(o)];
       const _bad=!!(cur&&!cur.fit.match&&t); h.style.color=_bad?'#c62828':'#2e7d32'; h.style.fontWeight=_bad?'700':'500';
-      h.textContent=!cur?'':(cur.fit.match?'✓ ไซซ์ตรงกับปิกนิก '+cur.fit.z+' · ':(t?'⚠ ไซซ์ไม่ตรง — ปิกนิก '+picnicSize(o)+' ใช้ใยแผ่น '+t[0]+'x'+t[1]+' · ':''))+cur.customer+' — '+cur.code+' · เหลือ '+cur.available+' แผ่น'; }
+      h.textContent=!cur?'':(cur.fit.match?'✓ ไซซ์ตรงกับปิกนิก '+cur.fit.z+' · ':(t?'⚠ ไซซ์ไม่ตรง — ปิกนิก '+picnicSize(o)+' ใช้ใยแผ่น '+t[0]+'x'+t[1]+' · ':''))+cur.customer+' — '+cur.code+' · '+sheetProductionLabel(cur.orderId)+' · เหลือ '+cur.available+' แผ่น'; }
     const cb=picCaseBags(o);
     sel.caseBatch=fill('ptCase', cb.map(b=>({ v:b.batchId, t:'ถุง #'+b.batchNo+' · '+b.fabricType+' '+b.size+' · '+bagDate(b.time)+' · พร้อม '+b.readyBalance+' ใบ' })), sel.caseBatch,
       sp.fabricType?'— ไม่มีปลอก '+sp.fabricType+(sp.fabricSize?' '+sp.fabricSize:'')+' พร้อมเบิก —':'— ตั้งชนิดผ้า/ไซซ์ปลอกใน Standard ก่อน —');
@@ -5519,7 +5537,7 @@ window.WPDAUTH = {
       sp.packBagName?'— ไม่มีกระสอบ '+sp.packBagName+' ในสต๊อก —':'— ตั้งถุงแพ็คใน Standard ก่อน —');
     const _reuse=isReuseBag(sp.packBagName);
     $('ptSack').style.display=_reuse?'none':''; if($('ptSack').previousElementSibling) $('ptSack').previousElementSibling.style.display=_reuse?'none':'';
-    const atS=CALC.sheetLineTotal(S.sheetWd,S.sheetUse,o.id), atC=sp.fabricType?caseAtLine(o):null, atB=sp.packBagName&&!_reuse?picPackBagLeft(o):null;
+    const atS=picSheetLineTotal(o), atC=sp.fabricType?caseAtLine(o):null, atB=sp.packBagName&&!_reuse?picPackBagLeft(o):null;
     $('ptInfo').innerHTML=(std?'Standard แพ็คละ <b>'+n+' ใบ</b> · <b>'+std+' กก.</b>':'<span class="bdg bad">ยังไม่ได้ตั้ง Standard</span> ตั้งที่การ์ดด้านบนก่อน')+
       '<br>ที่ไลน์ตอนนี้: ใยแผ่น <b>'+atS+'</b> แผ่น'+(atC!=null?' · ปลอก <b>'+atC+'</b> ใบ':'')+(atB!=null?' · ถุงแพ็ค <b>'+atB+'</b> ใบ':(_reuse?' · ♻ '+(/วนใช้/.test(sp.packBagName)?'':'ถุงวนใช้ ')+esc(sp.packBagName):''))+
       '<br><span style="color:var(--dim)">ที่ไลน์ไม่พอ ระบบเบิกจากที่เลือกไว้ให้เองตอนกด</span>';
@@ -5539,11 +5557,11 @@ window.WPDAUTH = {
     if(!CALC.stdPerPack(sp)){ toast('ตั้งค่าน้ำหนัก Standard ก่อน'); return; }
     const n=sheetsPerPack(o), add={ sheet:null, fab:null, bag:null };
     /* 1) ใยแผ่น */
-    const atS=CALC.sheetLineTotal(S.sheetWd,S.sheetUse,o.id);
+    const atS=picSheetLineTotal(o);
     if(atS<n){
       const src=$('ptSheet').value; if(!src){ await info('ยังไม่ได้เลือกใยแผ่น','เลือก "ใยแผ่นที่ใช้ — จากงานไหน" ก่อน'); return; }
-      const a=sheetAvail().find(x=>x.orderId===src), need=r3(n-atS);
-      if(!a || a.available<need){ await info('ใยแผ่นงานนี้ไม่พอ',(a?a.customer+' — '+a.code+' เหลือ '+a.available+' แผ่น':'')+'\nต้องใช้ '+need+' แผ่น — เลือกงานใยแผ่นอื่น'); return; }
+      const a=picSheetList(o).find(x=>x.orderId===src), need=r3(n-atS);
+      if(!a || a.available<need){ await info('ใยแผ่นงานนี้ไม่พอ',(a?a.customer+' — '+a.code+' เหลือ '+a.available+' แผ่น':'')+'\nต้องใช้ '+need+' แผ่น — เลือกงานใยแผ่น 800g ขึ้นไปอื่น'); return; }
       add.sheet={ id:uid(), time:localISO(), orderId:o.id, srcOrderId:src, qty:need, quick:true };
     }
     /* 2) ปลอก */
@@ -5909,11 +5927,11 @@ window.WPDAUTH = {
       }
     }
     if(isPicnic(o)){
-      const left=CALC.sheetLineTotal(S.sheetWd,S.sheetUse,o.id);
+      const left=picSheetLineTotal(o);
       const _need=sheetsPerPack(o);
       if(left<_need){
         await info('ใยแผ่นที่ไลน์ไม่พอ',
-          'งานปิกนิกใช้ใยแผ่น 1 แผ่นต่อ 1 ใบ — แพ็คนี้ต้องใช้ '+_need+' แผ่น แต่ที่ไลน์เหลือ '+left+' แผ่น\n\nกดเบิกใยแผ่นมาที่ไลน์ก่อน แล้วค่อยบันทึกแพ็ค');
+          'งานปิกนิกใช้ใยแผ่น 800g ขึ้นไป 1 แผ่นต่อ 1 ใบ — แพ็คนี้ต้องใช้ '+_need+' แผ่น แต่ที่ไลน์เหลือ '+left+' แผ่น\n\nกดเบิกใยแผ่นมาที่ไลน์ก่อน แล้วค่อยบันทึกแพ็ค');
         return;
       }
     }

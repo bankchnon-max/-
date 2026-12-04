@@ -1206,6 +1206,7 @@ const CustomerCaseStock=(()=>{
         <button class="btn sec w" id="btnObFin">บันทึกยอดยกมา</button>
       </div>
       <div class="card"><h3>ประวัติผลิตเข้าสต๊อก (จากระบบผลิต)</h3><div id="finBar"></div><div class="scr"><table id="tFinIn"></table></div></div>
+      <div class="card"><h3>เบิกใยแผ่นไปแพ็คปิกนิก</h3><div class="sumline">เบิกแล้วหักจากสินค้าใยแผ่นทันที · ตอนแพ็คหักจากกองที่ไลน์ แล้วรับเข้าเป็นปิกนิกตามที่ผลิตจริง</div><div class="scr"><table id="tFinPicnicOut"></table></div></div>
       <div class="card"><h3>ประวัติการปรับยอด</h3><div class="scr"><table id="tFinAdj"></table></div></div>
     </div>
 
@@ -1785,6 +1786,47 @@ window.WPDAUTH = {
   const CUTSIZE_SINCE = '2026-08-22';
 
   /* ---------- PURE CALC (unit-tested) ---------- */
+  // sheetWd is a transfer out of finished sheet stock, in individual sheets.
+  // Old stocktakes were absolute physical counts calculated before this transfer existed.
+  const SheetStockLedger=(()=>{
+    const round=n=>Math.round((+n||0)*1e6)/1e6;
+    const stamp=v=>{const s=String(v||'');return s?Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s)?s:s.length===10?s+'T00:00:00+07:00':s+'+07:00'):NaN;};
+    function transfers(withdrawals,orders,adjustments){
+      const byOrder=new Map((orders||[]).map(o=>[o.id,o])),counts={},out={};
+      for(const a of adjustments||[]){
+        if(!a.orderId||a.sheetWdAccounting!=null||String(a.note||'').trim()!=='ปรับยอดให้ตรงกับที่นับจริง')continue;
+        const t=stamp(a.time);if(Number.isFinite(t))counts[a.orderId]=Math.max(counts[a.orderId]||-Infinity,t);
+      }
+      for(const w of withdrawals||[]){
+        const id=w.srcOrderId,qty=+w.qty||0;if(!id||!(qty>0))continue;
+        const o=byOrder.get(id),ppp=+(w.srcPiecesPerPack||(o&&o.spec||{}).piecesPerPack)||0;
+        const v=out[id]||(out[id]={sheets:0,coveredSheets:0,deductedSheets:0,deductedPacks:0,unknownSheets:0,ppp});
+        v.sheets=round(v.sheets+qty);
+        if(o&&((o.productType||'ใย')!=='ใย'||/ปั่น|สาง/.test(o.category||(!o.category?o.code:'')))||!(ppp>0)){v.unknownSheets=round(v.unknownSheets+qty);continue;}
+        const t=stamp(w.time),covered=Number.isFinite(t)&&counts[id]!=null&&t<=counts[id];
+        if(covered)v.coveredSheets=round(v.coveredSheets+qty);
+        else{v.deductedSheets=round(v.deductedSheets+qty);v.deductedPacks+=qty/ppp;}
+      }
+      for(const v of Object.values(out)){v.deductedPacksExact=v.deductedPacks;v.deductedPacks=round(v.deductedPacks);}
+      return out;
+    }
+    function stock(produced,shipments,adjustments,withdrawals,orders){
+      const m={},entry=id=>m[id]||(m[id]={produced:0,shipped:0,adjusted:0});
+      for(const [id,n] of Object.entries(produced||{}))entry(id).produced=+n||0;
+      for(const s of shipments||[])if(s.orderId)entry(s.orderId).shipped=round(entry(s.orderId).shipped+(+s.qty||0));
+      for(const a of adjustments||[])if(a.orderId)entry(a.orderId).adjusted=round(entry(a.orderId).adjusted+(+a.delta||0));
+      const moved=transfers(withdrawals,orders,adjustments);
+      for(const id of Object.keys(moved))entry(id);
+      return Object.entries(m).map(([orderId,v])=>{
+        const t=moved[orderId]||{sheets:0,coveredSheets:0,deductedSheets:0,deductedPacks:0,unknownSheets:0,ppp:0};
+        const rawBalance=v.produced-v.shipped+v.adjusted-(t.deductedPacksExact||0),balance=round(rawBalance);
+        const rawSheets=rawBalance*t.ppp,near=Math.round(rawSheets),stockSheets=t.ppp?(Math.abs(rawSheets-near)<1e-5?near:round(rawSheets)):null;
+        return {orderId,...v,stock:balance,picnicSheets:t.sheets,picnicCoveredSheets:t.coveredSheets,picnicDeductedSheets:t.deductedSheets,picnicPacks:t.deductedPacks,picnicUnknownSheets:t.unknownSheets,piecesPerPack:t.ppp,stockSheets};
+      });
+    }
+    return {round,transfers,stock};
+  })();
+
   const CALC = {
     /* ยอดใยคงเหลือ = ผลรวมคงเหลือของทุกล็อต (คิดชุดเดียวกับตารางแยกล็อต ตัวเลขบนการ์ดกับข้างในต้องเท่ากันเสมอ)
        เบิกที่หาล็อตไม่เจอ (ใบรับเข้าถูกลบ/เบอร์ไม่ตรง) ไม่หักซ้ำ แต่แยกไว้ใน orphan ให้เห็น — 3 พ.ย. การ์ด 569 แต่ล็อตรวม 1,118 */
@@ -2027,12 +2069,8 @@ window.WPDAUTH = {
             .reduce((a,s)=>a+CALC.sackPieces(Math.max(0,s.remainingKg), s.weightPerBag),0)};
       });
     },
-    finStock(producedByOrder, shipments, adjustments){
-      const m={};
-      Object.entries(producedByOrder||{}).forEach(([id,qty])=>{ m[id]=m[id]||{produced:0,shipped:0,adjusted:0}; m[id].produced=qty; });
-      (shipments||[]).filter(s=>s.orderId).forEach(s=>{ m[s.orderId]=m[s.orderId]||{produced:0,shipped:0,adjusted:0}; m[s.orderId].shipped=r2(m[s.orderId].shipped+(+s.qty||0)); });
-      (adjustments||[]).filter(a=>a.orderId).forEach(a=>{ m[a.orderId]=m[a.orderId]||{produced:0,shipped:0,adjusted:0}; m[a.orderId].adjusted=r2(m[a.orderId].adjusted+(+a.delta||0)); });
-      return Object.entries(m).map(([orderId,v])=>({ orderId, produced:v.produced, shipped:v.shipped, adjusted:v.adjusted, stock:r2(v.produced-v.shipped+v.adjusted) }));
+    finStock(producedByOrder, shipments, adjustments, sheetWd, orders){
+      return SheetStockLedger.stock(producedByOrder,shipments,adjustments,sheetWd,orders);
     },
     // สินค้าที่ยังไม่มีออเดอร์จริงในแอพผลิต — ลงยอดยกมาอิสระด้วยชื่อลูกค้า+รหัสของตัวเอง ไม่ผูกกับ orderId เลย
     freeFinStock(adjustments, shipments){
@@ -2090,7 +2128,7 @@ window.WPDAUTH = {
             alertTh:{fiberKg:0, fabricRolls:2, packKg:5, zipKg:5},
             sackReceipts:[], gasReceipts:[], shipments:[], deliveries:[], finAdjustments:[],
             tradeItems:[], tradeIn:[], tradeOut:[], tradeAdj:[] };
-  let PROD = { orders:[], wd:[], use:[], fabricWd:[], caseUse:[], bagWd:[], bagUse:[], gasSwaps:[], line:[] };
+  let PROD = { orders:[], wd:[], use:[], fabricWd:[], caseUse:[], bagWd:[], bagUse:[], gasSwaps:[], sheetWd:[], sheetUse:[], line:[] };
   let current='fiber', lastHash='';
 
   const hasStore = !!(window.storage && window.storage.get && window.storage.set);
@@ -2251,7 +2289,8 @@ window.WPDAUTH = {
     S.shipments=Pn.shipments||[]; S.deliveries=Pn.deliveries||[]; S.finAdjustments=Pn.finAdjustments||[];
     S.tradeItems=Pn.tradeItems||[]; S.tradeIn=Pn.tradeIn||[]; S.tradeOut=Pn.tradeOut||[]; S.tradeAdj=Pn.tradeAdj||[];
     const A=parse(ord,{orders:[]}), B=parse(fd,{wd:[]}), C=parse(ln,{line:[]});
-    PROD.orders=A.orders||[];PROD.customerCaseStock=A.customerCaseStock||{receipts:[],events:[]}; PROD.wd=B.wd||[]; PROD.use=B.use||[]; PROD.fabricWd=B.fabricWd||[]; PROD.caseUse=B.caseUse||[]; PROD.bagWd=B.bagWd||[]; PROD.bagUse=B.bagUse||[]; PROD.gasSwaps=B.gasSwaps||[]; PROD.line=C.line||[];
+    PROD.orders=A.orders||[];PROD.customerCaseStock=A.customerCaseStock||{receipts:[],events:[]}; PROD.wd=B.wd||[]; PROD.use=B.use||[]; PROD.fabricWd=B.fabricWd||[]; PROD.caseUse=B.caseUse||[]; PROD.bagWd=B.bagWd||[]; PROD.bagUse=B.bagUse||[]; PROD.gasSwaps=B.gasSwaps||[]; PROD.sheetWd=B.sheetWd||[]; PROD.sheetUse=B.sheetUse||[]; PROD.line=C.line||[];
+    if(hash!==lastHash&&$('dpOrdSel'))$('dpOrdSel').dataset.init='';
     wpdMarkLoaded({v3s_fiber:fi, v3s_fabric:fa, v3s_bag:bg, v3s_gas:gs, v3s_fin:fn, v3s_alert:al});
     return hash;
   }
@@ -2281,6 +2320,20 @@ window.WPDAUTH = {
     (PROD.bagUse||[]).forEach(u=>{ used[u.bwId]=(used[u.bwId]||0)+(+u.kg||0); });
     (PROD.bagWd||[]).forEach(w=>{ if(w.auto || w.kind!==kind || (String(w.time)<since && !used[w.id])) return; tot+=Math.max(0,(+w.kg||0)-(used[w.id]||0)); });
     return r2(tot);
+  }
+  function picnicStockNote(s){
+    if(!s.picnicSheets)return '';
+    return '<br><span style="color:var(--accent2)">เบิกไปแพ็คปิกนิก '+s.picnicSheets+' แผ่น'+
+      (s.picnicDeductedSheets?' · หักอัตโนมัติ '+s.picnicDeductedSheets+' แผ่น':'')+
+      (s.picnicCoveredSheets?' · รวมในยอดนับจริงเดิมแล้ว '+s.picnicCoveredSheets+' แผ่น':'')+
+      (s.stockSheets!=null?' · เหลือ '+s.stockSheets+' แผ่น':'')+'</span>'+
+      (s.picnicUnknownSheets?'<br><span style="color:var(--red)">ตรวจไซซ์/จำนวนแผ่นต่อแพ็คของต้นทาง '+s.picnicUnknownSheets+' แผ่นก่อนหัก</span>':'');
+  }
+  function rPicnicStockOut(){
+    const T=$('tFinPicnicOut');if(!T)return;
+    const used={};for(const u of PROD.sheetUse||[])used[u.wdId]=(used[u.wdId]||0)+(+u.qty||0);
+    const rows=(PROD.sheetWd||[]).slice().sort((a,b)=>String(b.time).localeCompare(String(a.time))).slice(0,50);
+    T.innerHTML=rows.length?'<tr><th>เวลาเบิก</th><th>ใยแผ่นต้นทาง</th><th>แพ็คเป็น</th><th>เบิก (แผ่น)</th><th>ใช้แพ็คแล้ว</th><th>เหลือที่ไลน์</th></tr>'+rows.map(w=>'<tr><td>'+esc(ymd(w.time)+' '+hhmm(w.time))+'</td><td>'+esc(orderLabel(w.srcOrderId))+'</td><td>'+esc(orderLabel(w.orderId))+'</td><td>'+w.qty+'</td><td>'+(used[w.id]||0)+'</td><td>'+SheetStockLedger.round((+w.qty||0)-(used[w.id]||0))+'</td></tr>').join(''):'<tr><td class="empty">ยังไม่มีการเบิกใยแผ่นไปแพ็คปิกนิก</td></tr>';
   }
   function producedByOrder(){ const m={}; PROD.line.forEach(l=>{ m[l.orderId]=(m[l.orderId]||0)+1; }); return m; }
 
@@ -4923,7 +4976,7 @@ window.WPDAUTH = {
   let finCat='';
   function rFin(){
     const produced=producedByOrder();
-    let stock=CALC.finStock(produced, S.shipments, S.finAdjustments);
+    let stock=CALC.finStock(produced,S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders);
     stock.sort((a,b)=>orderLabel(a.orderId).localeCompare(orderLabel(b.orderId),'th'));
     let freeStock=CALC.freeFinStock(S.finAdjustments,S.shipments);
     freeStock.sort((a,b)=>a.freeLabel.localeCompare(b.freeLabel,'th'));
@@ -4956,7 +5009,7 @@ window.WPDAUTH = {
     const ordCard=s=>{ const o=orderById(s.orderId);
       return '<div class="scard" data-fincard="'+esc(s.orderId)+'" style="cursor:pointer;"><div class="nm">'+esc(orderLabel(s.orderId))+(o?' <span class="bdg ok">'+esc(catLabel(o))+'</span>':'')+'</div>'+
       '<div class="n"'+(s.stock<0?' style="color:var(--red)"':'')+'>'+s.stock+' <span style="font-size:13px;color:var(--dim);">แพ็ค</span>'+(s.stock<0?' <span class="bdg bad">ติดลบ — ส่งเกินที่ผลิต</span>':'')+'</div><div class="l">ผลิตได้ '+s.produced+' · ส่งออกแล้ว '+s.shipped+' แพ็ค'+
-      (s.adjusted?' · ปรับยอด '+(s.adjusted>0?'+':'')+s.adjusted+' แพ็ค':'')+' · แตะดูรายละเอียด ▾</div>'+
+      (s.adjusted?' · ปรับยอด '+(s.adjusted>0?'+':'')+s.adjusted+' แพ็ค':'')+' · แตะดูรายละเอียด ▾'+picnicStockNote(s)+'</div>'+
       '<button class="ed" style="margin-top:6px;" data-finadj="'+s.orderId+'">ปรับยอดคงเหลือ</button></div>'; };
     const freeCard=s=>
       '<div class="scard"><div class="nm">'+esc(s.freeLabel)+' <span class="bdg ok">'+esc(freeCatOf(s.freeLabel))+'</span> <span class="bdg warn">ไม่มีออเดอร์</span></div>'+
@@ -4975,7 +5028,7 @@ window.WPDAUTH = {
         '<div class="n"'+(tot<0?' style="color:var(--red)"':'')+'>'+tot+' <span style="font-size:13px;color:var(--dim);">แพ็ค</span></div>'+
         '<div class="l">ลูกค้า+รหัสเดียวกัน รวมเป็นก้อนเดียว — ตอนขึ้นรถเลือกวันผลิตได้ (ไม่เลือก = เก่าก่อน) · แตะดูรายละเอียด ▾</div>'+
         L.map(e=>{ const src=e.free?{ freeLabel:e.s.freeLabel }:{ orderId:e.s.orderId }, dt=srcDateText(src);
-          return '<div class="l" style="margin-top:5px;color:var(--text);">• '+(e.free?'ยอดยกมา':'ผลิต')+(dt?' '+dt:'')+' — <b'+(e.s.stock<0?' style="color:var(--red)"':'')+'>'+e.s.stock+'</b> แพ็ค '+
+          return '<div class="l" style="margin-top:5px;color:var(--text);">• '+(e.free?'ยอดยกมา':'ผลิต')+(dt?' '+dt:'')+' — <b'+(e.s.stock<0?' style="color:var(--red)"':'')+'>'+e.s.stock+'</b> แพ็ค '+picnicStockNote(e.s)+
             (e.free?'<button class="ed" data-finfreeadj="'+esc(e.s.freeLabel)+'">ปรับยอด</button>':'<button class="ed" data-finadj="'+e.s.orderId+'">ปรับยอด</button>')+'</div>'; }).join('')+'</div>'; };
     const _done={};
     let cardsHtml=_ents.map(e=>{ if(!_inGrp(e)) return e.free?freeCard(e.s):ordCard(e.s); if(_done[e.k]) return ''; _done[e.k]=1; return grpCard(e.k); }).join('');
@@ -4998,9 +5051,9 @@ window.WPDAUTH = {
       const input=await askText2('ปรับยอดสต๊อกสินค้าสำเร็จรูปของ "'+orderLabel(s.orderId)+'" เป็นเท่าไหร่ (แพ็ค)\n\nตอนนี้เหลือ '+s.stock+' แพ็ค (ผลิตได้ '+s.produced+' - ส่งออกแล้ว '+s.shipped+')', s.stock);
       const target=await readAdjNumber(input,{current:s.stock,unit:'แพ็ค',what:'สินค้า "'+orderLabel(s.orderId)+'"'});
       if(target===null) return;
-      const delta=r2(target-s.stock);
+      const delta=SheetStockLedger.round(target-s.stock);
       if(delta===0){ toast('ยอดเท่าเดิม ไม่ต้องปรับ'); return; }
-      const _a={ id:uid(), time:localISO(), orderId:s.orderId, delta, note:'ปรับยอดให้ตรงกับที่นับจริง' };
+      const _a={ id:uid(), time:localISO(), orderId:s.orderId, delta, sheetWdAccounting:1, note:'ปรับยอดให้ตรงกับที่นับจริง' };
       S.finAdjustments.push(_a);
       await saveFin(); rFin(); toast('ปรับยอดเป็น '+target+' แพ็ค แล้ว');
       if(delta>0) editFinAdj(_a.id);
@@ -5036,6 +5089,7 @@ window.WPDAUTH = {
       inRows.map(l=>'<tr><td>'+ymd(l.time)+' '+hhmm(l.time)+'</td><td>'+esc(orderLabel(l.orderId))+'</td><td>'+l.seq+'</td><td>'+(l.actualWeight==null?'—':l.actualWeight+' กก.')+'</td></tr>').join('')
       :'<tr><td class="empty">ยังไม่มีข้อมูล</td></tr>';
 
+    rPicnicStockOut();
     const adjRows=S.finAdjustments.slice().reverse().slice(0,50);
     $('tFinAdj').innerHTML=adjRows.length?'<tr><th>เวลา</th><th>สินค้า</th><th>ปรับ</th><th>หมายเหตุ</th><th></th></tr>'+
       adjRows.map(a=>'<tr><td>'+ymd(a.time)+' '+hhmm(a.time)+'</td><td>'+esc(a.freeLabel||orderLabel(a.orderId))+(a.freeLabel?' <span class="bdg warn" style="font-size:10px;">ไม่มีออเดอร์</span>':'')+'</td><td>'+(a.delta>0?'+':'')+a.delta+' แพ็ค</td><td>'+esc(a.note||'')+((a.packNos||[]).length||a.prodDate||a.piecesPerPack?'<div style="font-size:11.5px;color:var(--dim)">'+esc(adjDetail(a))+'</div>':'')+
@@ -5202,7 +5256,7 @@ window.WPDAUTH = {
       return { label:lb, stock:cur?cur.stock:0 };
     }
     const oid=$('obFinSel').value; if(!oid) return null;
-    const cur=CALC.finStock(producedByOrder(), S.shipments, S.finAdjustments).find(x=>x.orderId===oid);
+    const cur=CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders).find(x=>x.orderId===oid);
     return { label:orderLabel(oid), stock:cur?cur.stock:0 };
   }
   function obFinPreview(){
@@ -5257,7 +5311,7 @@ window.WPDAUTH = {
     }
     const orderId=$('obFinSel').value;
     if(!orderId){ toast('เลือกออเดอร์ก่อน'); return; }
-    const stock=CALC.finStock(producedByOrder(), S.shipments, S.finAdjustments);
+    const stock=CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders);
     const cur=stock.find(x=>x.orderId===orderId);
     const curStock=cur?cur.stock:0;
     const delta=r2(target);
@@ -5339,7 +5393,7 @@ window.WPDAUTH = {
   /* ก้อนสินค้าที่ยังมีของ: key → ล็อต (ออเดอร์/ยอดยกมา) ผลิตเก่าก่อน */
   function finGroups(){
     const E=[];
-    CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments).filter(x=>x.stock>0).forEach(x=>E.push({ src:{ orderId:x.orderId }, stock:x.stock }));
+    CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders).filter(x=>x.stock>0).forEach(x=>E.push({ src:{ orderId:x.orderId }, stock:x.stock }));
     CALC.freeFinStock(S.finAdjustments,S.shipments).filter(x=>x.stock>0).forEach(x=>E.push({ src:{ freeLabel:x.freeLabel }, stock:x.stock }));
     E.forEach(e=>e.k=prodKey(e.src)); const R=mergeStockKeys(E.map(e=>e.k)), g={};
     E.forEach(e=>{ const k=R(e.k); (g[k]=g[k]||[]).push({ src:e.src, stock:e.stock }); });
@@ -5355,6 +5409,7 @@ window.WPDAUTH = {
      แพ็คยกมา = "b"+id รายการยกมา+"#"+เบอร์ (เบอร์ซ้ำกับไลน์ได้ ไม่ปนกัน)
      เที่ยวรถเก่าที่เก็บ key เป็นเลขอย่างเดียว: ใช้วันจาก packs ที่บันทึกไว้ ถ้าไม่มีก็ถือว่าเป็นเบอร์นั้นของทุกวันในช่วงที่อ้างอิง */
   function packPool(src, extraTaken){
+    if(src.orderId&&(PROD.sheetWd||[]).some(w=>w.srcOrderId===src.orderId&&(+w.qty||0)>0))return [];
     const opp=srcPP(src), pool=[];
     const lines=src.orderId?PROD.line.filter(l=>l.orderId===src.orderId):[];
     lines.forEach(l=>pool.push({ k:ymd(l.time)+'#'+l.seq, no:l.seq, date:ymd(l.time), t:l.time, pp:opp }));
@@ -5385,6 +5440,7 @@ window.WPDAUTH = {
   function rShip(){
     if(!$('dpDate').value) $('dpDate').value=todayStr();
     if(!$('dpOrdSel').dataset.init){
+      const keep=$('dpOrdSel').value,keepDate=$('dpDateSel').value;
       /* ลูกค้า+รหัสเดียวกันหลายออเดอร์/ยอดยกมา = ตัวเลือกเดียว (ยอดรวม) — เลือกวันผลิตด้านล่าง ไม่เลือก = เก่าก่อน */
       const opts=Object.entries(finGroups()).map(([k,L])=>{ const s0=L[0].src, one=L.length===1, tot=r2(L.reduce((a,m)=>a+m.stock,0));
         const oo=L.map(m=>m.src.orderId&&orderById(m.src.orderId)).find(Boolean);
@@ -5392,11 +5448,13 @@ window.WPDAUTH = {
         return { free:!oo, lab, html:'<option value="'+esc(one?(s0.orderId||'F:'+s0.freeLabel):'G:'+k)+'">'+esc(lab)+(oo?' · '+esc(catLabel(oo)):'')+' (เหลือ '+tot+' แพ็ค'+(one?'':' · '+L.length+' ล็อต')+')</option>' }; })
         .sort((a,b)=>a.lab.localeCompare(b.lab,'th'));
       const free=opts.filter(x=>x.free);
-      $('dpOrdSel').innerHTML=opts.filter(x=>!x.free).map(x=>x.html).join('')+
+      $('dpOrdSel').innerHTML='<option value="">— เลือกสินค้า —</option>'+opts.filter(x=>!x.free).map(x=>x.html).join('')+
         (free.length?'<optgroup label="ยอดยกมา (ยังไม่มีออเดอร์)">'+free.map(x=>x.html).join('')+'</optgroup>':'');
+      $('dpOrdSel').value=[...$('dpOrdSel').options].some(o=>o.value===keep)?keep:'';
       $('dpOrdSel').dataset.init='1';
       $('dpOrdSel').onchange=()=>{ refreshDpDateOptions(); refreshDpStkCust(); };
       refreshDpDateOptions();
+      if([...$('dpDateSel').options].some(o=>o.value===keepDate))$('dpDateSel').value=keepDate;
     }
     refreshDpTrade(); refreshDpStkCust();
     $('dpItems').innerHTML = dpItems.length ? dpItems.map((it,i)=> it.kind==='trade'
@@ -5455,7 +5513,7 @@ window.WPDAUTH = {
     const stkCust=_so&&_so.stockJob ? (($('dpStkCustSel').value==='__new__'?$('dpStkCust').value:$('dpStkCustSel').value)||'').trim() : '';
     if(_so&&_so.stockJob && !stkCust){ toast('ของจากสต๊อกปิกนิก — เลือกลูกค้าที่จะส่งให้ก่อน'); return; }
     /* ห้ามส่งเกินของที่มี — ส่งเกินแล้วสต๊อกติดลบ ยอดรวมจะผิดทั้งระบบ */
-    const _st=src.orderId?CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments).find(x=>x.orderId===src.orderId):CALC.freeFinStock(S.finAdjustments,S.shipments).find(x=>x.freeLabel===src.freeLabel);
+    const _st=src.orderId?CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders).find(x=>x.orderId===src.orderId):CALC.freeFinStock(S.finAdjustments,S.shipments).find(x=>x.freeLabel===src.freeLabel);
     const inTrip=dpItems.filter(x=>x.kind!=='trade' && sameSrc(x,src));
     const _have=(_st||{stock:0}).stock - inTrip.reduce((s,x)=>s+x.qty,0);
     if(qty>_have){
@@ -5728,7 +5786,7 @@ window.WPDAUTH = {
   }
   function rSum(){
     const rawS=CALC.rawStock(S.fiberReceipts,PROD.wd);
-    const finS=CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments);
+    const finS=CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders);
     const sackStatus=CALC.sackStatus(S.sackReceipts,PROD.bagWd);
     const zipS=CALC.bagAggregate(sackStatus,'zip');
     const packS=CALC.bagAggregate(sackStatus,'pack');

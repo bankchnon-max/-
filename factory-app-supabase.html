@@ -1096,7 +1096,7 @@ const CustomerCaseStock=(()=>{
           <div><button class="btn sec" id="btnSwAuto" style="margin-top:0;">✓ ติ๊กให้พอตามจำนวน</button></div>
         </div>
         <div class="sumline" style="margin-top:10px; font-weight:600;">แสดงเฉพาะใยแผ่น 800g ขึ้นไปที่ตรงกับไซซ์ปิกนิกที่เลือก — ติ๊กงานที่หยิบมาใช้จริง</div>
-        <div id="swList" class="scr" style="max-height:320px;"></div>
+        <div class="sumline">ลำดับแพ็คที่แสดงใช้อ้างอิงงานผลิตต้นทาง · ยอดคงเหลือยังเป็นยอดรวมของงาน</div><div id="swList" class="scr" style="max-height:320px;"></div>
         <div class="sumline" id="swPreview"></div>
         <button class="btn w" id="btnSheetWd">🧺 ยืนยันเบิกใยแผ่นที่ติ๊กไว้</button>
         <div class="scr" style="margin-top:11px;"><table id="tSheetWd"></table></div>
@@ -1988,6 +1988,47 @@ window.WPDAUTH = {
   const CUTSIZE_SINCE = '2026-08-22';
 
   /* ---------- PURE CALC (unit-tested) ---------- */
+  // sheetWd is a transfer out of finished sheet stock, in individual sheets.
+  // Old stocktakes were absolute physical counts calculated before this transfer existed.
+  const SheetStockLedger=(()=>{
+    const round=n=>Math.round((+n||0)*1e6)/1e6;
+    const stamp=v=>{const s=String(v||'');return s?Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s)?s:s.length===10?s+'T00:00:00+07:00':s+'+07:00'):NaN;};
+    function transfers(withdrawals,orders,adjustments){
+      const byOrder=new Map((orders||[]).map(o=>[o.id,o])),counts={},out={};
+      for(const a of adjustments||[]){
+        if(!a.orderId||a.sheetWdAccounting!=null||String(a.note||'').trim()!=='ปรับยอดให้ตรงกับที่นับจริง')continue;
+        const t=stamp(a.time);if(Number.isFinite(t))counts[a.orderId]=Math.max(counts[a.orderId]||-Infinity,t);
+      }
+      for(const w of withdrawals||[]){
+        const id=w.srcOrderId,qty=+w.qty||0;if(!id||!(qty>0))continue;
+        const o=byOrder.get(id),ppp=+(w.srcPiecesPerPack||(o&&o.spec||{}).piecesPerPack)||0;
+        const v=out[id]||(out[id]={sheets:0,coveredSheets:0,deductedSheets:0,deductedPacks:0,unknownSheets:0,ppp});
+        v.sheets=round(v.sheets+qty);
+        if(o&&((o.productType||'ใย')!=='ใย'||/ปั่น|สาง/.test(o.category||(!o.category?o.code:'')))||!(ppp>0)){v.unknownSheets=round(v.unknownSheets+qty);continue;}
+        const t=stamp(w.time),covered=Number.isFinite(t)&&counts[id]!=null&&t<=counts[id];
+        if(covered)v.coveredSheets=round(v.coveredSheets+qty);
+        else{v.deductedSheets=round(v.deductedSheets+qty);v.deductedPacks+=qty/ppp;}
+      }
+      for(const v of Object.values(out)){v.deductedPacksExact=v.deductedPacks;v.deductedPacks=round(v.deductedPacks);}
+      return out;
+    }
+    function stock(produced,shipments,adjustments,withdrawals,orders){
+      const m={},entry=id=>m[id]||(m[id]={produced:0,shipped:0,adjusted:0});
+      for(const [id,n] of Object.entries(produced||{}))entry(id).produced=+n||0;
+      for(const s of shipments||[])if(s.orderId)entry(s.orderId).shipped=round(entry(s.orderId).shipped+(+s.qty||0));
+      for(const a of adjustments||[])if(a.orderId)entry(a.orderId).adjusted=round(entry(a.orderId).adjusted+(+a.delta||0));
+      const moved=transfers(withdrawals,orders,adjustments);
+      for(const id of Object.keys(moved))entry(id);
+      return Object.entries(m).map(([orderId,v])=>{
+        const t=moved[orderId]||{sheets:0,coveredSheets:0,deductedSheets:0,deductedPacks:0,unknownSheets:0,ppp:0};
+        const rawBalance=v.produced-v.shipped+v.adjusted-(t.deductedPacksExact||0),balance=round(rawBalance);
+        const rawSheets=rawBalance*t.ppp,near=Math.round(rawSheets),stockSheets=t.ppp?(Math.abs(rawSheets-near)<1e-5?near:round(rawSheets)):null;
+        return {orderId,...v,stock:balance,picnicSheets:t.sheets,picnicCoveredSheets:t.coveredSheets,picnicDeductedSheets:t.deductedSheets,picnicPacks:t.deductedPacks,picnicUnknownSheets:t.unknownSheets,piecesPerPack:t.ppp,stockSheets};
+      });
+    }
+    return {round,transfers,stock};
+  })();
+
   const CALC = {
     // ---------- ผ้า: ถุงบรรจุผ้า (ตัด→ส่งเย็บ→รับกลับ→เบิกบรรจุ) เหมือนกับที่แอพสต๊อกใช้ ----------
     cutBatchStatus(cutBatches, sewSent, sewReturns, fabricWd){
@@ -2095,6 +2136,7 @@ window.WPDAUTH = {
       const produced={};
       (line||[]).forEach(l=>{ produced[l.orderId]=(produced[l.orderId]||0)+1; });
       /* นับเป็น "แผ่น": แพ็คที่ผลิต × แผ่นต่อแพ็ค (ส่งลูกค้า / ปรับยอด เป็นแพ็ค ก็คูณเหมือนกัน) − แผ่นที่เบิกไปแพ็คปิกนิกแล้ว */
+      const moved=SheetStockLedger.transfers(sheetWd,orders,adjustments);
       const sheetsMade={};
       const pppOf={}; (orders||[]).forEach(o=>{ pppOf[o.id]=+((o.spec||{}).piecesPerPack)||1; });
       (line||[]).forEach(l=>{ sheetsMade[l.orderId]=(sheetsMade[l.orderId]||0)+((+l.piecesPerPack)||pppOf[l.orderId]||1); });
@@ -2104,9 +2146,10 @@ window.WPDAUTH = {
         const made=sheetsMade[o.id]||0;
         const shipped=(shipments||[]).filter(s=>s.orderId===o.id).reduce((a,b)=>a+(+b.qty||0),0)*ppp;
         const adj=(adjustments||[]).filter(a=>a.orderId===o.id).reduce((a,b)=>a+(+b.delta||0),0)*ppp;
-        const packed=(sheetWd||[]).filter(w=>w.srcOrderId===o.id).reduce((a,b)=>a+(+b.qty||0),0);
+        const transfer=moved[o.id]||{sheets:0,deductedSheets:0,coveredSheets:0,unknownSheets:0};
+        const packed=transfer.sheets;
         return { orderId:o.id, customer:o.customer, code:o.code, ppp, produced:made, shipped:r3(shipped),
-                 packed:r3(packed), adjusted:r3(adj), available:r3(made-shipped-packed+adj) };
+                 packed:r3(packed), covered:r3(transfer.coveredSheets), adjusted:r3(adj), available:transfer.unknownSheets?0:r3(made-shipped-transfer.deductedSheets+adj) };
       }).filter(x=>x.produced>0 || x.packed>0 || x.adjusted!==0);
     },
     /* ใยแผ่นที่ยกมากองที่ไลน์แล้ว รอแพ็ค — เบิกแล้วยังไม่ได้ใช้ (ใช้ก้อนเก่าก่อน) */
@@ -2116,7 +2159,7 @@ window.WPDAUTH = {
       return wd.map(w=>{
         const used=(sheetUse||[]).filter(u=>u.wdId===w.id).reduce((a,b)=>a+(+b.qty||0),0);
         return { wdId:w.id, srcOrderId:w.srcOrderId, qty:+w.qty||0, used:r3(used),
-                 remaining:r3((+w.qty||0)-used), time:w.time };
+                 remaining:r3((+w.qty||0)-used), time:w.time, srcProductionLabel:w.srcProductionLabel||'' };
       }).filter(x=>x.remaining>0.0000001);
     },
     sheetLineTotal(sheetWd, sheetUse, orderId){
@@ -3749,7 +3792,7 @@ window.WPDAUTH = {
     if(!await ask('เบิกใยแผ่น '+total+' แผ่นมาที่ไลน์?', picks.map(p=>'จาก '+p.label+': '+p.qty+' แผ่น (เหลือ '+r3(p.max-p.qty)+')').join('\n')+'\n\nยอดสินค้าใยแผ่นในแอพสต๊อกจะลดตามนี้ทันที')) return;
     S.sheetWd=S.sheetWd||[];
     const t=localISO();
-    picks.forEach(p=>S.sheetWd.push({ by:opBy(), id:uid(), time:t, orderId:o.id, srcOrderId:p.src, qty:p.qty }));
+    picks.forEach(p=>S.sheetWd.push({ by:opBy(), id:uid(), time:t, orderId:o.id, srcOrderId:p.src, srcProductionLabel:sheetProductionLabel(p.src), srcPiecesPerPack:+((orderById(p.src)||{}).spec||{}).piecesPerPack||null, qty:p.qty }));
     await saveFeed();
     $('swQty').value=''; const box=$('swList'); if(box) box.innerHTML='';
     refreshSheetUI();if(current==='pic')refreshPicTap(active());
@@ -4264,14 +4307,52 @@ window.WPDAUTH = {
     return sheetAvail().filter(x=>x.available>0.0000001 && picnicSheetEligible(x)).map(a=>Object.assign({}, a, { fit:sheetFit(o,a) })).filter(a=>a.fit.match)
       .sort((a,b)=>(b.fit.match-a.fit.match) || ((b.fit.g===800)-(a.fit.g===800)) || first(a.orderId).localeCompare(first(b.orderId)));
   }
+  const PicnicLotLabels=(()=>{
+    const caches=new WeakMap(),uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
+    function index(raw){
+      raw=raw||{};const arrays=[raw.cutBatches||[],raw.sewSent||[],raw.sewReturns||[]],old=caches.get(raw);
+      if(old&&arrays.every((a,i)=>old.arrays[i]===a&&old.lengths[i]===a.length))return old;
+      const byId=new Map(arrays[0].map(b=>[b.id,b])),sent=new Map(),returned=new Map();
+      for(const [rows,map]of [[arrays[1],sent],[arrays[2],returned]])for(const r of rows){if(!r.batchId||!(+r.qty>0))continue;const a=map.get(r.batchId)||[];a.push(r);map.set(r.batchId,a);}
+      const next={arrays,lengths:arrays.map(a=>a.length),byId,sent,returned};caches.set(raw,next);return next;
+    }
+    function fabric(raw,id,snapshot){
+      const ix=index(raw),b=ix.byId.get(id)||{},time=snapshot&&Object.prototype.hasOwnProperty.call(snapshot,'bagTime')?snapshot.bagTime:b.time||'';
+      if(snapshot&&Array.isArray(snapshot.sewerNames))return {time,names:uniq(snapshot.sewerNames),source:snapshot.sewerSource||'snapshot'};
+      const seen=new Set();
+      function namesFor(key){
+        if(seen.has(key))return {names:[],source:'unknown'};seen.add(key);
+        const batch=ix.byId.get(key)||{},returns=ix.returned.get(key)||[],sends=ix.sent.get(key)||[];
+        if(returns.length){const names=uniq(returns.map(r=>r.sewerName));if(names.length){if(returns.some(r=>!String(r.sewerName||'').trim()))names.push('ไม่ระบุช่างบางส่วน');return {names,source:'return'};}}
+        if(batch.kind==='mix'){const parts=(batch.mixFrom||[]).map(p=>namesFor(p.batchId)),names=uniq(parts.flatMap(p=>p.names));if(names.length&&parts.some(p=>!p.names.length))names.push('ไม่ระบุช่างบางส่วน');return {names,source:parts.some(p=>p.source==='sent')?'sent':names.length?'return':'unknown'};}
+        const names=uniq(sends.map(r=>r.sewerName));return {names,source:names.length?'sent':'unknown'};
+      }
+      return {time,...namesFor(id)};
+    }
+    function sewerText(info){return info.names.length?info.names.join(' / ')+(info.source==='sent'?' (ตามใบส่งเย็บ)':''):'ไม่ระบุช่าง';}
+    function ranges(values){
+      const n=[...new Set(values.map(Number).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
+      // Keep gaps visible; never turn1,2,4 into1–4.
+      const out=[];for(let i=0;i<n.length;i++){const start=n[i];let end=start;while(i+1<n.length&&n[i+1]===end+1)end=n[++i];out.push(start===end?String(start):start+'–'+end);}return out.join(', ');
+    }
+    function sheets(lines,id,formatDate){
+      const groups=new Map();for(const l of lines||[]){if(l.orderId!==id)continue;const d=String(l.time||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;const g=groups.get(d)||{seq:[],bags:[]};g.seq.push(l.seq);g.bags.push(l.bagNo);groups.set(d,g);}
+      return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([d,g])=>{const seq=ranges(g.seq),bags=ranges(g.bags);return 'ผลิต '+formatDate(d)+' · ลำดับแพ็ค '+(seq||'ไม่ระบุ')+(bags&&bags!==seq?' · เบอร์ถุง '+bags:'');}).join(' / ')||'ไม่พบวันที่/ลำดับผลิต';
+    }
+    return {fabric,sewerText,ranges,sheets};
+  })();
+  function picnicFabricInfo(id,snapshot,fallbackTime){
+    const raw=typeof STOCKFABRIC==='undefined'?{}:STOCKFABRIC.raw||{},info=PicnicLotLabels.fabric(raw,id,snapshot);
+    if(!info.time&&(!snapshot||!Object.prototype.hasOwnProperty.call(snapshot,'bagTime')))info.time=fallbackTime||'';return info;
+  }
+  function picnicFabricPickLabel(p){const m=picnicFabricInfo(p.batchId,p,p.bagTime);return 'ถุง #'+p.batchNo+' · เย็บ: '+PicnicLotLabels.sewerText(m)+' · หน้าถุง '+(bagDate(m.time)||'ไม่ระบุวันที่');}
+  function picnicFabricSnapshot(p){const m=picnicFabricInfo(p.batchId);return {batchId:p.batchId,batchNo:p.batchNo,qty:p.take,bagTime:m.time,sewerNames:m.names.slice(),sewerSource:m.source};}
+
   /* วันที่จากแพ็คที่ผลิตจริงของงานต้นทาง ไม่ใช้วันสร้างออเดอร์หรือวันเบิก */
   function sheetProductionDates(id){
     return [...new Set((S.line||[]).filter(l=>l.orderId===id).map(l=>String(l.time||'').slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   }
-  function sheetProductionLabel(id){
-    const dates=sheetProductionDates(id);
-    return dates.length?'ผลิต '+dates.map(d=>thDate(d)).join(', '):'ไม่พบวันที่ผลิต';
-  }
+  function sheetProductionLabel(id){return PicnicLotLabels.sheets(S.line,id,thDate);}
   function refreshSheetUI(){
     const o=active(), card=$('cardSheet');
     if(!card) return;
@@ -4290,8 +4371,8 @@ window.WPDAUTH = {
           : '<span class="bdg bad">ไม่มีใยแผ่น 800g ขึ้นไปเหลือให้เบิก</span> ต้องผลิตใยแผ่นก่อน หรือของถูกส่งลูกค้าไปหมดแล้ว');
 
     $('tSheetWd').innerHTML = atLine.length
-      ? '<tr><th>เบิกเมื่อ</th><th>มาจากงาน</th><th>วันที่ผลิต</th><th style="text-align:right">เบิกมา</th><th style="text-align:right">ใช้ไป</th><th style="text-align:right">เหลือที่ไลน์</th></tr>'+
-        atLine.map(x=>'<tr><td>'+thDate(x.time)+' '+String(x.time).slice(11,16)+'</td><td>'+esc(srcLabel(x.srcOrderId))+'</td><td>'+esc(sheetProductionLabel(x.srcOrderId))+'</td>'+
+      ? '<tr><th>เบิกเมื่อ</th><th>มาจากงาน</th><th>วันผลิต / ลำดับแพ็คต้นทาง</th><th style="text-align:right">เบิกมา</th><th style="text-align:right">ใช้ไป</th><th style="text-align:right">เหลือที่ไลน์</th></tr>'+
+        atLine.map(x=>'<tr><td>'+thDate(x.time)+' '+String(x.time).slice(11,16)+'</td><td>'+esc(srcLabel(x.srcOrderId))+'</td><td>'+esc(x.srcProductionLabel||sheetProductionLabel(x.srcOrderId))+'</td>'+
           '<td style="text-align:right">'+x.qty+'</td><td style="text-align:right">'+x.used+'</td>'+
           '<td style="text-align:right" class="kn">'+x.remaining+'</td></tr>').join('')
       : '';
@@ -4311,7 +4392,7 @@ window.WPDAUTH = {
     const prev={}, prevQ={};
     box.querySelectorAll('[data-swb]').forEach(c=>{ prev[c.dataset.swb]=c.checked; });
     box.querySelectorAll('[data-swq]').forEach(i=>{ prevQ[i.dataset.swq]=i.value; });
-    box.innerHTML='<table><tr><th style="width:34px;"></th><th>งานใยแผ่น</th><th>วันที่ผลิต</th><th>เหลือ</th><th>เอามากี่แผ่น</th></tr>'+
+    box.innerHTML='<table><tr><th style="width:34px;"></th><th>งานใยแผ่น</th><th>วันผลิต / ลำดับแพ็ค</th><th>เหลือ</th><th>เอามากี่แผ่น</th></tr>'+
       rows.map(a=>'<tr><td><input type="checkbox" data-swb="'+esc(a.orderId)+'" style="width:22px;height:22px;margin:0;"'+(prev[a.orderId]?' checked':'')+'></td>'+
         '<td>'+esc(a.customer+' — '+a.code)+'</td><td>'+esc(sheetProductionLabel(a.orderId))+'</td><td><b style="color:var(--accent2)">'+a.available+'</b> แผ่น</td>'+
         '<td><input type="number" inputmode="numeric" data-swq="'+esc(a.orderId)+'" value="'+(prevQ[a.orderId]!=null?esc(prevQ[a.orderId]):a.available)+'" style="max-width:96px;margin:0;"></td></tr>').join('')+'</table>';
@@ -5649,17 +5730,22 @@ window.WPDAUTH = {
     for(const w of picSheetAtLine(o)){
       const src=orderById(w.srcOrderId); if(!src) continue;
       let a=groups.get(src.id);
-      if(!a){a={orderId:src.id,customer:src.customer,code:src.code,available:0,fit:sheetFit(o,src)};groups.set(src.id,a);}
+      if(!a){a={orderId:src.id,customer:src.customer,code:src.code,available:0,fit:sheetFit(o,src),productionLabels:[]};groups.set(src.id,a);}
+      const label=w.srcProductionLabel||sheetProductionLabel(src.id);if(!a.productionLabels.includes(label))a.productionLabels.push(label);
+      a.productionLabel=a.productionLabels.join(' / ');
       a.available=r3(a.available+w.remaining);
     }
     return [...groups.values()];
   }
   function picCaseBags(o){
-    const sp=caseSpec(o), source=fabBatchesNow(), groups=new Map();
+    const sp=caseSpec(o), source=fabBatchesNow(), groups=new Map(),issued=new Map((S.fabricWd||[]).map(w=>[w.id,w]));
     for(const l of caseLots(o)){
       let a=groups.get(l.batchId);
       if(!a){const batch=source.find(b=>b.batchId===l.batchId)||{};
-        a={batchId:l.batchId,batchNo:l.batchNo,fabricType:sp.fabricType,size:sp.fabricSize,time:batch.time||'',readyBalance:0};groups.set(l.batchId,a);}
+        a={batchId:l.batchId,batchNo:l.batchNo,fabricType:sp.fabricType,size:sp.fabricSize,time:batch.time||'',readyBalance:0,sewerLabels:[],bagLabels:[]};groups.set(l.batchId,a);}
+      const pick=((issued.get(l.fwId)||{}).picks||[]).find(p=>p.batchId===l.batchId),meta=picnicFabricInfo(l.batchId,pick,a.time);
+      const sewer=PicnicLotLabels.sewerText(meta),date=bagDate(meta.time)||'ไม่ระบุวันที่';
+      if(!a.sewerLabels.includes(sewer))a.sewerLabels.push(sewer);if(!a.bagLabels.includes(date))a.bagLabels.push(date);
       a.readyBalance+=l.remaining;
     }
     return [...groups.values()];
@@ -5723,14 +5809,15 @@ window.WPDAUTH = {
     const sh=picWithdrawnSheets(o);
     /* ยังไม่ได้เลือก (หรือที่เลือกไว้หมดแล้ว) → เลือกใยแผ่นที่ไซซ์ตรงที่สุดให้ */
     if(!sh.some(a=>a.orderId===sel.sheet) && sh.length) sel.sheet=sh[0].orderId;
-    sel.sheet=fill('ptSheet', sh.map(a=>({ v:a.orderId, t:(a.fit.match?'✓ ':'')+'เหลือ '+a.available+' แผ่น · '+a.code+' · '+sheetProductionLabel(a.orderId)+((a.customer && String(a.code||'').includes(a.customer))?'':' — '+a.customer) })), sel.sheet, '— ยังไม่มีใยแผ่นไซซ์นี้ที่เบิกไว้ — เบิกด้านล่างก่อน —');
+    sel.sheet=fill('ptSheet', sh.map(a=>({ v:a.orderId, t:(a.fit.match?'✓ ':'')+'เหลือ '+a.available+' แผ่น · '+a.code+' · '+(a.productionLabel||sheetProductionLabel(a.orderId))+((a.customer && String(a.code||'').includes(a.customer))?'':' — '+a.customer) })), sel.sheet, '— ยังไม่มีใยแผ่นไซซ์นี้ที่เบิกไว้ — เบิกด้านล่างก่อน —');
     { let h=$('ptSheetHint'); if(!h){ h=document.createElement('div'); h.id='ptSheetHint'; h.style.cssText='font-size:12.5px;margin-top:4px'; $('ptSheet').insertAdjacentElement('afterend',h); }
       const cur=sh.find(a=>a.orderId===sel.sheet), t=PICNIC_SHEET[picnicSize(o)];
       const _bad=!!(cur&&!cur.fit.match&&t); h.style.color=_bad?'#c62828':'#2e7d32'; h.style.fontWeight=_bad?'700':'500';
-      h.textContent=!cur?'':(cur.fit.match?'✓ ไซซ์ตรงกับปิกนิก '+cur.fit.z+' · ':(t?'⚠ ไซซ์ไม่ตรง — ปิกนิก '+picnicSize(o)+' ใช้ใยแผ่น '+t[0]+'x'+t[1]+' · ':''))+cur.customer+' — '+cur.code+' · '+sheetProductionLabel(cur.orderId)+' · เหลือ '+cur.available+' แผ่น'; }
+      h.textContent=!cur?'':(cur.fit.match?'✓ ไซซ์ตรงกับปิกนิก '+cur.fit.z+' · ':(t?'⚠ ไซซ์ไม่ตรง — ปิกนิก '+picnicSize(o)+' ใช้ใยแผ่น '+t[0]+'x'+t[1]+' · ':''))+cur.customer+' — '+cur.code+' · '+(cur.productionLabel||sheetProductionLabel(cur.orderId))+' · เหลือ '+cur.available+' แผ่น'; }
     const cb=picCaseBags(o);
-    sel.caseBatch=fill('ptCase', cb.map(b=>({ v:b.batchId, t:'ถุง #'+b.batchNo+' · '+b.fabricType+' '+b.size+' · '+bagDate(b.time)+' · พร้อม '+b.readyBalance+' ใบที่เบิกไว้' })), sel.caseBatch,
+    sel.caseBatch=fill('ptCase', cb.map(b=>({ v:b.batchId, t:'ถุง #'+b.batchNo+' · '+b.fabricType+' '+b.size+' · เย็บ: '+(b.sewerLabels||[PicnicLotLabels.sewerText(picnicFabricInfo(b.batchId,null,b.time))]).join(' / ')+' · หน้าถุง '+(b.bagLabels||[bagDate(b.time)||'ไม่ระบุวันที่']).join(' / ')+' · พร้อม '+b.readyBalance+' ใบที่เบิกไว้' })), sel.caseBatch,
       sp.fabricType?'— ยังไม่ได้เบิกปลอก '+sp.fabricType+(sp.fabricSize?' '+sp.fabricSize:'')+' — เบิกผ้าด้านล่างก่อน —':'— ตั้งชนิดผ้า/ไซซ์ปลอกใน Standard ก่อน —');
+    {let hint=$('ptCaseHint');if(!hint){hint=document.createElement('div');hint.id='ptCaseHint';hint.style.cssText='font-size:12.5px;margin-top:4px;white-space:normal';$('ptCase').insertAdjacentElement('afterend',hint);}const b=cb.find(x=>x.batchId===sel.caseBatch);hint.textContent=b?'ถุง #'+b.batchNo+' · เย็บ: '+(b.sewerLabels||[]).join(' / ')+' · วันที่หน้าถุง '+(b.bagLabels||[]).join(' / '):'';}
     const sk=picSacks(o);
     sel.sackId=fill('ptSack', sk.map(x=>({ v:x.sackId, t:'กระสอบ #'+x.sackNo+' · '+x.weightPerBag+' กก./ใบ · เหลือ '+x.remainingPieces+' ใบที่เบิกไว้' })), sel.sackId,
       sp.packBagName?'— ไม่มีกระสอบ '+sp.packBagName+' ที่เบิกไว้ — เบิกกระสอบด้านล่างก่อน —':'— ตั้งถุงแพ็คใน Standard ก่อน —');
@@ -6258,7 +6345,7 @@ window.WPDAUTH = {
     const hist=departmentRows('fabricWd').slice().reverse().slice(0,30);
     $('tFabWdHist').innerHTML=hist.length?'<tr><th>เวลา</th><th>ชนิดผ้า</th><th>ไซซ์</th><th>จำนวน</th><th>หยิบจากถุง</th><th>ออเดอร์</th><th></th></tr>'+
       hist.map(w=>'<tr><td>'+(w.time||'').slice(0,16).replace('T',' ')+'</td><td>'+esc(w.fabricType)+'</td><td>'+esc(w.size)+'</td><td>'+w.qty+
-        '</td><td>'+(w.picks||[]).map(p=>'#'+p.batchNo+':'+p.qty).join(', ')+'</td><td>'+(w.orderId?esc(ordLabel(w.orderId)):'—')+
+        '</td><td>'+(w.picks||[]).map(p=>esc(picnicFabricPickLabel(p))+': '+p.qty).join('<br>')+'</td><td>'+(w.orderId?esc(ordLabel(w.orderId)):'—')+
         (w.pre&&orderById(w.orderId)&&orderById(w.orderId).status!=='done'&&w.orderId!==(active()||{}).id?' <span class="bdg warn">🕒 รอออเดอร์นี้</span>':'')+
         '</td><td><button class="x" data-fwd="'+w.id+'">✕</button></td></tr>').join('')
       :'<tr><td class="empty">ยังไม่มีการเบิก</td></tr>';
@@ -6317,16 +6404,16 @@ window.WPDAUTH = {
   }
   function renderFwList(){
     const box=$('fwList'); if(!box) return;
-    const rows=fwRows();
+    const rows=fwRows(),picnicLabels=isPicnic(preOrder()||active());
     if(!rows.length){ box.innerHTML='<div class="empty" style="padding:8px;">'+
       ($('fwFabSel').value&&$('fwSizeSel').value?'ไม่มีถุงที่พร้อมเบิกของผ้า/ไซซ์นี้':'เลือกชนิดผ้าและไซซ์ก่อน')+'</div>'; return; }
     const prev={}; box.querySelectorAll('[data-fwb]').forEach(c=>{ prev[c.dataset.fwb]=c.checked; });
     const prevQty={}; box.querySelectorAll('[data-fwq]').forEach(i=>{ prevQty[i.dataset.fwq]=i.value; });
-    box.innerHTML='<table><tr><th style="width:34px;"></th><th>ถุง</th><th>ตัดวันที่</th><th>พร้อมเบิก</th><th>เอาไปกี่ชิ้น</th></tr>'+
+    box.innerHTML='<table><tr><th style="width:34px;"></th><th>ถุง</th><th>วันที่หน้าถุง</th>'+ (picnicLabels?'<th>ช่างเย็บ</th>':'')+'<th>พร้อมเบิก</th><th>เอาไปกี่ชิ้น</th></tr>'+
       rows.map(b=>'<tr><td><input type="checkbox" data-fwb="'+esc(b.batchId)+'" style="width:22px;height:22px;margin:0;"'+
         (prev[b.batchId]?' checked':'')+'></td>'+
         '<td class="kn">'+(b.kind==='mix'?'🔀 '+esc(b.batchNo):'#'+b.batchNo)+(b.cutSize&&b.cutSize!==b.size&&b.kind!=='mix'?' <span style="color:var(--dim);font-size:11px;">ตัด '+esc(b.cutSize)+'</span>':'')+'</td>'+
-        '<td>'+thDate(b.time)+'</td>'+
+        '<td>'+esc(bagDate(b.time)||'ไม่ระบุวันที่')+'</td>'+(picnicLabels?'<td style="white-space:normal">'+esc(PicnicLotLabels.sewerText(picnicFabricInfo(b.batchId,null,b.time)))+'</td>':'')+
         '<td><b style="color:var(--accent2)">'+b.readyBalance+'</b> ชิ้น</td>'+
         '<td><input type="number" inputmode="numeric" data-fwq="'+esc(b.batchId)+'" value="'+
           (prevQty[b.batchId]!=null?esc(prevQty[b.batchId]):b.readyBalance)+'" style="max-width:96px;margin:0;"></td></tr>').join('')+
@@ -6358,7 +6445,7 @@ window.WPDAUTH = {
     const want=+$('fwQty').value||0;
     fwPick={ picks, total, short: want>total?want-total:0 };
     if(!picks.length){ box.innerHTML=fabReadyLine(fab,size)+'<br><span class="bdg warn">ยังไม่ได้ติ๊กถุงไหนเลย</span>'; return; }
-    box.innerHTML='ติ๊กไว้ '+picks.length+' ถุง: '+picks.map(p=>'#'+p.batchNo+' ('+p.take+')').join(', ')+
+    box.innerHTML='ติ๊กไว้ '+picks.length+' ถุง: '+picks.map(p=>esc(picnicFabricPickLabel(p))+' ('+p.take+')').join(' · ')+
       '<br>รวม <b style="color:var(--accent2)">'+total+' ชิ้น</b>'+
       (want? (total>=want?' <span class="bdg ok">พอตามที่ต้องการ</span>':' <span class="bdg warn">ยังขาดอีก '+(want-total)+' ชิ้น</span>') : '');
   }
@@ -6389,7 +6476,7 @@ window.WPDAUTH = {
       if(fwPick.short>0 && !await ask('ยังไม่ครบตามที่พิมพ์ไว้','ติ๊กไว้ '+fwPick.total+' ชิ้น ขาดอีก '+fwPick.short+' ชิ้น\n\nยืนยันจะเบิกเท่าที่ติ๊กไว้หรือไม่?')) return;
       const total=fwPick.total, _for=$('fwOrdSel')&&$('fwOrdSel').value?orderById($('fwOrdSel').value):null;
       const _fw={ by:opBy(), id:uid(), time:localISO(), orderId:(_for?_for.id:(active()?active().id:null)), fabricType:$('fwFabSel').value, size:$('fwSizeSel').value,
-        qty:total, picks:fwPick.picks.map(p=>({batchId:p.batchId,batchNo:p.batchNo,qty:p.take})) };
+        qty:total, picks:fwPick.picks.map(p=>picnicFabricSnapshot(p)) };
       if(_for) _fw.pre=true;
       S.fabricWd.push(_fw);
       await saveFeed();

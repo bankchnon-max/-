@@ -4633,6 +4633,7 @@ window.WPDAUTH = {
         : '<div class="bagst bad">⛔ ปลอกของลูกค้า'+(c.recv?'หมดแล้ว (รับมา '+c.recv+' ใช้ครบ)':' ยังไม่ได้ลงรับ')+' — รับและจัดสรรผ้าในแอพสต๊อก → ผ้า → ผ้าลูกค้า ก่อน</div>'; }
     if(!sp.fabricType) return '<div class="bagst bad">⛔ ออเดอร์นี้ยังไม่ได้ตั้งชนิดผ้าปลอก — ลงแพ็คไม่ได้ (แจ้งออฟฟิศ)</div>';
     const have=caseAtLine(o);
+    if((o.spec||{}).innerFabricType)return '<div class="bagst '+(have>=need?'ok':'bad')+'">'+esc(caseBalanceText(o))+' — ผลิตได้อีก '+have+' ใบ'+(have<need?' · เบิกชั้นที่ขาดก่อน':'')+'</div>';
     if(have>=need) return '<div class="bagst ok">✓ ปลอก <b>'+esc(sp.fabricType)+'</b> ที่ไลน์เหลือ <b>'+have+' ใบ</b> · พอ ~'+Math.floor(have/(need||1))+' แพ็ค</div>';
     return '<div class="bagst bad">⛔ ปลอกที่ไลน์'+(have?' เหลือ '+have+' ใบ ไม่พอ 1 แพ็ค':' ยังไม่ได้เบิก')+' — เบิกถุงบรรจุผ้าก่อน ถึงจะลงแพ็คได้</div>';
   }
@@ -4721,7 +4722,7 @@ window.WPDAUTH = {
       f.innerHTML='<div class="rf" style="align-items:center;">'+
         '<div><h3 style="margin:0;">Standard <b style="color:var(--accent2)">'+CALC.stdPerPack(sp)+' กก./แพ็ค</b></h3>'+
         '<div class="sumline" style="margin-top:3px;">'+sp.weightPerPiece+' กก./ชิ้น × '+sp.piecesPerPack+' ชิ้น + '+bagSummary(sp)+
-          (isPillow&&sp.fabricType?' · ผ้า '+esc(sp.fabricType)+' '+esc(sp.fabricSize||''):'')+'</div></div>'+
+          (isPillow&&sp.fabricType?' · ปลอกนอก '+esc(sp.fabricType)+' '+esc(sp.fabricSize||''):'')+(sp.innerFabricType&&!sp.custCases?' + ชั้นใน '+esc(sp.innerFabricType)+' '+esc(sp.innerFabricSize||'')+' (อย่างละ 1 ใบต่อหมอน)':'')+'</div></div>'+
         '<button class="btn sec sm" id="spEdit" style="flex:0 0 auto;">แก้ไข</button></div>';
       $('spEdit').onclick=()=>{ specOpen=true; buildSpecForm(); flash('cardSpec'); };
       return;
@@ -4733,10 +4734,11 @@ window.WPDAUTH = {
       '<input id="spW" type="number" inputmode="decimal" step="0.001" value="'+(sp.weightPerPiece||'')+'"></div>'+
       '<div><label>จำนวนชิ้นต่อแพ็ค</label><input id="spN" type="number" inputmode="numeric" value="'+(sp.piecesPerPack||'')+'"></div></div>'+
       (isPillow && !_isPicnic ? (
-        '<div class="rf"><div><label>น้ำหนักผ้าปลอกเปล่า (กก./ชิ้น)</label>'+
-        '<input id="spFabKg" type="number" inputmode="decimal" step="0.001" value="'+(sp.fabricWeightPerPiece||'')+'" placeholder="ชั่งปลอกที่ยังไม่ยัดใย"></div>'+
+        '<div class="rf"><div id="spFabricTotalField"><label>น้ำหนักผ้าปลอกรวม (กก./ใบ)</label>'+
+        '<input id="spFabKg" type="number" inputmode="decimal" step="0.001" value="'+(sp.fabricWeightPerPiece||'')+'" placeholder="ชั่งปลอกรวมทุกชั้นที่ยังไม่ยัดใย"></div>'+
         '<div><label>น้ำหนักใยในหมอน 1 ใบ (กก.)</label>'+
         '<input id="spFiberKg" type="number" inputmode="decimal" step="0.001" value="'+(CALC.fiberKgPerPiece(sp)||'')+'" placeholder="ระบบคิดให้"></div></div>'+
+        '<div id="spLayerWeights" style="display:'+(sp.innerFabricType?'':'none')+'"><div class="rf"><div><label>ปลอกนอก ผ้าขาว / ผ้าลายคละ (กก./ใบ)</label><input id="spOuterKg" type="number" min="0" step="0.001" inputmode="decimal" value="'+(sp.outerFabricWeightPerPiece??'')+'" placeholder="ชั่งแล้วกรอกเอง"></div><div><label>S.P.B ชั้นใน (กก./ใบ)</label><input id="spInnerKg" type="number" min="0" step="0.001" inputmode="decimal" value="'+(sp.innerFabricWeightPerPiece??'')+'" placeholder="ชั่งแล้วกรอกเอง"></div></div><div class="sumline" id="spLayerWeightNote"></div><div class="sumline">หน่วยกิโลกรัมต่อใบ: 0.100 กก. = 100 กรัม · กรอกครบสองช่องแล้วระบบรวมผ้าและใยเป็น Standard ให้</div></div>'+
         '<div class="sumline" style="margin-top:2px;">ผ้า + ใย = น้ำหนักหมอนต่อชิ้น — กรอกช่องไหนก็ได้ อีกช่องคิดให้เอง<br>'+
         '<span style="color:var(--dim)">ใช้แยกในหน้า <b>สรุป → สมดุลใย เข้า–ออก</b> ว่า "ใยออก" คือใยจริง ๆ กี่กิโล ไม่ปนน้ำหนักผ้า</span></div>'
       ) : '')+
@@ -4765,6 +4767,7 @@ window.WPDAUTH = {
         '<datalist id="dlFabType">'+STOCKFABRIC.types.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div>'+
         '<div><label>ไซซ์ปลอก (ไซซ์สำเร็จหลังเย็บ)</label><input id="spFabSize" list="dlFabSize" value="'+esc(sp.fabricSize||'')+'" placeholder="เช่น 17.5x26">'+
         '<datalist id="dlFabSize">'+[...new Set(fabBatchesNow().filter(b=>!sp.fabricType||b.fabricType===sp.fabricType).map(b=>b.size))].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div></div>'+
+        (!_isPicnic?'<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="spInnerOn" type="checkbox"'+(sp.innerFabricType?' checked':'')+'> ใช้ปลอก 2 ชั้น — ปลอกนอก + ปลอกชั้นในอย่างละ 1 ใบ</label><div class="rf" id="spInnerRow" style="display:'+(sp.innerFabricType?'':'none')+'"><div><label>ชนิดผ้าชั้นใน</label><input id="spInnerType" list="dlFabType" value="'+esc(sp.innerFabricType||'S.P.B')+'"></div><div><label>ไซซ์ปลอกชั้นใน</label><input id="spInnerSize" value="'+esc(sp.innerFabricSize||sp.fabricSize||'')+'" placeholder="เช่น 12.5x45"></div></div>':'')+
         '<div id="spCcKindRow" style="display:'+(sp.custCases?'':'none')+'"><label for="spCcKind">ชนิด / ลายผ้าลูกค้า (ให้ตรงกับแอพสต๊อก)</label><input id="spCcKind" value="'+esc(o.custCaseKind||CustomerCaseStock.orderOwner(o).kind||'')+'" placeholder="เช่น ริ้วใหญ่ หรือ ไม่ริ้ว"></div>'+
         '<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;"><input type="checkbox" id="spCustCase" style="width:22px;height:22px;margin:0;"'+(sp.custCases?' checked':'')+'> 🧵 ลูกค้าส่งปลอกมาเอง — เป่าใส่ปลอกของลูกค้า (ไม่ใช้ผ้าเรา ไม่ต้องเบิกปลอก ไม่คิดค่าผ้า/เย็บ)</label>'+
         '<div class="sumline" style="margin-top:2px;">บันทึกแพ็คแล้ว ระบบหักปลอกออกจากถุงบรรจุผ้าที่เบิกมาไว้ที่ไลน์ให้เอง (ชิ้นต่อแพ็ค = ปลอกที่ใช้) — ต้องกด "เบิกถุงบรรจุผ้า" ด้านล่างก่อน</div>'
@@ -4775,6 +4778,7 @@ window.WPDAUTH = {
       '<div class="bigstd" id="spPreview" style="margin-top:10px;"></div>'+
       '<div class="acts" style="margin-top:11px;"><button class="btn" id="spSave" style="flex:1;">บันทึกค่า Standard</button>'+
       (isSet?'<button class="btn sec sm" id="spCancel">ยกเลิก</button>':'')+'</div>';
+    if($('spInnerOn'))$('spInnerOn').onchange=()=>{$('spInnerRow').style.display=$('spInnerOn').checked?'':'none';formDirty=true;};
     if($('spCustCase'))$('spCustCase').onchange=()=>{formDirty=true;if($('spCcKindRow'))$('spCcKindRow').style.display=$('spCustCase').checked?'':'none';};
     /* ปิกนิก: เลือกกระสอบที่การ์ด "แพ็คปิกนิก" แทน ไม่ต้องตั้งเบอร์กระสอบใน Standard */
     if((_isPicnic || isReuseBag(packNameVal)) && $('spPackBagLot')){ const _c=$('spPackBagLot').closest('div'); if(_c) _c.style.display='none'; }
@@ -4985,6 +4989,11 @@ window.WPDAUTH = {
         if(!W||!F||!Y) return;
         const num=e=>(e.value===''?null:(+e.value||0));
         const w=num(W), f=num(F), y=num(Y);
+        if($('spInnerOn')?.checked&&!$('spCustCase')?.checked){
+          if((src==='fab'||src==='fiber')&&f!=null&&y!=null)W.value=r3(f+y);
+          else if(src==='w'&&w!=null&&f!=null)Y.value=r3(Math.max(0,w-f));
+          return;
+        }
         if(src==='fab' && w!=null && f!=null)       Y.value=r3(Math.max(0,w-f));
         else if(src==='fiber' && w!=null && y!=null) F.value=r3(Math.max(0,w-y));
         else if(src==='w'){
@@ -4993,6 +5002,23 @@ window.WPDAUTH = {
         }
       } finally { _splitBusy=false; }
     }
+    function syncLayerWeights(changed){
+      const group=$('spLayerWeights'),F=$('spFabKg');if(!group||!F)return;
+      const on=!!$('spInnerOn')?.checked&&!$('spCustCase')?.checked;
+      group.style.display=on?'':'none';F.readOnly=on;
+      if($('spFabricTotalField'))$('spFabricTotalField').style.display=on?'none':'';
+      if(changed)formDirty=true;
+      if(on){
+        try{const measured=caseLayerWeights($('spOuterKg').value,$('spInnerKg').value);
+          if(measured.complete){F.value=measured.total;syncSplit('fab');$('spLayerWeightNote').textContent='ปลอกนอก '+measured.outer+' + S.P.B '+measured.inner+' = ผ้ารวม '+measured.total+' กก./ใบ';}
+          else $('spLayerWeightNote').textContent=measured.partial?'กรอกน้ำหนักอีกชั้นให้ครบก่อนบันทึก':'ยังไม่กรอกน้ำหนักรายชั้น — ตอนนี้ใช้น้ำหนักผ้ารวมเดิม '+(F.value||0)+' กก./ใบ';
+        }catch(e){$('spLayerWeightNote').textContent=e.message;}
+      }
+      prev();
+    }
+    for(const id of ['spOuterKg','spInnerKg'])if($(id))$(id).oninput=()=>syncLayerWeights(true);
+    if($('spInnerOn'))$('spInnerOn').addEventListener('change',()=>syncLayerWeights(true));
+    if($('spCustCase'))$('spCustCase').addEventListener('change',()=>syncLayerWeights(true));
     if($('spFabKg'))   $('spFabKg').oninput  =()=>{ formDirty=true; syncSplit('fab');   prev(); };
     if($('spFiberKg')) $('spFiberKg').oninput=()=>{ formDirty=true; syncSplit('fiber'); prev(); };
     ['spW','spN','spBagW','spZipN','spPackW','spPackN','spPack2W','spPack2N'].forEach(id=>{ if($(id)) $(id).oninput=()=>{ formDirty=true; if(id==='spW') syncSplit('w');
@@ -5007,6 +5033,8 @@ window.WPDAUTH = {
       if($('spW')) o.spec.weightPerPiece=+$('spW').value||0;
       if($('spN')) o.spec.piecesPerPack=+$('spN').value||0;
       if($('spFabKg')) o.spec.fabricWeightPerPiece=+$('spFabKg').value||0;
+      if($('spOuterKg')&&$('spInnerKg')){try{const m=caseLayerWeights($('spOuterKg').value,$('spInnerKg').value);o.spec.outerFabricWeightPerPiece=m.outer;o.spec.innerFabricWeightPerPiece=m.inner;}catch{}}
+      if($('spInnerOn')){o.spec.innerFabricType=$('spInnerOn').checked?$('spInnerType').value.trim():'';o.spec.innerFabricSize=$('spInnerOn').checked?normSize($('spInnerSize').value):'';}
       if($('spFiberKg')&&$('spFiberKg').value!=='') o.spec.fiberWeightPerPiece=+$('spFiberKg').value||0;
       if($('spBag')) o.spec.bagName=normSize($('spBag').value);
       if($('spBagW')) o.spec.bagWeight=+$('spBagW').value||0;
@@ -5032,11 +5060,16 @@ window.WPDAUTH = {
       keepTypedSpec(); o.spec.hasBag2=false; o.spec.bagName2=''; o.spec.bagWeight2=0; o.spec.bagSize2=''; o.spec.bagSackNo2='';
       formDirty=false; buildSpecForm(); formDirty=true;
     };
+    syncLayerWeights(false);
     prev(); refreshBagLotOptions(); refreshBag2LotOptions(); refreshPackBagLotOptions(); refreshPack2LotOptions();
     if($('spPack2BagLot') && isReuseBag(sp.packBagName2||'')){ const _c=$('spPack2BagLot').closest('div'); if(_c) _c.style.display='none'; }
 
     if($('spCancel')) $('spCancel').onclick=()=>{ formDirty=false; specOpen=false; buildSpecForm(); };
     $('spSave').onclick=async()=>{
+      if($('spInnerOn')?.checked&&!$('spCustCase')?.checked){
+        try{const m=caseLayerWeights($('spOuterKg').value,$('spInnerKg').value);if(m.partial){toast('กรอกน้ำหนักปลอกนอกและ S.P.B ให้ครบทั้งสองช่อง');return;}if(m.complete)syncLayerWeights(false);}catch(e){toast(e.message);return;}
+      }
+      if($('spInnerOn')&&$('spInnerOn').checked&&(!$('spInnerType').value.trim()||!$('spInnerSize').value.trim())){toast('ใส่ชนิดผ้าและไซซ์ปลอกชั้นในให้ครบ');return;}
       const w=+$('spW').value||0, n=+$('spN').value||0;
       if(!w||!n){ toast('กรอกน้ำหนักต่อชิ้นและจำนวนชิ้นต่อแพ็คก่อน'); return; }
       const _draft={ weightPerPiece:w, piecesPerPack:n,
@@ -5064,6 +5097,8 @@ window.WPDAUTH = {
       if($('spCcKind'))o.custCaseKind=$('spCcKind').value.trim();
       o.spec={ weightPerPiece:w, piecesPerPack:n,
         fabricWeightPerPiece:_fabKg, fiberWeightPerPiece:_fibKg,
+        outerFabricWeightPerPiece:$('spInnerOn')?.checked&&!$('spCustCase')?.checked?caseLayerWeights($('spOuterKg').value,$('spInnerKg').value).outer:null,
+        innerFabricWeightPerPiece:$('spInnerOn')?.checked&&!$('spCustCase')?.checked?caseLayerWeights($('spOuterKg').value,$('spInnerKg').value).inner:null,
         bagName:_draft.bagName, bagWeight:_draft.bagWeight,
         bagSize: isPillow && $('spBagSize') ? normSize($('spBagSize').value) : '',
         bagSackNo: isPillow && $('spBagSack') ? $('spBagSack').value : '',
@@ -5079,6 +5114,8 @@ window.WPDAUTH = {
         packBagName2:_draft.packBagName2, packBagWeight2:_draft.packBagWeight2, packPerPack2:_draft.packPerPack2, packBagLotRef2:_draft.packBagLotRef2,
         fabricType: isPillow && $('spFabType') ? $('spFabType').value.trim() : '',
         fabricSize: isPillow && $('spFabSize') ? normSize($('spFabSize').value) : '',
+        innerFabricType:isPillow&&!_isPicnic&&$('spInnerOn')&&$('spInnerOn').checked?$('spInnerType').value.trim():'',
+        innerFabricSize:isPillow&&!_isPicnic&&$('spInnerOn')&&$('spInnerOn').checked?normSize($('spInnerSize').value):'',
         custCases: !!(isPillow && $('spCustCase') && $('spCustCase').checked),
         tolPct:+$('spTol').value||3 };
       /* ระหว่างเปิดฟอร์มอยู่ ถ้าโหลดข้อมูลใหม่จากเครื่องอื่น ออเดอร์ในระบบเป็นตัวใหม่แล้ว — ต้องใส่ Standard ให้ตัวนั้นด้วย ไม่งั้นบันทึกค่าเดิมทับ */
@@ -5165,6 +5202,7 @@ window.WPDAUTH = {
   }
   function addPack0(gapReason,gapMin,flagged,actual,actualPc,partNum){
     const o=active(); const std=CALC.stdPerPack(o.spec);
+    if(!isCust(o)&&(o.spec||{}).innerFabricType&&caseMissing(o,+o.spec.piecesPerPack||0).length){toast('ปลอกทั้งสองชั้นไม่ครบ — ยังไม่บันทึกแพ็ค');return;}
     const t=todayStr();
     /* ออเดอร์เดิม: วันใหม่เริ่ม 1 วันเดียวกันทำต่อเลขเดิม · ไม่ปนกับออเดอร์อื่น */
     const seq=nextPackSeq(o);
@@ -5186,7 +5224,7 @@ window.WPDAUTH = {
       piecesPerPack:+o.spec.piecesPerPack||0,
       bagWeight:+o.spec.bagWeight||0, bagPerPiece:!!o.spec.bagPerPiece, tolPct:+o.spec.tolPct||3,
       bagKgPerPack:r3(CALC.zipKgPerPack(o.spec)+CALC.packKgPerPack(o.spec)),
-      fabricPiece:CALC.fabricKgPerPiece(o.spec), fiberPiece:CALC.fiberKgPerPiece(o.spec),
+      caseRequirements:caseRequirements(o), outerFabricWeightPerPiece:o.spec.outerFabricWeightPerPiece??null, innerFabricWeightPerPiece:o.spec.innerFabricWeightPerPiece??null, fabricPiece:CALC.fabricKgPerPiece(o.spec), fiberPiece:CALC.fiberKgPerPiece(o.spec),
       fabricKgPerPack:CALC.fabricKgPerPack(o.spec), fiberKgPerPack:CALC.fiberKgPerPack(o.spec),
       zipPerPack:CALC.zipPerPack(o.spec), packPerPack:CALC.packBagPerPack(o.spec),
       stdPerPack:std, actualWeight:act, diff:act==null?null:CALC.packDiff(act,std),
@@ -5706,25 +5744,57 @@ window.WPDAUTH = {
     while(p && !ids.has(p.id)){ ids.add(p.id); p=p.contOf?orderById(p.contOf):null; }
     return ids;
   }
-  function caseLots(o){
-    const sp=caseSpec(o), fab=sp.fabricType, want=normSize(sp.fabricSize||''), ids=priorOrderIds(o);
-    if(!fab) return [];
-    const bs=fabBatchesNow();
-    const sizeOf=id=>{ const b=bs.find(x=>x.batchId===id); return b?[normSize(b.size),normSize(b.cutSize)]:[]; };
-    const used={}; (S.caseUse||[]).forEach(u=>{ const k=u.fwId+'\u0000'+u.batchId; used[k]=(used[k]||0)+(+u.pieces||0); });
-    const lots=[];
-    const since=trackSince(S.caseUse), tracked=new Set((S.caseUse||[]).map(u=>u.fwId));
-    /* ปลอกที่เบิกให้ออเดอร์นี้นับเสมอ แม้ชื่อผ้าในสเปคพิมพ์ไม่ตรงกับชื่อในสต๊อก (เช่น ผ้าขาวริ้ว90 / ผ้าริ้ว90g) */
-    (S.fabricWd||[]).filter(w=>(w.fabricType===fab || (!isPicnic(o) && ids.has(w.orderId))) && recordDepartment('fabricWd',w)===fiberSide(o) && !fwHeldFor(w,o) && (String(w.time)>=since || tracked.has(w.id))).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(w=>{
-      (w.picks||[]).forEach(p=>{
-        if(want && normSize(w.size)!==want && !(isPicnic(o)?bs.some(b=>b.batchId===p.batchId && normSize(b.size)===want):sizeOf(p.batchId).includes(want))) return;
-        const rem=(+p.qty||0)-(used[w.id+'\u0000'+p.batchId]||0);
-        if(rem>0) lots.push({ fwId:w.id, batchId:p.batchId, batchNo:p.batchNo, size:w.size, remaining:rem });
-      });
-    });
-    return lots;
+  function caseLayerWeights(outerValue,innerValue){
+    const parse=value=>{if(value==null||String(value).trim()==='')return null;const n=Number(value);if(!Number.isFinite(n)||n<0)throw Error('น้ำหนักผ้าต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');return n;};
+    const outer=parse(outerValue),inner=parse(innerValue);
+    return {outer,inner,complete:outer!==null&&inner!==null,partial:(outer===null)!==(inner===null),total:outer!==null&&inner!==null?r3(outer+inner):null};
   }
-  function caseAtLine(o){ return caseLots(o).reduce((s,l)=>s+l.remaining,0); }
+  function caseRequirements(o){
+    if(!o||isCust(o)||(o.productType!=='หมอน'&&!isPicnic(o)))return [];
+    const sp=caseSpec(o), rows=[];
+    if(sp.fabricType)rows.push({role:'outer',fabricType:sp.fabricType,size:sp.fabricSize||'',perPiece:1});
+    if(o&&o.productType==='หมอน'&&!isCust(o)&&sp.innerFabricType)rows.push({role:'inner',fabricType:sp.innerFabricType,size:sp.innerFabricSize||'',perPiece:1});
+    const grouped=new Map();for(const r of rows){const k=r.fabricType+'\u0000'+normSize(r.size);if(grouped.has(k))grouped.get(k).perPiece+=r.perPiece;else grouped.set(k,{...r});}
+    return [...grouped.values()];
+  }
+  function caseLots(o,requirement){
+    const sp=caseSpec(o), req=requirement||{role:'outer',fabricType:sp.fabricType,size:sp.fabricSize||'',perPiece:1}, fab=req.fabricType,want=normSize(req.size),ids=priorOrderIds(o);
+    if(!fab)return [];
+    const strict=isPicnic(o)||!!sp.innerFabricType,bs=fabBatchesNow(),used={};
+    (S.caseUse||[]).forEach(u=>{const k=u.fwId+'\u0000'+u.batchId;used[k]=(used[k]||0)+(+u.pieces||0);});
+    const since=trackSince(S.caseUse),tracked=new Set((S.caseUse||[]).map(u=>u.fwId)),lots=[];
+    (S.fabricWd||[]).filter(w=>(w.fabricType===fab||(!strict&&ids.has(w.orderId)))&&recordDepartment('fabricWd',w)===fiberSide(o)&&!fwHeldFor(w,o)&&(String(w.time)>=since||tracked.has(w.id))).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time))).forEach(w=>{
+      (w.picks||[]).forEach(p=>{
+        const batch=bs.find(b=>b.batchId===p.batchId);
+        if(want&&normSize(w.size)!==want&&!(batch&&(normSize(batch.size)===want||(!strict&&normSize(batch.cutSize)===want))))return;
+        const remaining=(+p.qty||0)-(used[w.id+'\u0000'+p.batchId]||0);
+        if(remaining>0)lots.push({fwId:w.id,batchId:p.batchId,batchNo:p.batchNo,size:w.size,fabricType:fab,role:req.role,remaining});
+      });
+    });return lots;
+  }
+  function caseBalances(o){return caseRequirements(o).map(req=>({...req,have:caseLots(o,req).reduce((s,l)=>s+l.remaining,0)}));}
+  function caseAtLine(o){const rows=caseBalances(o);return rows.length?Math.floor(Math.min(...rows.map(r=>r.have/r.perPiece))):0;}
+  function caseBalanceText(o){return caseBalances(o).map(r=>r.fabricType+' '+r.size+' เหลือ '+r.have+' ใบ').join(' + ');}
+  function caseMissing(o,pieces){return caseBalances(o).filter(r=>r.have<pieces*r.perPiece).map(r=>r.fabricType+' '+r.size+' ต้องใช้ '+pieces*r.perPiece+' ใบ มี '+r.have+' ใบ');}
+  function caseRemainingPieces(o){const made=(S.line||[]).filter(l=>l.orderId===o.id).reduce((n,l)=>n+(+l.piecesPerPack||+(o.spec||{}).piecesPerPack||1),0);return Math.max(0,(+o.orderedPacks||0)*(+(o.spec||{}).piecesPerPack||1)-made);}
+  /* แสดงความพร้อมจากของที่เบิกไว้จริง แบ่งยอดตามลำดับคิวเพื่อไม่ให้หลายงานอ้างผ้ากองเดียวกันซ้ำ */
+  function caseReadyPlan(o){
+    const side=fiberSide(o),a=departmentActiveOrder(side),all=[a,...queueList(side),o].filter(x=>x&&x.status!=='done'&&fiberSide(x)===side),seen=new Set(),held=new Map();
+    for(const job of all){if(seen.has(job.id))continue;seen.add(job.id);const need=caseRemainingPieces(job),rows=[];
+      for(const req of caseRequirements(job)){let want=need*req.perPiece,got=0;
+        for(const l of caseLots(job,req)){const key=l.fwId+'\u0000'+l.batchId,available=Math.max(0,l.remaining-(held.get(key)||0)),take=Math.min(want,available);if(take>0){held.set(key,(held.get(key)||0)+take);got+=take;want-=take;}if(want<=0)break;}
+        rows.push({...req,need:need*req.perPiece,got,short:Math.max(0,need*req.perPiece-got)});
+      }
+      if(job.id===o.id)return {need,rows,got:rows.length?Math.floor(Math.min(...rows.map(r=>r.got/r.perPiece))):0};
+    }return {need:caseRemainingPieces(o),rows:[],got:0};
+  }
+  function fwPreQty(o){return caseReadyPlan(o).got;}
+  function fwPreState(o){
+    const p=caseReadyPlan(o),need=p.need,got=p.got,k=p.rows.length&&p.rows.every(r=>r.short===0)?'full':got>0||p.rows.some(r=>r.got>0)?'part':'none';
+    const details=p.rows.map(r=>r.fabricType+' '+r.size+' '+r.got+'/'+r.need+' ใบ').join(' + ');
+    const html='<span class="bdg '+(k==='full'?'ok':'warn')+'">'+(k==='full'?'✅ มีผ้าเบิกแล้วครบ ':k==='part'?'🧷 มีผ้าเบิกไว้บางส่วน ':'⏳ ยังไม่มีผ้าที่เบิกไว้ใช้ได้ ')+(details?esc(details):'(ยังไม่ตั้งชนิดผ้า)')+'</span>';
+    return {need,got,k,html,rows:p.rows};
+  }
   /* ═══ ปลอกของลูกค้า — งานที่ลูกค้าส่งปลอกมาเอง ═══ */
   function isCust(o){ return !!(o && o.productType==='หมอน' && (o.spec||{}).custCases); }
   function ccRoot(o){ let r=o, g=0; while(r && r.contOf && orderById(r.contOf) && g++<50) r=orderById(r.contOf); return r; }
@@ -5733,17 +5803,6 @@ window.WPDAUTH = {
   /* เบิกรอไว้ให้ออเดอร์อื่นที่ยังไม่จบ → กันไว้ ไม่ให้งาน o หยิบ (ออเดอร์นั้นจบ/ถูกลบ = ปล่อยให้ใช้ได้) */
   function fwHeldFor(w,o){ if(!w.pre || priorOrderIds(o).has(w.orderId)) return false; const t=orderById(w.orderId); return !!t && t.status!=='done'; }
   /* ปลอกที่เบิกรอไว้ให้ออเดอร์นี้ (ยังไม่ได้ใช้) */
-  function fwPreQty(o){ const ids=priorOrderIds(o), used={}; (S.caseUse||[]).forEach(u=>{ used[u.fwId]=(used[u.fwId]||0)+(+u.pieces||0); });
-    return (S.fabricWd||[]).filter(w=>w.pre&&ids.has(w.orderId)).reduce((s,w)=>s+Math.max(0,(+w.qty||0)-(used[w.id]||0)),0); }
-  /* สถานะเบิกผ้ารอของออเดอร์หมอน: ต้องใช้ = สั่ง × ใบ/แพ็ค · ครบ / ยังขาด / ยังไม่เบิก */
-  function fwPreState(o){
-    const sp=o.spec||{}, need=Math.max(0,(+o.orderedPacks||0)-packsOf(o))*(+sp.piecesPerPack||1), got=fwPreQty(o);
-    const k=need>0&&got>=need?'full':got>0?'part':'none';
-    const html=k==='full'?'<span class="bdg ok">✅ เบิกผ้าครบแล้ว '+got+' ใบ — ไม่ต้องเบิกเพิ่ม</span>'
-      :k==='part'?'<span class="bdg warn">🧷 เบิกผ้ารอไว้ '+got+(need?'/'+need+' ใบ — ยังขาด '+(need-got)+' ใบ':' ใบ')+'</span>'
-      :'<span class="bdg warn">⏳ ยังไม่ได้เบิกผ้ารอ'+(need?' (ต้องใช้ '+need+' ใบ)':'')+'</span>';
-    return {need, got, k, html};
-  }
   /* เบิกให้ออเดอร์ไหน: ปกติ = งานที่ทำอยู่ · เปิดจากหน้าต่าง ⚙️ ตั้งค่าล่วงหน้า = ออเดอร์นั้น (เบิกรอไว้) */
   function fillFwOrd(){
     const sel=$('fwOrdSel'); if(!sel) return;
@@ -5756,12 +5815,18 @@ window.WPDAUTH = {
   function fwOrdInfo(){
     const box=$('fwOrdInfo'); if(!box) return;
     const o=$('fwOrdSel').value?orderById($('fwOrdSel').value):null;
+    const target=o||active();if(!o&&target&&caseRequirements(target).length>1){renderLayerWithdrawChoices(box,target);return;}
     if(!o){ box.innerHTML=''; return; }
     const sp=o.spec||{}, st=fwPreState(o), need=st.need;
+    if(caseRequirements(o).length>1){renderLayerWithdrawChoices(box,o);return;}
     box.innerHTML='<div style="font-size:16px;margin-bottom:6px;">'+st.html+'</div>'+
       '🕒 เบิกรอไว้ให้ออเดอร์นี้ — งานที่ทำอยู่จะไม่หยิบปลอกชุดนี้ไปใช้'+
       '<br>ผ้าตาม Standard: <b>'+esc(sp.fabricType||'ยังไม่ตั้ง')+'</b> '+esc(sp.fabricSize||'')+(need?' · ต้องใช้ประมาณ '+need+' ใบ':'')+
       (st.k==='full'?'<br><span style="color:var(--dim)">ถ้าจะเบิกเผื่อเพิ่ม พิมพ์จำนวนเองได้</span>':'');
+  }
+  function renderLayerWithdrawChoices(box,o){
+    box.innerHTML=fwPreState(o).html+'<div style="margin-top:8px">'+caseRequirements(o).map((r,i)=>'<button type="button" class="btn sec sm" data-case-layer="'+i+'">เบิก'+(r.role==='inner'?'ชั้นใน ':'ปลอกนอก ')+esc(r.fabricType+' '+r.size)+'</button>').join(' ')+'</div>';
+    box.querySelectorAll('[data-case-layer]').forEach(b=>b.onclick=()=>fwSelectLayer(o,caseRequirements(o)[+b.dataset.caseLayer]));
   }
   function fwOrdPick(){
     fwOrdInfo();
@@ -5775,20 +5840,23 @@ window.WPDAUTH = {
     renderFwList(); updateFwPreview();
   }
   function autoCutCases(o,pieces,ref){
-    if(!(o && (o.productType==='หมอน' || isPicnic(o)) && caseSpec(o).fabricType) || !(pieces>0) || isCust(o)) return null;
-    S.caseUse=S.caseUse||[];
-    let left=pieces;
-    for(const l of (isPicnic(o)&&ref&&ref.lineId?picPrioritize(caseLots(o),l=>l.batchId,(o.picSel||{}).caseBatch):caseLots(o))){
-      if(left<=0) break;
-      const take=Math.min(l.remaining,left);
-      S.caseUse.push(Object.assign({ by:opBy(), id:uid(), time:localISO(), orderId:o.id, fwId:l.fwId, batchId:l.batchId, batchNo:l.batchNo,
-        fabricType:caseSpec(o).fabricType, size:l.size, pieces:take }, ref||{}));
-      left-=take;
+    if(!(o&&(o.productType==='หมอน'||isPicnic(o)))||!(pieces>0)||isCust(o))return null;
+    const reqs=caseRequirements(o);if(!reqs.length)return null;
+    const missing=caseMissing(o,pieces);if(missing.length)return {short:missing.join(' · '),msg:caseBalanceText(o)};
+    const added=[];
+    for(const req of reqs){let left=pieces*req.perPiece,q=caseLots(o,req);
+      if(isPicnic(o)&&ref&&ref.lineId)q=picPrioritize(q,l=>l.batchId,(o.picSel||{}).caseBatch);
+      for(const l of q){if(left<=0)break;const take=Math.min(l.remaining,left);added.push(Object.assign({by:opBy(),id:uid(),time:localISO(),orderId:o.id,fwId:l.fwId,batchId:l.batchId,batchNo:l.batchNo,fabricType:req.fabricType,size:l.size,caseRole:req.role,pieces:take},ref||{}));left-=take;}
     }
-    const at=caseAtLine(o);
-    return { msg:'ปลอกที่ไลน์เหลือ '+at+' ใบ', short: left>0 ? 'ปลอกที่ไลน์ขาดอีก '+left+' ใบ — กดเบิกถุงบรรจุผ้าก่อน' : '' };
+    S.caseUse=S.caseUse||[];S.caseUse.push(...added);
+    return {msg:caseBalanceText(o),short:'',remaining:caseAtLine(o)};
   }
-
+  function fwSelectLayer(o,req){
+    $('fwList').innerHTML='';$('fwQty').value='';fwPick=null;
+    $('fwFabSel').value=req.fabricType;refreshFwSelects();$('fwSizeSel').value=req.size;
+    const row=caseReadyPlan(o).rows.find(r=>r.fabricType===req.fabricType&&normSize(r.size)===normSize(req.size));
+    $('fwQty').value=row&&row.short>0?row.short:'';renderFwList();updateFwPreview();
+  }
   /* ═══ ⚖ ชั่งที่เหลือจริง ═══
      ระบบหักใยตามสูตรทุกรอบที่กดป้อน (ไม่ได้ชั่ง) ถ้าป้อนจริงน้อยกว่าสูตร ก้อนในระบบจะหมดก่อนของจริง
      ชั่งที่เหลือ → บันทึกยอดปรับ (adjust) ให้ก้อนเหลือเท่าของจริง · รอบที่ป้อนหลังก้อนหมดในระบบ (ไปหักก้อนอื่น/จดค้าง) ย้ายกลับมาหักก้อนนี้
@@ -5978,7 +6046,7 @@ window.WPDAUTH = {
         alarm();
         await info('⛔ ยังไม่ได้เบิกปลอก — ลงแพ็คไม่ได้',
           !_sp.fabricType ? 'ออเดอร์นี้ยังไม่ได้ตั้งชนิดผ้าปลอก\n→ แจ้งออฟฟิศตั้งในออเดอร์ก่อน'
-            : 'แพ็คนี้ใช้ปลอก '+_need+' ใบ แต่ที่ไลน์มี '+_have+' ใบ\n→ เบิกถุงบรรจุผ้า ('+_sp.fabricType+(_sp.fabricSize?' '+_sp.fabricSize:'')+') ก่อน');
+            : 'แพ็คนี้ผลิต '+_need+' ใบ\n'+caseMissing(o,_need).join('\n')+'\n→ เบิกปลอกที่ขาดก่อน');
         const _c=$('cardFabWd'); if(_c){ _c.classList.remove('folded'); _c.scrollIntoView({block:'start',behavior:'smooth'}); _c.style.outline='3px solid var(--w-red,#cf3e45)'; setTimeout(()=>{ _c.style.outline=''; },4000); }
         return;
       }

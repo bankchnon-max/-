@@ -1146,9 +1146,9 @@ const CustomerCaseStock=(()=>{
       <div class="card" id="cardGas">
         <h3>🔥 เปลี่ยนถังแก๊ส (โรง 1 — ใยแผ่น)</h3>
         <p class="sumline">ไม่ผูกกับออเดอร์ใดออเดอร์หนึ่ง เพราะแก๊สใช้ต่อเนื่องทั้งไลน์ — กดครั้งเดียวเปลี่ยน 2 ถังพร้อมกัน ระบบหยิบถังเก่าสุดที่เหลืออยู่ให้อัตโนมัติ พร้อมลงเวลาให้เอง</p>
-        <div class="sumline" id="gasAvailInfo"></div>
+        <div id="gasUseSummary" style="margin-bottom:12px"></div><div class="sumline" id="gasAvailInfo"></div>
         <button class="btn w" id="btnGasSwap">🔥 เปลี่ยนถังใหม่ 2 ใบ</button>
-        <div class="scr" style="margin-top:11px;"><table id="tGasSwap"></table></div>
+        <div style="margin-top:16px"><h4 style="margin:0 0 10px">ดูการใช้แก๊สย้อนหลัง</h4><label for="gasPastSelect">เลือกรอบวันที่ 6 – 5</label><div style="display:flex;gap:8px;align-items:center"><select id="gasPastSelect" style="flex:1;min-width:0"></select><button class="btn sec sm" id="gasPastCurrent" style="white-space:nowrap">รอบปัจจุบัน</button></div><div id="gasPastSummary" aria-live="polite" style="margin:12px 0"></div><div class="scr"><table id="gasPastTable"></table></div></div><div class="scr" style="margin-top:11px;"><table id="tGasSwap"></table></div>
       </div>
       <div class="card">
         <h3>ชั่งเศษ / ของเสีย (ชั่งรวมเป็นครั้งๆ)</h3>
@@ -2029,6 +2029,92 @@ window.WPDAUTH = {
     return {round,transfers,stock};
   })();
 
+  /* Gas numbers restart after the 5th. Receipt IDs remain the identity across cycles. */
+  const GasCycles=(()=>{
+    const months=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    function cycle(time){
+      let s=String(time||'');
+      if(/(?:Z|[+-]\d\d:\d\d)$/.test(s)){
+        const d=new Date(s);if(!Number.isFinite(+d))return '';
+        const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));
+        s=p.year+'-'+p.month+'-'+p.day;
+      }
+      const m=/^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(s);if(!m)return '';
+      let y=+m[1],mo=+m[2],day=+m[3];
+      const d=new Date(Date.UTC(y,mo-1,day));if(d.getUTCFullYear()!==y||d.getUTCMonth()!==mo-1||d.getUTCDate()!==day)return '';
+      if(day<=5){mo--;if(mo===0){mo=12;y--;}}
+      return y+'-'+String(mo).padStart(2,'0');
+    }
+    const key=g=>String(g.id||g.gasId||('legacy:'+g.gasNo));
+    const compare=(a,b)=>String(a.time||'').localeCompare(String(b.time||''))||(+a.gasNo||0)-(+b.gasNo||0)||key(a).localeCompare(key(b));
+    function cycleLabel(k){const m=/^(\d{4})-(\d{2})$/.exec(k||'');return m?'รอบ'+months[+m[2]-1]+String(+m[1]+543).slice(2):'ไม่ระบุรอบ';}
+    function range(k){const m=/^(\d{4})-(\d{2})$/.exec(k||'');if(!m)return 'ไม่ระบุรอบ';const y=+m[1],mo=+m[2],ny=mo===12?y+1:y,nm=mo===12?1:mo+1;return '6 '+months[mo-1]+' '+(y+543)+' – 5 '+months[nm-1]+' '+(ny+543);}
+    function label(g){return '#'+(g.gasCycleNo||g.gasNo)+' · '+cycleLabel(g.gasCycle||cycle(g.time))+(g.gasCycleNo?'':' (เลขเดิม)');}
+    function refs(s,receipts){
+      const rows=receipts||[],byId=new Map(rows.map(g=>[key(g),g]));
+      if(Array.isArray(s.gasIds))return [...new Set(s.gasIds.map(String))].filter(id=>byId.has(id));
+      return [...new Set((s.gasNos||[]).flatMap(n=>{const hits=rows.filter(g=>String(g.gasNo)===String(n));return hits.length===1?[key(hits[0])]:[];}))];
+    }
+    function labels(s,receipts){
+      if(Array.isArray(s.gasLabels)&&Array.isArray(s.gasIds)&&s.gasLabels.length===s.gasIds.length&&s.gasLabels.every((x,i)=>x.id===String(s.gasIds[i])&&typeof x.label==='string'))return s.gasLabels.map(x=>x.label);
+      const ids=refs(s,receipts),map=new Map((receipts||[]).map(g=>[key(g),g]));
+      return ids.length?ids.map(id=>label(map.get(id))):(s.gasNos||[]).map(n=>'#'+n+' (ข้อมูลเดิม)');
+    }
+    function status(receipts,swaps){
+      const used=new Set(),inUse=[];
+      (swaps||[]).slice().sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||String(a.id||'').localeCompare(String(b.id||''))).forEach(s=>refs(s,receipts).forEach(id=>{used.add(id);if(!inUse.includes(id)){inUse.push(id);while(inUse.length>2)inUse.shift();}}));
+      const using=new Set(inUse);
+      return (receipts||[]).map(g=>{const id=key(g),state=g.outAt?'out':using.has(id)?'using':used.has(id)?'empty':'full';return {...g,gasId:id,outAt:g.outAt||null,used:state!=='full',state};});
+    }
+    function nextNumber(receipts,time){
+      const k=cycle(time);if(!k)throw Error('วันที่รับแก๊สไม่ถูกต้อง');
+      const same=(receipts||[]).filter(g=>(g.gasCycle||cycle(g.time))===k);
+      const legacy=same.filter(g=>!g.gasCycleNo).length;
+      return Math.max(legacy,...same.map(g=>Number.isInteger(+g.gasCycleNo)&&+g.gasCycleNo>0?+g.gasCycleNo:0))+1;
+    }
+    function receive(receipts,qty,time,makeId,note){
+      if(!Number.isSafeInteger(qty)||qty<1)throw Error('จำนวนถังต้องเป็นจำนวนเต็มมากกว่า 0');
+      const start=nextNumber(receipts,time),internal=(receipts||[]).reduce((n,g)=>Math.max(n,+g.gasNo||0),0)+1,k=cycle(time);
+      return Array.from({length:qty},(_,i)=>({id:makeId(),time,gasNo:internal+i,gasCycle:k,gasCycleNo:start+i,gasNumberingVersion:1,note:note||''}));
+    }
+    function swap(rows,id,time,by){return {id,time,by,gasNos:rows.map(g=>g.gasNo),gasIds:rows.map(key),gasLabels:rows.map(g=>({id:key(g),label:label(g)}))};}
+    function firstUses(receipts,swaps){
+      const result=[],seen=new Set(),byId=new Map((receipts||[]).map(g=>[key(g),g]));
+      (swaps||[]).slice().sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||String(a.id||'').localeCompare(String(b.id||''))).forEach(s=>refs(s,receipts).forEach(id=>{
+        if(seen.has(id))return;seen.add(id);const k=cycle(s.time);
+        if(k){const saved=(s.gasLabels||[]).find(x=>x.id===id&&typeof x.label==='string');result.push({id,cycle:k,time:s.time,by:s.by||'',label:saved?saved.label:label(byId.get(id))});}
+      }));
+      return result;
+    }
+    function usageByCycle(receipts,swaps){
+      const counts={};firstUses(receipts,swaps).forEach(u=>counts[u.cycle]=(counts[u.cycle]||0)+1);
+      return counts;
+    }
+    function history(receipts,swaps,time){
+      const current=cycle(time),groups=new Map();
+      const group=k=>{if(!groups.has(k))groups.set(k,{cycle:k,used:0,received:0,rows:[]});return groups.get(k);};
+      if(current)group(current);
+      (receipts||[]).forEach(g=>{const k=cycle(g.time);if(k)group(k).received++;});
+      firstUses(receipts,swaps).forEach(u=>{const a=group(u.cycle);a.used++;a.rows.push(u);});
+      return [...groups.values()].sort((a,b)=>b.cycle.localeCompare(a.cycle));
+    }
+    return {cycle,key,compare,cycleLabel,range,label,refs,labels,status,nextNumber,receive,swap,firstUses,usageByCycle,history};
+  })();
+  function renderGasCycleHistory(prefix,receipts,swaps){
+    const select=$(prefix+'Select'),summary=$(prefix+'Summary'),table=$(prefix+'Table'),back=$(prefix+'Current');if(!select||!summary||!table)return;
+    const current=GasCycles.cycle(localISO()),reports=GasCycles.history(receipts,swaps,localISO()),byCycle=new Map(reports.map(r=>[r.cycle,r]));
+    const chosen=byCycle.has(select.value)?select.value:current;
+    const options=reports.map(r=>'<option value="'+r.cycle+'">'+esc(GasCycles.range(r.cycle))+(r.cycle===current?' · รอบปัจจุบัน':'')+'</option>').join('');
+    if(select.innerHTML!==options)select.innerHTML=options;select.value=chosen;
+    const draw=()=>{
+      const r=byCycle.get(select.value);if(!r)return;
+      summary.innerHTML='<b>เริ่มใช้ '+r.used+' ถัง</b> · รับเข้า '+r.received+' ถัง<br><span style="color:var(--dim)">'+esc(GasCycles.range(r.cycle))+' · นับถังละ 1 ครั้งเมื่อเริ่มใช้</span>';
+      table.innerHTML='<tr><th>วันเวลาเริ่มใช้</th><th>ถัง</th><th>ผู้บันทึก</th></tr>'+(r.rows.length?r.rows.slice().reverse().map(u=>'<tr><td>'+esc(String(u.time||'').slice(0,16).replace('T',' '))+'</td><td>'+esc(u.label)+'</td><td>'+esc(u.by||'ไม่ระบุ')+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">ยังไม่มีรายการเริ่มใช้ถังแก๊สในรอบนี้</td></tr>');
+      if(back)back.disabled=select.value===current;
+    };
+    select.onchange=draw;if(back)back.onclick=()=>{select.value=current;draw();};draw();
+  }
+
   const CALC = {
     // ---------- ผ้า: ถุงบรรจุผ้า (ตัด→ส่งเย็บ→รับกลับ→เบิกบรรจุ) เหมือนกับที่แอพสต๊อกใช้ ----------
     cutBatchStatus(cutBatches, sewSent, sewReturns, fabricWd){
@@ -2168,16 +2254,9 @@ window.WPDAUTH = {
 
     // ---------- ถังแก๊ส ----------
     /* state: using = ต่ออยู่ที่เครื่อง (ทีละ GAS_SLOTS ถัง) · empty = ถังเปล่า · full = ยังไม่ใช้ · out = เอาไปแลกแล้ว (ไม่อยู่ในโรงงาน) · used = ไม่ใช่ full */
-    gasStatus(gasReceipts, gasSwaps){
-      const GAS_SLOTS=2, usedNos=new Set(), inUse=[];
-      (gasSwaps||[]).slice().sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))).forEach(s=>(s.gasNos||[]).forEach(n=>{
-        usedNos.add(n); if(!inUse.includes(n)){ inUse.push(n); while(inUse.length>GAS_SLOTS) inUse.shift(); } }));
-      const using=new Set(inUse);
-      return (gasReceipts||[]).map(g=>{ const st=using.has(g.gasNo)?'using':g.outAt?'out':usedNos.has(g.gasNo)?'empty':'full';
-        return { gasNo:g.gasNo, time:g.time, outAt:g.outAt||null, used:st!=='full', state:st }; });
-    },
+    gasStatus(gasReceipts, gasSwaps){ return GasCycles.status(gasReceipts,gasSwaps); },
     availableGas(gasReceipts, gasSwaps){
-      return CALC.gasStatus(gasReceipts,gasSwaps).filter(g=>!g.used).sort((a,b)=>a.gasNo-b.gasNo);
+      return CALC.gasStatus(gasReceipts,gasSwaps).filter(g=>!g.used).sort(GasCycles.compare);
     },
     // bagPerPiece=true (ใหม่): ถุงซิลห่อทีละชิ้น คูณตามจำนวนชิ้นต่อแพ็ค
     /* จำนวนถุงซิลต่อแพ็ค — ของใหม่ใช้ zipPerPack ตรง ๆ
@@ -3753,20 +3832,23 @@ window.WPDAUTH = {
   };
 
   function refreshGasUI(){
-    const availList=STOCKGAS.filter(g=>g.state?g.state==='full':!g.used).sort((a,b)=>a.gasNo-b.gasNo);
-    const usingList=STOCKGAS.filter(g=>g.state==='using').sort((a,b)=>a.gasNo-b.gasNo), emptyN=STOCKGAS.filter(g=>g.state==='empty').length;
-    $('gasAvailInfo').innerHTML = '🔥 กำลังใช้ <b>'+(usingList.length?usingList.map(g=>'#'+g.gasNo).join(', '):'—')+'</b> · ⚪ ถังเปล่า '+emptyN+' ถัง<br>'+(availList.length
+    renderGasCycleHistory('gasPast',STOCKGAS,S.gasSwaps);
+    const gasCurrentCycle=GasCycles.cycle(localISO()),gasCycleUsed=GasCycles.usageByCycle(STOCKGAS,S.gasSwaps)[gasCurrentCycle]||0;
+    $('gasUseSummary').innerHTML='<b>ใช้แก๊สเดือนนี้ '+gasCycleUsed+' ถัง</b><br><span style="color:var(--dim)">'+GasCycles.range(gasCurrentCycle)+' · นับเมื่อต่อถังเข้าระบบครั้งแรก ถังเดียวกันนับครั้งเดียว</span>';
+    const availList=STOCKGAS.filter(g=>g.state?g.state==='full':!g.used).sort(GasCycles.compare);
+    const usingList=STOCKGAS.filter(g=>g.state==='using').sort(GasCycles.compare), emptyN=STOCKGAS.filter(g=>g.state==='empty').length;
+    $('gasAvailInfo').innerHTML = '🔥 กำลังใช้ <b>'+(usingList.length?usingList.map(g=>esc(GasCycles.label(g))).join(', '):'—')+'</b> · ⚪ ถังเปล่า '+emptyN+' ถัง<br>'+(availList.length
       ? '🟢 ถังยังไม่ใช้ <b style="color:var(--accent2)">'+availList.length+' ถัง</b> — ถังถัดไปที่จะหยิบ: '+
-        availList.slice(0,2).map(g=>'#'+g.gasNo).join(', ')
+        availList.slice(0,2).map(g=>esc(GasCycles.label(g))).join(', ')
       : '<span class="bdg bad">ไม่มีถังยังไม่ใช้เลย — ไปรับเข้าถังแก๊สที่แอพสต๊อกก่อน</span>');
     const hist=departmentRows('gasSwaps').slice().reverse().slice(0,30);
     $('tGasSwap').innerHTML=hist.length?'<tr><th>เวลาที่เปลี่ยน</th><th>ถังที่ใช้</th><th></th></tr>'+
-      hist.map(s=>'<tr><td>'+(s.time||'').slice(0,16).replace('T',' ')+'</td><td>'+(s.gasNos||[]).map(n=>'#'+n).join(', ')+'</td><td><button class="x" data-gsrm="'+s.id+'">✕</button></td></tr>').join('')
+      hist.map(s=>'<tr><td>'+(s.time||'').slice(0,16).replace('T',' ')+'</td><td>'+GasCycles.labels(s,STOCKGAS).map(esc).join(', ')+'</td><td><button class="x" data-gsrm="'+s.id+'">✕</button></td></tr>').join('')
       :'<tr><td class="empty">ยังไม่มีการเปลี่ยนถัง</td></tr>';
     $('tGasSwap').querySelectorAll('[data-gsrm]').forEach(b=>b.onclick=async()=>{
       if(!await ask('ลบรายการเปลี่ยนถังนี้?','ถังที่ใช้ไปจะกลับมาเป็น "พร้อมใช้" ให้เลือกใหม่ได้')) return;
       S.gasSwaps=S.gasSwaps.filter(x=>x.id!==b.dataset.gsrm); await saveFeed();
-      STOCKGAS=CALC.gasStatus(STOCKGAS.map(g=>({gasNo:g.gasNo,time:g.time,outAt:g.outAt})),S.gasSwaps);
+      STOCKGAS=CALC.gasStatus(STOCKGAS,S.gasSwaps);
       refreshGasUI(); toast('ลบแล้ว');
     });
   }
@@ -3799,15 +3881,19 @@ window.WPDAUTH = {
     toast('เบิกใยแผ่นมาที่ไลน์แล้ว '+total+' แผ่น — ที่ไลน์เหลือ '+picSheetLineTotal(o)+' แผ่น');
   };
 
+  let gasSwapBusy=false;
   if($('btnGasSwap')) $('btnGasSwap').onclick=async()=>{
-    const avail=STOCKGAS.filter(g=>!g.used).sort((a,b)=>a.gasNo-b.gasNo).slice(0,2);
-    if(avail.length<2){ toast('ถังพร้อมใช้เหลือไม่ถึง 2 ถัง — ไปรับเข้าถังแก๊สที่แอพสต๊อกก่อน'); return; }
-    const gasNos=avail.map(g=>g.gasNo);
-    if(!await ask('ยืนยันเปลี่ยนถัง #'+gasNos.join(' และ #')+'?')) return;
-    S.gasSwaps.push({ by:opBy(), id:uid(), time:localISO(), gasNos });
-    await saveFeed();
-    STOCKGAS.forEach(g=>{ if(gasNos.includes(g.gasNo)) g.used=true; });
-    refreshGasUI(); toast('เปลี่ยนถังแก๊สแล้ว — ถัง #'+gasNos.join(', #'));
+    if(gasSwapBusy)return;gasSwapBusy=true;
+    try{
+      const avail=GasCycles.status(STOCKGAS,S.gasSwaps).filter(g=>!g.used).sort(GasCycles.compare).slice(0,2);
+      if(avail.length<2){toast('ถังพร้อมใช้เหลือไม่ถึง 2 ถัง — ไปรับเข้าถังแก๊สที่แอพสต๊อกก่อน');return;}
+      if(!await ask('ยืนยันเปลี่ยนถัง '+avail.map(GasCycles.label).join(' และ ')+'?'))return;
+      const fresh=GasCycles.status(STOCKGAS,S.gasSwaps).filter(g=>!g.used).sort(GasCycles.compare).slice(0,2);
+      if(fresh.map(GasCycles.key).join('|')!==avail.map(GasCycles.key).join('|')){toast('รายการถังเปลี่ยนแล้ว ตรวจและกดใหม่อีกครั้ง');return;}
+      S.gasSwaps.push(GasCycles.swap(avail,uid(),localISO(),opBy()));
+      await saveFeed();STOCKGAS=GasCycles.status(STOCKGAS,S.gasSwaps);
+      refreshGasUI();toast('เปลี่ยนถังแก๊สแล้ว — '+avail.map(GasCycles.label).join(', '));
+    }finally{gasSwapBusy=false;}
   };
 
   // ใยตัวนี้อยู่ในสูตรของออเดอร์นี้ไหม (รวมสูตรเวอร์ชันเก่าด้วย)

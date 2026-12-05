@@ -2118,22 +2118,17 @@ window.WPDAUTH = {
   /* Bangkok forecasts use recorded pause/resume times; no scheduled lunch is assumed. */
   const ProductionEta=(()=>{
     const DAY=86400000,TZ=7*3600000;
-    const slots=()=>[[480,1020]];
     const epoch=t=>{const s=String(t||'');return /^\d{4}-\d\d-\d\dT/.test(s)?Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(s)?s:s+'+07:00'):NaN;};
     const day=t=>Math.floor((t+TZ)/DAY);
-    function workSeconds(a,b){let n=0;if(!(b>a))return 0;for(let d=day(a);d<=day(b);d++)for(const [s,e]of slots())n+=Math.max(0,Math.min(b,d*DAY-TZ+e*60000)-Math.max(a,d*DAY-TZ+s*60000));return n/1000;}
+    function workSeconds(a,b){return b>a?(b-a)/1000:0;}
     function addMinutes(t,minutes){
       if(!Number.isFinite(t)||!Number.isFinite(minutes)||minutes<0||minutes>8*60*3660)return null;
-      let left=minutes*60000,cursor=t;
-      for(let i=0;i<3662;i++){
-        const d=day(cursor);for(const [s,e]of slots()){const start=Math.max(cursor,d*DAY-TZ+s*60000),end=d*DAY-TZ+e*60000;if(end<=start)continue;if(left<=end-start)return start+left;left-=end-start;}
-        cursor=(d+1)*DAY-TZ+480*60000;
-      }return null;
+      return t+minutes*60000;
     }
-    function pauseSeconds(pauses,a,b,side,orderId,workOnly){
+    function pauseSeconds(pauses,a,b,side,orderId){
       const spans=pauses.filter(p=>p.side===side&&(!p.orderId||p.orderId===orderId)&&p.a<b&&p.b>a).map(p=>[Math.max(a,p.a),Math.min(b,p.b)]).sort((x,y)=>x[0]-y[0]);
       let seconds=0,start=null,end=null;
-      const duration=(s,e)=>workOnly?workSeconds(s,e):(e-s)/1000;
+      const duration=workSeconds;
       for(const [s,e]of spans){if(start===null){start=s;end=e;}else if(s<=end)end=Math.max(end,e);else{seconds+=duration(start,end);start=s;end=e;}}
       if(start!==null)seconds+=duration(start,end);return seconds;
     }
@@ -2159,7 +2154,7 @@ window.WPDAUTH = {
         for(let i=1;i<rows.length;i++){
           const prev=rows[i-1],r=rows[i];if(r.l.isDowntime||+r.l.gapMinutes>20||r.t-prev.t<10000)continue;
           // Historical speed uses actual elapsed time and recorded breaks, never an assumed lunch hour.
-          const seconds=(r.t-prev.t)/1000-pauseSeconds(pauses,prev.t,r.t,r.d.side,r.d.id,false);
+          const seconds=(r.t-prev.t)/1000-pauseSeconds(pauses,prev.t,r.t,r.d.side,r.d.id);
           if(seconds<10||seconds>1800)continue;samples.push({d:r.d,time:r.t,seconds,pieces:r.qty,secondsPerPiece:seconds/r.qty});
         }
       }
@@ -2196,7 +2191,7 @@ window.WPDAUTH = {
         if(paused(o)){e.paused=true;e.wait='พักงาน · รอกดเริ่มงานต่อ';continue;}
         if(o.status!=='active'){e.wait='รอทำออเดอร์นี้ต่อ';continue;}
         if(!Number.isFinite(e.minutes))continue;
-        e.recordedPauseMinutes=pauseSeconds(idx.pauses,e.lastTime,now,sideOf(o),o.id,true)/60;
+        e.recordedPauseMinutes=pauseSeconds(idx.pauses,e.lastTime,now,sideOf(o),o.id)/60;
         e.start=e.firstTime;e.finish=addMinutes(e.lastTime,e.minutes+e.recordedPauseMinutes);e.overdue=Number.isFinite(e.finish)&&e.finish<now;
       }
       return result;

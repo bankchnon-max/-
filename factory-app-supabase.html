@@ -183,7 +183,7 @@ const CustomerCaseStock=(()=>{
 })();
 </script>
 <style id="end-shift-style">#fr .bigbtn.shift{background:#5d91d4;color:#081e3b;border-color:#3f70ad;box-shadow:0 5px 0 #365f91}#fr .bigbtn:disabled{opacity:.45;cursor:default}#shiftCarryBox{border:1px solid #6893ce;background:var(--surface,#fff)}.shift-resume-row{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:10px 0}.shift-resume-row+.shift-resume-row{border-top:1px solid var(--line,#dce3e8)}@media(max-width:650px){#fr .bigactions{flex-wrap:wrap}#fr #btnEndShift{order:3;flex-basis:100%}.shift-resume-row{align-items:stretch;flex-direction:column}}</style>
-</head>
+<style id="production-eta-style">#fr .order-eta{margin:10px 0;padding:10px 12px;border:1px solid var(--border,#37414c);border-radius:10px;font-size:14px;line-height:1.5}#fr .order-eta b{color:var(--accent2,#ff8b32)}#fr .eta-note{font-size:12px;color:var(--dim);margin-top:3px}#fr .qtx .order-eta{font-size:13px;white-space:normal}</style><style id="production-eta-progress-style">#fr .nowprogress{width:120px;flex:none;text-align:center}#fr .nowprogress .nowring{margin:0 auto}#fr .noweta{margin-top:9px;text-align:center;line-height:1.3}#fr .noweta-label{font-size:11px;color:var(--dim)}#fr .noweta strong{display:block;font:600 17px Kanit,sans-serif;color:var(--accent2)}#fr .noweta-date{font-size:11px;color:var(--dim);margin-top:1px}@media(max-width:540px){#fr .nowprogress{width:100px}#fr .noweta strong{font-size:16px}}</style></head>
 <body>
 <style>
   #fr, #fr * { box-sizing: border-box; }
@@ -865,7 +865,7 @@ const CustomerCaseStock=(()=>{
     <div id="shiftCarryBox" class="card" data-wfold="no" style="display:none"></div>
       <div class="panel" id="p-order">
       <h2 class="pgtitle">ออเดอร์</h2>
-      <div id="nowBox"></div>
+      <div class="card" data-wfold="no" style="margin-bottom:14px"><label for="etaLunchToday">พักกลางวันวันนี้ (ใช้คำนวณทุกออเดอร์)</label><select id="etaLunchToday"><option value="12">พัก 12:00–13:00</option><option value="11">พัก 11:00–12:00</option></select><div class="sumline" id="etaLunchDay" style="margin-top:6px"></div></div><div id="nowBox"></div>
       <div class="card">
         <h3>📋 คิวผลิตรวม — หมอน / ใยแผ่น</h3>
         <div id="queueBox"></div>
@@ -2115,6 +2115,140 @@ window.WPDAUTH = {
     select.onchange=draw;if(back)back.onclick=()=>{select.value=current;draw();};draw();
   }
 
+  /* Bangkok forecasts with daily lunch schedules; recorded production stays untouched. */
+  const ProductionEta=(()=>{
+    const DAY=86400000,TZ=7*3600000;
+    function slots(d,calendar){const k=new Date(d*DAY).toISOString().slice(0,10),v=calendar&&calendar[k],lunch=Array.isArray(v)&&+v[0]>=480&&+v[1]<=1020&&+v[1]>+v[0]?v:[720,780];return [[480,+lunch[0]],[+lunch[1],1020]];}
+    const epoch=t=>{const s=String(t||'');return /^\d{4}-\d\d-\d\dT/.test(s)?Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(s)?s:s+'+07:00'):NaN;};
+    const day=t=>Math.floor((t+TZ)/DAY);
+    const median=a=>{const b=a.slice().sort((x,y)=>x-y),n=b.length;return n?(b[(n-1)>>1]+b[n>>1])/2:null;};
+    function workSeconds(a,b,calendar){let n=0;if(!(b>a))return 0;for(let d=day(a);d<=day(b);d++)for(const [s,e]of slots(d,calendar))n+=Math.max(0,Math.min(b,d*DAY-TZ+e*60000)-Math.max(a,d*DAY-TZ+s*60000));return n/1000;}
+    function addMinutes(t,minutes,calendar){
+      if(!Number.isFinite(t)||!Number.isFinite(minutes)||minutes<0||minutes>8*60*3660)return null;
+      let left=minutes*60000,cursor=t;
+      for(let i=0;i<3662;i++){
+        const d=day(cursor);for(const [s,e]of slots(d,calendar)){const start=Math.max(cursor,d*DAY-TZ+s*60000),end=d*DAY-TZ+e*60000;if(end<=start)continue;if(left<=end-start)return start+left;left-=end-start;}
+        cursor=(d+1)*DAY-TZ+480*60000;
+      }return null;
+    }
+    const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\\\s"']/g,'').replace(/×/g,'x').replace(/gx(?=\d)/g,'g');
+    function describe(o,side,kind){
+      const sp=o.spec||{},code=norm(o.code),m=/(\d+(?:\.\d+)?)(?:cm)?x(\d+(?:\.\d+)?)/.exec(norm(sp.fabricSize)||code);
+      return {id:o.id,side,kind,code,layer:sp.innerFabricType?2:1,size:m?[+m[1],+m[2]]:null,weight:+sp.weightPerPiece||0,ppp:+sp.piecesPerPack||0};
+    }
+    function index(orders,lines,breaks,now,sideOf,kindOf,rowSide){
+      const desc=new Map(orders.map(o=>[o.id,describe(o,sideOf(o),kindOf(o))])),groups=new Map(),made=new Map(),todayProgress=new Map(),samples=[];
+      for(const l of lines||[]){const d=desc.get(l.orderId),t=epoch(l.time);if(!d||!Number.isFinite(t)||t>now)continue;
+        const qty=+l.piecesPerPack>0?+l.piecesPerPack:d.ppp;if(qty>0)made.set(l.orderId,(made.get(l.orderId)||0)+qty);
+        const side=rowSide(l)||d.side;
+        if(qty>0&&day(t)===day(now)&&side===d.side){const p=todayProgress.get(l.orderId)||{first:t,last:t,count:0};p.first=Math.min(p.first,t);p.last=Math.max(p.last,t);p.count++;todayProgress.set(l.orderId,p);}
+        if(d.kind==='ปิกนิก'||t<now-90*DAY||!(qty>0))continue;
+        const k=l.orderId+'|'+side+'|'+day(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({l,t,qty,d:{...d,side}});
+      }
+      const pauses=(breaks||[]).map(b=>({a:epoch(b.start||b.time),b:b.end?epoch(b.end):now,side:b.side,orderId:b.orderId})).filter(b=>Number.isFinite(b.a)&&b.b>b.a);
+      for(const rows of groups.values()){
+        rows.sort((a,b)=>a.t-b.t||String(a.l.id||'').localeCompare(String(b.l.id||'')));
+        for(let i=1;i<rows.length;i++){
+          const prev=rows[i-1],r=rows[i];if(r.l.isDowntime||+r.l.gapMinutes>20||r.t-prev.t<10000)continue;
+          // Historical speed uses actual elapsed time and recorded breaks, never an assumed lunch hour.
+          let seconds=(r.t-prev.t)/1000;
+          const overlaps=pauses.filter(b=>b.side===r.d.side&&(!b.orderId||b.orderId===r.d.id)&&b.a<r.t&&b.b>prev.t).map(b=>[Math.max(prev.t,b.a),Math.min(r.t,b.b)]).sort((a,b)=>a[0]-b[0]);
+          let start=null,end=null;for(const [a,b]of overlaps){if(start===null){start=a;end=b;}else if(a<=end)end=Math.max(end,b);else{seconds-=(end-start)/1000;start=a;end=b;}}if(start!==null)seconds-=(end-start)/1000;
+          if(seconds<10||seconds>1800)continue;samples.push({d:r.d,time:r.t,secondsPerPiece:seconds/r.qty});
+        }
+      }
+      samples.sort((a,b)=>b.time-a.time);return {desc,made,todayProgress,samples};
+    }
+    function similar(a,b){
+      return a.side===b.side&&a.kind===b.kind&&a.layer===b.layer&&a.size&&b.size&&a.size.every((n,i)=>Math.abs(n-b.size[i])/Math.max(n,b.size[i])<=.15)&&a.weight>0&&b.weight>0&&Math.abs(a.weight-b.weight)/Math.max(a.weight,b.weight)<=.2;
+    }
+    function estimate(idx,o,side,kind){
+      const d=describe(o,side,kind),ordered=+o.orderedPacks||0,target=ordered*d.ppp,made=idx.made.get(o.id)||0;
+      if(!(ordered>0))return {reason:'ระบุจำนวนสั่งก่อน จึงคำนวณเวลาเสร็จได้'};
+      if(!(d.ppp>0))return {reason:'ตั้งจำนวนชิ้นต่อแพ็คก่อน จึงคำนวณเวลาได้'};
+      const remaining=Math.max(0,target-made);if(!remaining)return {remaining:0,minutes:0,complete:true};
+      const progress=idx.todayProgress.get(o.id);
+      if(!progress)return {remaining,remainingPacks:remaining/d.ppp,awaitingFirst:true,reason:'รอแพ็คแรกวันนี้ จึงเริ่มคำนวณเวลาคาดเสร็จ'};
+      const compatible=s=>s.d.side===d.side&&s.d.kind===d.kind&&s.d.layer===d.layer;
+      const pools=[['ออเดอร์นี้วันนี้',s=>s.d.id===o.id&&s.time>=progress.first&&compatible(s)],['งานเดิมรหัสเดียวกัน',s=>!!d.code&&compatible(s)&&s.d.code===d.code],['งานใกล้เคียง',s=>similar(d,s.d)]];
+      for(const [basis,match]of pools){const sample=idx.samples.filter(match).slice(0,120);if(sample.length<5)continue;const sec=median(sample.map(s=>s.secondsPerPiece));
+        return {remaining,remainingPacks:remaining/d.ppp,minutes:remaining*sec/60,perPack:sec*d.ppp/60,basis,samples:sample.length,days:new Set(sample.map(s=>day(s.time))).size,firstTime:progress.first,lastTime:progress.last};
+      }
+      return {remaining,remainingPacks:remaining/d.ppp,firstTime:progress.first,lastTime:progress.last,reason:'ข้อมูลผลิตย้อนหลังของงานแบบนี้ยังไม่พอ'};
+    }
+    function plan(idx,orders,queue,now,sideOf,kindOf,paused,calendar,resumedAt){
+      const result=new Map(),queued=new Set(queue.map(o=>o.id));
+      for(const o of orders){
+        if(kindOf(o)==='ปิกนิก'||o.status==='done')continue;
+        const e=estimate(idx,o,sideOf(o),kindOf(o));result.set(o.id,e);e.mode=o.status==='active'?'active':queued.has(o.id)?'queue':'pending';
+        if(e.complete||e.awaitingFirst)continue;
+        if(paused(o)||o.status!=='active'){e.wait='รอทำออเดอร์นี้ต่อ';continue;}
+        if(!Number.isFinite(e.minutes))continue;
+        const base=Math.max(e.lastTime,resumedAt?resumedAt(o,e.lastTime)||0:0);
+        e.start=e.firstTime;e.finish=addMinutes(base,e.minutes,calendar);e.overdue=Number.isFinite(e.finish)&&e.finish<now;
+      }
+      return result;
+    }
+    return {epoch,workSeconds,addMinutes,describe,index,estimate,plan};
+  })();
+  let productionEtaRevision=0,productionEtaCache=null,productionEtaPlanCache=null;
+  function invalidateProductionEta(){productionEtaRevision++;productionEtaCache=null;productionEtaPlanCache=null;}
+  function productionEtaHistory(){
+    const c=productionEtaCache,today=todayStr();
+    if(c&&c.lines===S.line&&c.orders===S.orders&&c.breaks===S.breaks&&c.lineCount===S.line.length&&c.breakCount===(S.breaks||[]).length&&c.revision===productionEtaRevision&&c.today===today)return c.index;
+    const pauses=(S.breaks||[]).map(b=>({...b,side:recordDepartment('breaks',b)}));
+    const idx=ProductionEta.index(S.orders,S.line,pauses,Date.now(),fiberSide,prodCat,l=>recordDepartment('line',l));
+    productionEtaCache={lines:S.line,orders:S.orders,breaks:S.breaks,lineCount:S.line.length,breakCount:(S.breaks||[]).length,revision:productionEtaRevision,today,index:idx};return idx;
+  }
+  function productionEtaForecasts(){
+    const idx=productionEtaHistory(),now=Date.now(),minute=Math.floor(now/60000),c=productionEtaPlanCache,calendar=(S.settings||{}).etaLunchByDate||{},calendarKey=JSON.stringify(calendar);
+    if(c&&c.index===idx&&c.minute===minute&&c.revision===productionEtaRevision&&c.calendarKey===calendarKey)return c.plan;
+    const openPause=o=>isShiftPaused(o)||(S.breaks||[]).some(b=>!b.end&&recordDepartment('breaks',b)===fiberSide(o)&&(!b.orderId||b.orderId===o.id));
+    const resumedAt=(o,last)=>Math.max(last,...(S.breaks||[]).filter(b=>b.end&&recordDepartment('breaks',b)===fiberSide(o)&&(!b.orderId||b.orderId===o.id)).map(b=>ProductionEta.epoch(b.end)).filter(t=>Number.isFinite(t)&&t<=now),...((o.shiftLog||[]).filter(r=>r.kind==='resume').map(r=>ProductionEta.epoch(r.time)).filter(t=>Number.isFinite(t)&&t<=now)));
+    const plan=ProductionEta.plan(idx,S.orders,queueList(),now,fiberSide,prodCat,openPause,calendar,resumedAt);
+    productionEtaPlanCache={index:idx,minute,revision:productionEtaRevision,calendarKey,plan};return plan;
+  }
+  function productionEtaDate(t){
+    if(!Number.isFinite(t))return '';
+    const d=new Date(Math.ceil(t/60000)*60000),opts={timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false};
+    const same=d.toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'})===new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'});
+    return (same?'วันนี้ ':d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})+' ')+d.toLocaleTimeString('th-TH',opts);
+  }
+  function productionEtaHtml(o,forecasts){
+    if(!o||isPicnic(o))return '';
+    const opening='<div class="order-eta" data-eta-order="'+esc(o.id)+'">';
+    if(o.status==='done')return o.finishedAt?opening+'เสร็จจริง '+esc(shortDT(o.finishedAt))+'</div>':'';
+    const e=forecasts.get(o.id);if(!e)return '';
+    if(e.complete)return opening+'<b>ผลิตครบจำนวนสั่งแล้ว</b></div>';
+    const title=e.finish?(e.overdue?'เลยเวลาคาดเดิม ':'คาดเสร็จ ')+productionEtaDate(e.finish):(e.wait||e.reason||'ยังคำนวณเวลาเสร็จไม่ได้');
+    const left=e.remaining!=null?'เหลือ '+Math.ceil(e.remainingPacks*10)/10+(Number.isInteger(e.remainingPacks)?' แพ็ค (':' แพ็คเทียบเท่า (')+e.remaining+' ชิ้น)':'';
+    const pace=Number.isFinite(e.perPack)?'อิง'+e.basis+' · '+e.perPack.toFixed(1)+' นาที/แพ็ค · '+e.samples+' ช่วงบันทึกใน '+e.days+' วัน':'';
+    return opening+'<b>'+esc(title)+'</b>'+(left?'<div>'+esc(left)+'</div>':'')+(e.firstTime?'<div>แพ็คแรกวันนี้ '+esc(productionEtaDate(e.firstTime))+'</div>':'')+(e.overdue?'<div class="eta-note">ยังไม่ครบจำนวน · อัปเดตจากแพ็คถัดไปที่บันทึกจริง</div>':'')+
+      (pace?'<div class="eta-note">'+esc(pace)+'</div>':'')+(e.wait&&e.finish?'<div>'+esc(e.wait)+'</div>':'')+'<div class="eta-note">กะ 08:00–17:00 · พักวันนี้ '+esc(productionEtaLunchLabel())+' · คำนวณทุกวัน ไม่รวมเวลารอของ/เปลี่ยนงาน</div></div>';
+  }
+  function refreshProductionEtas(){
+    if(current!=='order'||document.hidden||modalOpen||formDirty||typing()||syncGestureBusy())return;
+    const forecasts=productionEtaForecasts();document.querySelectorAll('[data-eta-order]').forEach(el=>{const o=orderById(el.dataset.etaOrder);if(o)el.outerHTML=el.dataset.etaView==='progress'?productionEtaProgressHtml(o,forecasts):productionEtaHtml(o,forecasts);});
+  }
+  function productionEtaProgressHtml(o,forecasts){
+    const e=forecasts.get(o.id),open='<div class="noweta" data-eta-view="progress" data-eta-order="'+esc(o.id)+'">';
+    if(!e)return open+'<div class="noweta-label">ยังคำนวณไม่ได้</div></div>';
+    if(e.complete)return open+'<div class="noweta-label">ผลิตครบแล้ว</div></div>';
+    if(!e.finish)return open+'<div class="noweta-label">'+esc(e.awaitingFirst?'รอแพ็คแรก':e.wait?'รอทำต่อ':'ยังคำนวณไม่ได้')+'</div></div>';
+    const d=new Date(Math.ceil(e.finish/60000)*60000),clock=d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
+    const date=productionEtaDate(e.finish).startsWith('วันนี้ ')?'วันนี้':d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit'});
+    return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div></div>';
+  }
+  function productionEtaLunchLabel(){const v=((S.settings||{}).etaLunchByDate||{})[todayStr()];return v&&+v[0]===660?'11:00–12:00':'12:00–13:00';}
+  function renderProductionEtaLunch(){
+    const select=$('etaLunchToday'),hint=$('etaLunchDay');if(!select)return;
+    select.value=productionEtaLunchLabel().startsWith('11')?'11':'12';if(hint)hint.textContent='เวลาพักวันนี้ '+thDate(todayStr())+' · จำแยกแต่ละวัน วันอื่นเริ่มต้น 12:00–13:00';
+    select.onchange=async()=>{const value=select.value==='11'?660:720;
+      S.settings.etaLunchByDate={...(S.settings.etaLunchByDate||{}),[todayStr()]:[value,value+60]};
+      productionEtaPlanCache=null;await saveSet();rOrders();toast('ปรับเวลาคาดเสร็จตามพักวันนี้ '+productionEtaLunchLabel()+' แล้ว');
+    };
+  }
+
   const CALC = {
     // ---------- ผ้า: ถุงบรรจุผ้า (ตัด→ส่งเย็บ→รับกลับ→เบิกบรรจุ) เหมือนกับที่แอพสต๊อกใช้ ----------
     cutBatchStatus(cutBatches, sewSent, sewReturns, fabricWd){
@@ -2629,9 +2763,9 @@ window.WPDAUTH = {
     Object.keys(pending).forEach(k=>flush(k));
     toast('กำลังลองบันทึกใหม่…');
   }
-  const saveOrders = () => put('v3_orders');
+  const saveOrders = () => {invalidateProductionEta();return put('v3_orders');};
   const saveFeed   = () => put('v3_feed');
-  const saveLine   = () => put('v3_line');
+  const saveLine   = () => {invalidateProductionEta();return put('v3_line');};
   const saveSet    = () => put('v3_set');
 
   let STOCKFIBER = {};   // ชื่อใย -> [{lotNo, kg, time, baleCount}] อ่านจากแอพสต๊อก (v3s_fiber) เพื่อให้เลือกลอตจริงตอนเบิกใย
@@ -3132,8 +3266,8 @@ window.WPDAUTH = {
       :'<span class="bdg warn">🧵 ปลอกลูกค้า — ยังไม่ได้ลงรับ</span>'; }
   function rQueue(){
     const el=$('queueBox'); if(!el) return;
-    const cur=active(),q=queueList();
-    const row=(o,i)=>'<div class="qrow"><span class="qn">'+(i+1)+'</span><div class="qtx"><span class="bdg '+(fiberSide(o)==='pillow'?'ok':'warn')+'">'+esc(departmentLabel(fiberSide(o)))+'</span> <b>'+esc(o.customer)+'</b> — '+esc(o.code)+' <span style="color:var(--dim)">· '+(o.orderedPacks||0)+' แพ็ค</span>'+(o.id===(departmentFeedOrder(fiberSide(o))||{}).id?' <span class="bdg ok">🌀 ป้อนใยล่วงหน้าแล้ว</span>':'')+preBadge(o)+'</div><div class="qbtns">'+
+    const cur=active(),q=queueList(),forecasts=productionEtaForecasts();
+    const row=(o,i)=>'<div class="qrow"><span class="qn">'+(i+1)+'</span><div class="qtx"><span class="bdg '+(fiberSide(o)==='pillow'?'ok':'warn')+'">'+esc(departmentLabel(fiberSide(o)))+'</span> <b>'+esc(o.customer)+'</b> — '+esc(o.code)+' <span style="color:var(--dim)">· '+(o.orderedPacks||0)+' แพ็ค</span>'+(o.id===(departmentFeedOrder(fiberSide(o))||{}).id?' <span class="bdg ok">🌀 ป้อนใยล่วงหน้าแล้ว</span>':'')+preBadge(o)+productionEtaHtml(o,forecasts)+'</div><div class="qbtns">'+
       '<button class="btn sec sm" data-qup="'+o.id+'"'+(i?'':' disabled')+' title="เลื่อนขึ้น">▲</button><button class="btn sec sm" data-qdn="'+o.id+'"'+(i<q.length-1?'':' disabled')+' title="เลื่อนลง">▼</button>'+
       '<button class="btn sec sm" data-qpre="'+o.id+'" title="ตั้งค่าล่วงหน้า: สูตร / Standard / เบิกผ้า">⚙️</button><button class="btn sm" data-qgo="'+o.id+'">เริ่มเลย</button><button class="btn sec sm" data-qout="'+o.id+'" title="เอาออกจากคิว (ออเดอร์ยังอยู่)">ออกคิว</button><button class="btn sec sm" data-qdel="'+o.id+'" title="ลบออเดอร์นี้ทิ้ง" style="color:var(--w-red,#cf3e45);">🗑</button></div></div>';
     el.innerHTML='<div class="sumline" style="margin:0 0 6px;">'+(cur&&cur.status!=='done'?'กำลังทำที่ท้ายไลน์: <b style="color:var(--accent2)">'+esc(cur.customer)+' — '+esc(cur.code)+'</b>':'ตอนนี้ท้ายไลน์ยังไม่มีงาน')+'</div>'+
@@ -3170,12 +3304,12 @@ window.WPDAUTH = {
       startOrder(o); queueRenum(); await saveOrders(); rTop(); rOrders(); toast('เริ่มออเดอร์: '+o.customer);
     });
   }
-  /* การ์ด "กำลังผลิต" — งานที่ท้ายไลน์ + งานปิกนิก (ถ้ามี) */
+  /* หน้าออเดอร์แสดงเฉพาะงานผลิตหลัก — งานปิกนิกเลือกและทำต่อที่หน้าปิกนิก */
   function rNow(){
     const box=$('nowBox'); if(!box) return;
-    const L=S.orders.filter(o=>o.status==='active'&&fiberSide(o)===selectedDepartment()&&!departmentShiftHold(fiberSide(o)));
+    const L=S.orders.filter(o=>!isPicnic(o)&&o.status==='active'&&fiberSide(o)===selectedDepartment()&&!departmentShiftHold(fiberSide(o)));
     if(!L.length){ box.innerHTML='<div class="nowcard idle">ยังไม่มีงานที่กำลังผลิต — เลือกออเดอร์ในคิวด้านล่าง แล้วกด "เริ่มเลย"</div>'; return; }
-    const C=2*Math.PI*36;
+    const C=2*Math.PI*36,forecasts=productionEtaForecasts();
     box.innerHTML=L.map(o=>{
       const pic=isPicnic(o), n=packsOf(o), ord=+o.orderedPacks||0, pct=ord?Math.min(100,Math.round(n/ord*100)):null;
       const where=pic?'ปิกนิก':fiberSide(o)==='pillow'?'โรง 2':'โรง 1';
@@ -3185,17 +3319,18 @@ window.WPDAUTH = {
         '<div class="nowcode">'+esc(o.code)+' · '+esc(catLabel(o))+'</div>'+
         '<div class="nowcnt"><b>'+n.toLocaleString()+'</b>'+(ord?'/ '+ord.toLocaleString()+' แพ็ค':'แพ็ค (ไม่ได้ใส่จำนวนสั่ง)')+'</div>'+
         '<button class="btn nowgo" data-nowid="'+o.id+'" data-nowgo="'+(pic?'pic':'line')+'">'+(pic?'ไปหน้าปิกนิก →':'ไปหน้าท้ายไลน์ →')+'</button>'+
-        '</div><div class="nowring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/>'+
+        '</div><div class="nowprogress"><div class="nowring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/>'+
         '<circle class="fg" cx="42" cy="42" r="36" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-(pct||0)/100)).toFixed(1)+'"/></svg>'+
-        '<span>'+(pct==null?'—':pct+'%')+'</span></div></div>';
+        '<span class="nowpct">'+(pct==null?'—':pct+'%')+'</span></div>'+productionEtaProgressHtml(o,forecasts)+'</div></div>';
     }).join('');
     box.querySelectorAll('[data-nowgo]').forEach(b=>b.onclick=async()=>{const o=orderById(b.dataset.nowid);if(!o)return;if(isPicnic(o))S.activePicnicId=o.id;else setDepartmentActive(o);await saveOrders();show(b.dataset.nowgo);});
   }
   function rOrders(){
+    renderProductionEtaLunch();
     try{ rNow(); }catch(e){ console.error('now',e); }
     rQueue();
-    const g=$('ordGrid');
-    const ownOrders=S.orders.filter(o=>fiberSide(o)===selectedDepartment()),list=ownOrders.filter(o=>matchOrder(o,query));
+    const g=$('ordGrid'),forecasts=productionEtaForecasts();
+    const ownOrders=S.orders.filter(o=>!isPicnic(o)&&fiberSide(o)===selectedDepartment()),list=ownOrders.filter(o=>matchOrder(o,query));
     $('ordEmpty').style.display=ownOrders.length?'none':'block';
     if(ownOrders.length&&!list.length){
       $('ordEmpty').style.display='block';
@@ -3224,7 +3359,7 @@ window.WPDAUTH = {
           (o.due?'ครบกำหนด '+shortDT(o.due):'ไม่ได้ตั้งเวลา')+
           (o.finishedAt?'<br>จบงาน '+shortDT(o.finishedAt)+(o.autoClosed?' (ปิดให้ตอนขึ้นวันใหม่)':''):'')+
           (o.contOf&&orderById(o.contOf)?'<br>↻ ต่อจากใบ '+thDate(orderById(o.contOf).createdAt||orderById(o.contOf).startedAt)+' (ทำไป '+packsOf(orderById(o.contOf))+' แพ็ค)':'')+'</div>'+
-        '<div class="acts">'+
+        productionEtaHtml(o,forecasts)+'<div class="acts">'+
           (!done && !paused && !on && !isPicnic(o) && !queuePos(o) ? '<button class="btn sm" data-qin="'+o.id+'">+ เข้าคิว</button>' : '')+
           (!done?'<button class="btn sec sm" data-pre="'+o.id+'">⚙️ ตั้งค่าล่วงหน้า</button>':'')+
           '<button class="btn sec sm" data-edit="'+o.id+'">แก้ไข</button>'+
@@ -7853,6 +7988,7 @@ window.WPDAUTH = {
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ pollMs=3000; syncNow(); } });
   }
   setInterval(rTop,30000);
+  setInterval(refreshProductionEtas,60000);
   setInterval(()=>{ if(storeDown&&!Object.keys(inflight).some(k=>inflight[k])) retryAll(); },60000);
 
   (async function init(){

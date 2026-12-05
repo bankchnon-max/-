@@ -2115,27 +2115,34 @@ window.WPDAUTH = {
     select.onchange=draw;if(back)back.onclick=()=>{select.value=current;draw();};draw();
   }
 
-  /* Bangkok forecasts with daily lunch schedules; recorded production stays untouched. */
+  /* Bangkok forecasts use recorded pause/resume times; no scheduled lunch is assumed. */
   const ProductionEta=(()=>{
     const DAY=86400000,TZ=7*3600000;
-    function slots(d,calendar){const k=new Date(d*DAY).toISOString().slice(0,10),v=calendar&&calendar[k],lunch=Array.isArray(v)&&+v[0]>=480&&+v[1]<=1020&&+v[1]>+v[0]?v:[720,780];return [[480,+lunch[0]],[+lunch[1],1020]];}
+    const slots=()=>[[480,1020]];
     const epoch=t=>{const s=String(t||'');return /^\d{4}-\d\d-\d\dT/.test(s)?Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(s)?s:s+'+07:00'):NaN;};
     const day=t=>Math.floor((t+TZ)/DAY);
-    const median=a=>{const b=a.slice().sort((x,y)=>x-y),n=b.length;return n?(b[(n-1)>>1]+b[n>>1])/2:null;};
-    function workSeconds(a,b,calendar){let n=0;if(!(b>a))return 0;for(let d=day(a);d<=day(b);d++)for(const [s,e]of slots(d,calendar))n+=Math.max(0,Math.min(b,d*DAY-TZ+e*60000)-Math.max(a,d*DAY-TZ+s*60000));return n/1000;}
-    function addMinutes(t,minutes,calendar){
+    function workSeconds(a,b){let n=0;if(!(b>a))return 0;for(let d=day(a);d<=day(b);d++)for(const [s,e]of slots())n+=Math.max(0,Math.min(b,d*DAY-TZ+e*60000)-Math.max(a,d*DAY-TZ+s*60000));return n/1000;}
+    function addMinutes(t,minutes){
       if(!Number.isFinite(t)||!Number.isFinite(minutes)||minutes<0||minutes>8*60*3660)return null;
       let left=minutes*60000,cursor=t;
       for(let i=0;i<3662;i++){
-        const d=day(cursor);for(const [s,e]of slots(d,calendar)){const start=Math.max(cursor,d*DAY-TZ+s*60000),end=d*DAY-TZ+e*60000;if(end<=start)continue;if(left<=end-start)return start+left;left-=end-start;}
+        const d=day(cursor);for(const [s,e]of slots()){const start=Math.max(cursor,d*DAY-TZ+s*60000),end=d*DAY-TZ+e*60000;if(end<=start)continue;if(left<=end-start)return start+left;left-=end-start;}
         cursor=(d+1)*DAY-TZ+480*60000;
       }return null;
+    }
+    function pauseSeconds(pauses,a,b,side,orderId,workOnly){
+      const spans=pauses.filter(p=>p.side===side&&(!p.orderId||p.orderId===orderId)&&p.a<b&&p.b>a).map(p=>[Math.max(a,p.a),Math.min(b,p.b)]).sort((x,y)=>x[0]-y[0]);
+      let seconds=0,start=null,end=null;
+      const duration=(s,e)=>workOnly?workSeconds(s,e):(e-s)/1000;
+      for(const [s,e]of spans){if(start===null){start=s;end=e;}else if(s<=end)end=Math.max(end,e);else{seconds+=duration(start,end);start=s;end=e;}}
+      if(start!==null)seconds+=duration(start,end);return seconds;
     }
     const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\\\s"']/g,'').replace(/×/g,'x').replace(/gx(?=\d)/g,'g');
     function describe(o,side,kind){
       const sp=o.spec||{},code=norm(o.code),m=/(\d+(?:\.\d+)?)(?:cm)?x(\d+(?:\.\d+)?)/.exec(norm(sp.fabricSize)||code);
       return {id:o.id,side,kind,code,layer:sp.innerFabricType?2:1,size:m?[+m[1],+m[2]]:null,weight:+sp.weightPerPiece||0,ppp:+sp.piecesPerPack||0};
     }
+    const referenceKey=d=>JSON.stringify([d.side,d.kind,d.layer,d.code]);
     function index(orders,lines,breaks,now,sideOf,kindOf,rowSide){
       const desc=new Map(orders.map(o=>[o.id,describe(o,sideOf(o),kindOf(o))])),groups=new Map(),made=new Map(),todayProgress=new Map(),samples=[];
       for(const l of lines||[]){const d=desc.get(l.orderId),t=epoch(l.time);if(!d||!Number.isFinite(t)||t>now)continue;
@@ -2145,51 +2152,56 @@ window.WPDAUTH = {
         if(d.kind==='ปิกนิก'||t<now-90*DAY||!(qty>0))continue;
         const k=l.orderId+'|'+side+'|'+day(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({l,t,qty,d:{...d,side}});
       }
-      const pauses=(breaks||[]).map(b=>({a:epoch(b.start||b.time),b:b.end?epoch(b.end):now,side:b.side,orderId:b.orderId})).filter(b=>Number.isFinite(b.a)&&b.b>b.a);
+      const shiftPauses=orders.flatMap(o=>(o.shiftLog||[]).filter(r=>r.kind==='resume'&&r.pausedAt).map(r=>({start:r.pausedAt,end:r.time,side:sideOf(o),orderId:o.id})));
+      const pauses=[...(breaks||[]),...shiftPauses].map(b=>({a:epoch(b.start||b.time),b:Math.min(b.end?epoch(b.end):now,now),side:b.side,orderId:b.orderId})).filter(b=>Number.isFinite(b.a)&&b.b>b.a);
       for(const rows of groups.values()){
         rows.sort((a,b)=>a.t-b.t||String(a.l.id||'').localeCompare(String(b.l.id||'')));
         for(let i=1;i<rows.length;i++){
           const prev=rows[i-1],r=rows[i];if(r.l.isDowntime||+r.l.gapMinutes>20||r.t-prev.t<10000)continue;
           // Historical speed uses actual elapsed time and recorded breaks, never an assumed lunch hour.
-          let seconds=(r.t-prev.t)/1000;
-          const overlaps=pauses.filter(b=>b.side===r.d.side&&(!b.orderId||b.orderId===r.d.id)&&b.a<r.t&&b.b>prev.t).map(b=>[Math.max(prev.t,b.a),Math.min(r.t,b.b)]).sort((a,b)=>a[0]-b[0]);
-          let start=null,end=null;for(const [a,b]of overlaps){if(start===null){start=a;end=b;}else if(a<=end)end=Math.max(end,b);else{seconds-=(end-start)/1000;start=a;end=b;}}if(start!==null)seconds-=(end-start)/1000;
-          if(seconds<10||seconds>1800)continue;samples.push({d:r.d,time:r.t,secondsPerPiece:seconds/r.qty});
+          const seconds=(r.t-prev.t)/1000-pauseSeconds(pauses,prev.t,r.t,r.d.side,r.d.id,false);
+          if(seconds<10||seconds>1800)continue;samples.push({d:r.d,time:r.t,seconds,pieces:r.qty,secondsPerPiece:seconds/r.qty});
         }
       }
-      samples.sort((a,b)=>b.time-a.time);return {desc,made,todayProgress,samples};
+      samples.sort((a,b)=>b.time-a.time);
+      const today=day(now),byJob=new Map(),references=new Map();
+      for(const s of samples){if(!s.d.code||day(s.time)>=today)continue;const k=referenceKey(s.d);if(!byJob.has(k))byJob.set(k,[]);byJob.get(k).push(s);}
+      for(const [k,rows]of byJob){if(rows.length<5)continue;const dates=dailyRates(rows),secondsPerPiece=dates.reduce((n,r)=>n+r.secondsPerPiece,0)/dates.length;references.set(k,{secondsPerPiece,samples:rows.length,days:dates.length,dailyRates:dates});}
+      return {desc,made,todayProgress,samples,pauses,today,references};
     }
-    function similar(a,b){
-      return a.side===b.side&&a.kind===b.kind&&a.layer===b.layer&&a.size&&b.size&&a.size.every((n,i)=>Math.abs(n-b.size[i])/Math.max(n,b.size[i])<=.15)&&a.weight>0&&b.weight>0&&Math.abs(a.weight-b.weight)/Math.max(a.weight,b.weight)<=.2;
+    function dailyRates(samples){
+      const days=new Map();
+      for(const s of samples){const date=new Date(day(s.time)*DAY).toISOString().slice(0,10),r=days.get(date)||{date,seconds:0,pieces:0,samples:0};r.seconds+=s.seconds;r.pieces+=s.pieces;r.samples++;days.set(date,r);}
+      return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({...r,secondsPerPiece:r.seconds/r.pieces}));
     }
     function estimate(idx,o,side,kind){
       const d=describe(o,side,kind),ordered=+o.orderedPacks||0,target=ordered*d.ppp,made=idx.made.get(o.id)||0;
       if(!(ordered>0))return {reason:'ระบุจำนวนสั่งก่อน จึงคำนวณเวลาเสร็จได้'};
       if(!(d.ppp>0))return {reason:'ตั้งจำนวนชิ้นต่อแพ็คก่อน จึงคำนวณเวลาได้'};
       const remaining=Math.max(0,target-made);if(!remaining)return {remaining:0,minutes:0,complete:true};
-      const progress=idx.todayProgress.get(o.id);
-      if(!progress)return {remaining,remainingPacks:remaining/d.ppp,awaitingFirst:true,reason:'รอแพ็คแรกวันนี้ จึงเริ่มคำนวณเวลาคาดเสร็จ'};
-      const compatible=s=>s.d.side===d.side&&s.d.kind===d.kind&&s.d.layer===d.layer;
-      const pools=[['ออเดอร์นี้วันนี้',s=>s.d.id===o.id&&s.time>=progress.first&&compatible(s)],['งานเดิมรหัสเดียวกัน',s=>!!d.code&&compatible(s)&&s.d.code===d.code],['งานใกล้เคียง',s=>similar(d,s.d)]];
-      for(const [basis,match]of pools){const sample=idx.samples.filter(match).slice(0,120);if(sample.length<5)continue;const sec=median(sample.map(s=>s.secondsPerPiece));
-        return {remaining,remainingPacks:remaining/d.ppp,minutes:remaining*sec/60,perPack:sec*d.ppp/60,basis,samples:sample.length,days:new Set(sample.map(s=>day(s.time))).size,firstTime:progress.first,lastTime:progress.last};
+      const progress=idx.todayProgress.get(o.id),reference=idx.references.get(referenceKey(d));
+      const evidence=reference?{perPack:reference.secondsPerPiece*d.ppp/60,basis:'ค่าเฉลี่ยวันผลิตงานรหัสเดียวกัน',samples:reference.samples,days:reference.days,dailyRates:reference.dailyRates}:{};
+      if(!progress)return {...evidence,remaining,remainingPacks:remaining/d.ppp,awaitingFirst:true,reason:'รอแพ็คแรกวันนี้ จึงเริ่มคำนวณเวลาคาดเสร็จ'};
+      if(reference){
+        return {...evidence,remaining,remainingPacks:remaining/d.ppp,minutes:remaining*reference.secondsPerPiece/60,firstTime:progress.first,lastTime:progress.last};
       }
-      return {remaining,remainingPacks:remaining/d.ppp,firstTime:progress.first,lastTime:progress.last,reason:'ข้อมูลผลิตย้อนหลังของงานแบบนี้ยังไม่พอ'};
+      return {remaining,remainingPacks:remaining/d.ppp,firstTime:progress.first,lastTime:progress.last,reason:'ข้อมูลวันผลิตย้อนหลังของงานรหัสเดียวกันยังไม่พอ'};
     }
-    function plan(idx,orders,queue,now,sideOf,kindOf,paused,calendar,resumedAt){
+    function plan(idx,orders,queue,now,sideOf,kindOf,paused){
       const result=new Map(),queued=new Set(queue.map(o=>o.id));
       for(const o of orders){
         if(kindOf(o)==='ปิกนิก'||o.status==='done')continue;
         const e=estimate(idx,o,sideOf(o),kindOf(o));result.set(o.id,e);e.mode=o.status==='active'?'active':queued.has(o.id)?'queue':'pending';
         if(e.complete||e.awaitingFirst)continue;
-        if(paused(o)||o.status!=='active'){e.wait='รอทำออเดอร์นี้ต่อ';continue;}
+        if(paused(o)){e.paused=true;e.wait='พักงาน · รอกดเริ่มงานต่อ';continue;}
+        if(o.status!=='active'){e.wait='รอทำออเดอร์นี้ต่อ';continue;}
         if(!Number.isFinite(e.minutes))continue;
-        const base=Math.max(e.lastTime,resumedAt?resumedAt(o,e.lastTime)||0:0);
-        e.start=e.firstTime;e.finish=addMinutes(base,e.minutes,calendar);e.overdue=Number.isFinite(e.finish)&&e.finish<now;
+        e.recordedPauseMinutes=pauseSeconds(idx.pauses,e.lastTime,now,sideOf(o),o.id,true)/60;
+        e.start=e.firstTime;e.finish=addMinutes(e.lastTime,e.minutes+e.recordedPauseMinutes);e.overdue=Number.isFinite(e.finish)&&e.finish<now;
       }
       return result;
     }
-    return {epoch,workSeconds,addMinutes,describe,index,estimate,plan};
+    return {epoch,workSeconds,addMinutes,describe,index,estimate,plan,dailyRates};
   })();
   let productionEtaRevision=0,productionEtaCache=null,productionEtaPlanCache=null;
   function invalidateProductionEta(){productionEtaRevision++;productionEtaCache=null;productionEtaPlanCache=null;}
@@ -2201,12 +2213,11 @@ window.WPDAUTH = {
     productionEtaCache={lines:S.line,orders:S.orders,breaks:S.breaks,lineCount:S.line.length,breakCount:(S.breaks||[]).length,revision:productionEtaRevision,today,index:idx};return idx;
   }
   function productionEtaForecasts(){
-    const idx=productionEtaHistory(),now=Date.now(),minute=Math.floor(now/60000),c=productionEtaPlanCache,calendar=(S.settings||{}).etaLunchByDate||{},calendarKey=JSON.stringify(calendar);
-    if(c&&c.index===idx&&c.minute===minute&&c.revision===productionEtaRevision&&c.calendarKey===calendarKey)return c.plan;
+    const idx=productionEtaHistory(),now=Date.now(),minute=Math.floor(now/60000),c=productionEtaPlanCache;
+    if(c&&c.index===idx&&c.minute===minute&&c.revision===productionEtaRevision)return c.plan;
     const openPause=o=>isShiftPaused(o)||(S.breaks||[]).some(b=>!b.end&&recordDepartment('breaks',b)===fiberSide(o)&&(!b.orderId||b.orderId===o.id));
-    const resumedAt=(o,last)=>Math.max(last,...(S.breaks||[]).filter(b=>b.end&&recordDepartment('breaks',b)===fiberSide(o)&&(!b.orderId||b.orderId===o.id)).map(b=>ProductionEta.epoch(b.end)).filter(t=>Number.isFinite(t)&&t<=now),...((o.shiftLog||[]).filter(r=>r.kind==='resume').map(r=>ProductionEta.epoch(r.time)).filter(t=>Number.isFinite(t)&&t<=now)));
-    const plan=ProductionEta.plan(idx,S.orders,queueList(),now,fiberSide,prodCat,openPause,calendar,resumedAt);
-    productionEtaPlanCache={index:idx,minute,revision:productionEtaRevision,calendarKey,plan};return plan;
+    const plan=ProductionEta.plan(idx,S.orders,queueList(),now,fiberSide,prodCat,openPause);
+    productionEtaPlanCache={index:idx,minute,revision:productionEtaRevision,plan};return plan;
   }
   function productionEtaDate(t){
     if(!Number.isFinite(t))return '';
@@ -2234,7 +2245,7 @@ window.WPDAUTH = {
     const e=forecasts.get(o.id),open='<div class="noweta" data-eta-view="progress" data-eta-order="'+esc(o.id)+'">';
     if(!e)return open+'<div class="noweta-label">ยังคำนวณไม่ได้</div></div>';
     if(e.complete)return open+'<div class="noweta-label">ผลิตครบแล้ว</div></div>';
-    if(!e.finish)return open+'<div class="noweta-label">'+esc(e.awaitingFirst?'รอแพ็คแรก':e.wait?'รอทำต่อ':'ยังคำนวณไม่ได้')+'</div></div>';
+    if(!e.finish)return open+'<div class="noweta-label">'+esc(e.awaitingFirst?'รอแพ็คแรก':e.paused?'พักงาน':e.wait?'รอทำต่อ':'ยังคำนวณไม่ได้')+'</div></div>';
     const d=new Date(Math.ceil(e.finish/60000)*60000),clock=d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
     const date=productionEtaDate(e.finish).startsWith('วันนี้ ')?'วันนี้':d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit'});
     return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div></div>';

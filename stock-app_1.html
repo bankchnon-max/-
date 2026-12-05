@@ -182,7 +182,7 @@ const CustomerCaseStock=(()=>{
   return {owner,orderOwner,book,states,signature,freezeOwner,apply};
 })();
 </script>
-</head>
+<style id="monthly-materials-style">#sk #monthlyMaterials .material-month-controls{align-items:flex-end;gap:10px}#sk #monthlyMaterials .material-month-controls>div{min-width:230px;flex:1}#sk #monthlyMaterials .material-month-controls>button{flex:0 0 auto;width:auto}#sk #monthlyMaterials .sg{margin:16px 0 8px;grid-template-columns:repeat(4,minmax(0,1fr))}#sk #monthlyMaterials .stat .v{font-size:clamp(24px,2.7vw,32px)}#sk #monthlyMaterials .stat small{font-size:14px;font-weight:400}#sk #monthlyMaterials .material-month-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}#sk #monthlyMaterials h4{margin:14px 0 8px}#sk #monthlyMaterials .material-month-wide{grid-column:1/-1}#sk #monthlyMaterials table{width:100%}#sk #monthlyMaterials #materialMonthIssues:empty{display:none}@media(max-width:800px){#sk #monthlyMaterials .material-month-grid{grid-template-columns:1fr}#sk #monthlyMaterials .material-month-controls{flex-wrap:wrap}#sk #monthlyMaterials .material-month-controls>div{flex-basis:100%}#sk #monthlyMaterials .material-month-controls>button{flex:1}#sk #monthlyMaterials .sg{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head>
 <body>
 <style>
   #sk, #sk * { box-sizing: border-box; }
@@ -1250,6 +1250,19 @@ const CustomerCaseStock=(()=>{
 
     <!-- 6. SUMMARY / EXPORT -->
     <div class="panel" id="p-sum">
+      <section class="card" id="monthlyMaterials" data-wfold="no">
+        <h3>สรุปการใช้วัตถุดิบรายเดือน</h3>
+        <div class="rf material-month-controls"><div><label for="materialMonthSelect">รอบวันที่ 6–5</label><select id="materialMonthSelect"></select></div><button class="btn sec" id="materialMonthCurrent">รอบปัจจุบัน</button><button class="btn sec" id="materialMonthExport">ดาวน์โหลด CSV</button></div>
+        <p class="sumline" id="materialMonthRange" aria-live="polite"></p>
+        <div class="sg" id="materialMonthStats"></div>
+        <p class="sumline">ใยและถุงใช้ยอดใช้จริงสุทธิรวมปรับยอดในรอบ</p>
+        <div class="material-month-grid">
+          <section><h4>ใยแยกชนิด</h4><div class="scr"><table id="materialMonthFiber"></table></div></section>
+          <section><h4>ผ้าแยกชนิด</h4><div class="scr"><table id="materialMonthFabric"></table></div><p class="sumline">ม้วนใหม่เริ่มนับตอนตัดครั้งแรก ม้วนเดิมไม่นับใหม่ · ม้วนที่ตัดในรอบอาจใช้เพียงบางส่วน</p></section>
+          <section class="material-month-wide"><h4>ถุงแยกประเภทและไซซ์</h4><div class="scr"><table id="materialMonthBags"></table></div></section>
+        </div>
+        <p id="materialMonthGas"></p><p class="sumline" id="materialMonthIssues"></p>
+      </section>
       <div class="card"><h3>ภาพรวมสต๊อกทั้งหมด</h3><div class="sg" id="sumStats"></div></div>
       <div class="card"><h3>📈 กราฟสต๊อกคงเหลือ</h3>
         <div class="sumline" style="margin-top:0">แท่ง = คงเหลือในคลัง · ขีดดำ = จุดเตือน · แดง = ต่ำกว่าจุดเตือน · "พอใช้ ~วัน" คิดจากที่เบิกเฉลี่ย 30 วันล่าสุด</div>
@@ -1913,6 +1926,119 @@ window.WPDAUTH = {
     select.onchange=draw;if(back)back.onclick=()=>{select.value=current;draw();};draw();
   }
 
+  /* Read-only 6th–5th consumption reports. Withdrawals are lookup metadata, never usage totals. */
+  const MonthlyMaterials=(()=>{
+    const clean=v=>String(v==null?'':v).trim(),round=n=>Math.round((n+Number.EPSILON)*1000)/1000;
+    function sizeLabel(v){const raw=clean(v),s=raw.normalize('NFKC').replace(/[\s"“”″]/g,'').replace(/[X×*]/g,'x');return /^\d+(?:\.\d+)?(?:\+\d+(?:\.\d+)?)?(?:cm|in)?x\d+(?:\.\d+)?(?:cm|in)?(?:x\d+(?:\.\d+)?(?:cm|in)?)?$/i.test(s)?s.toLowerCase():raw;}
+    const epoch=t=>{const s=clean(t);return /^\d{4}-\d\d-\d\d(?:T|$)/.test(s)?Date.parse(s.length===10?s+'T00:00:00+07:00':/(?:Z|[+-]\d\d:\d\d)$/.test(s)?s:s+'+07:00'):NaN;};
+    const day=t=>{const n=epoch(t);return Number.isFinite(n)?new Date(n+7*3600000).toISOString().slice(0,10):'';};
+    function unique(rows){const seen=new Set();return (rows||[]).filter(r=>{if(!r)return false;const id=clean(r.id);if(!id)return true;if(seen.has(id))return false;seen.add(id);return true;});}
+    const number=v=>v==null||clean(v)===''?NaN:Number(v);
+    function build(stock,prod,gas,now){
+      const current=gas.cycle(now),today=day(now),cutoff=epoch(now),months=new Map(),unassigned={fiber:0,bags:0,fabric:0,gas:0};
+      if(!current||!Number.isFinite(cutoff))throw Error('วันที่สรุปวัตถุดิบไม่ถูกต้อง');
+      const get=k=>{if(!months.has(k))months.set(k,{cycle:k,fiber:new Map(),bags:new Map(),fabric:new Map(),gas:[],issues:0});return months.get(k);};
+      const locate=(r,kind)=>{const n=epoch(r.time),k=gas.cycle(r.time);if(!k||!Number.isFinite(n)){unassigned[kind]++;return null;}if(n>cutoff)return null;return get(k);};
+      const withdrawals=new Map(unique(prod.wd).map(w=>[clean(w.id),w]));
+      for(const u of unique(prod.use)){
+        const m=locate(u,'fiber');if(!m)continue;const kg=number(u.kg);if(!Number.isFinite(kg)){m.issues++;continue;}
+        const w=withdrawals.get(clean(u.wdId))||{},name=clean(u.fiberName)||clean(w.fiberName)||'ไม่ระบุชนิดใย';
+        const row=m.fiber.get(name)||{name,kg:0,adjustKg:0,usedKg:0,records:0};
+        row.kg+=kg;if(u.adjust||kg<0)row.adjustKg+=kg;else row.usedKg+=kg;row.records++;m.fiber.set(name,row);
+      }
+      const bagWd=new Map(unique(prod.bagWd).map(w=>[clean(w.id),w])),sacks=unique(stock.sackReceipts),sackIds=new Map(sacks.map(s=>[clean(s.id),s])),sackSizes=new Map();
+      for(const s of sacks){const key=JSON.stringify([s.kind,clean(s.name),clean(s.sackNo)]);if(!sackSizes.has(key))sackSizes.set(key,new Set());if(clean(s.size))sackSizes.get(key).add(sizeLabel(s.size));}
+      const sizeOf=(u,w,kind,name)=>{
+        const saved=clean(u.size||u.bagSize);if(saved)return sizeLabel(saved);
+        let id=clean(u.sackId);if(!id){const picks=(w.picks||[]).filter(p=>clean(p.sackNo)===clean(u.sackNo));if(picks.length===1)id=clean(picks[0].sackId);}
+        const exact=id?sackIds.get(id):null;if(exact&&clean(exact.size))return sizeLabel(exact.size);
+        const sizes=sackSizes.get(JSON.stringify([kind,name,clean(u.sackNo)]));if(sizes&&sizes.size===1)return [...sizes][0];
+        const label=sizeLabel(name);return /^\d/.test(label)&&/[x×*]/i.test(label)?label:'ไม่ระบุไซซ์';
+      };
+      for(const u of unique(prod.bagUse)){
+        const m=locate(u,'bags');if(!m)continue;const kg=number(u.kg);if(!Number.isFinite(kg)){m.issues++;continue;}
+        const w=bagWd.get(clean(u.bwId))||{},kind=clean(u.kind)||clean(w.kind)||'unknown',rawName=clean(u.name)||clean(w.name)||'ไม่ระบุชื่อถุง',size=sizeOf(u,w,kind,rawName),name=sizeLabel(rawName);
+        const key=JSON.stringify([kind,name,size]),row=m.bags.get(key)||{kind,name,size,kg:0,records:0};row.kg+=kg;row.records++;m.bags.set(key,row);
+      }
+      const receipts=unique(stock.fabricReceipts),rollIds=new Map(receipts.map(r=>[clean(r.id),r])),rolls=new Map(),cutRolls=new Set();
+      const resolveRoll=c=>{if(clean(c.rollId))return {key:'id:'+clean(c.rollId),receipt:rollIds.get(clean(c.rollId))};const matches=receipts.filter(r=>clean(r.fabricType)===clean(c.fabricType)&&clean(r.rollNo)===clean(c.rollNo));if(matches.length!==1)return null;const r=matches[0];return {key:clean(r.id)?'id:'+clean(r.id):'legacy:'+JSON.stringify([r.fabricType,r.rollNo,r.time]),receipt:r};};
+      const touch=(c,fallback)=>{
+        const m=locate(c,'fabric');if(!m)return;const resolved=resolveRoll(c);if(!resolved){m.issues++;return;}
+        if(fallback&&cutRolls.has(resolved.key))return;if(!fallback)cutRolls.add(resolved.key);
+        const name=clean(c.fabricType)||clean((resolved.receipt||{}).fabricType)||'ไม่ระบุชนิดผ้า',t=epoch(c.time);
+        const r=rolls.get(resolved.key)||{key:resolved.key,name,first:t,firstCycle:m.cycle,touched:new Set()};
+        if(t<r.first){r.first=t;r.firstCycle=m.cycle;r.name=name;}r.touched.add(m.cycle);rolls.set(resolved.key,r);
+      };
+      for(const c of unique(stock.cuts))if((c.rows||[]).some(r=>number(r.qty)>0))touch(c,false);
+      // Legacy cut batches are a fallback only when that physical roll has no cut transactions.
+      for(const b of unique(stock.cutBatches)){
+        if(b.kind==='mix'||!(number(b.qtyCut)>0))continue;
+        if(Array.isArray(b.parts)&&b.parts.length){for(const p of b.parts)if(number(p.qty)>0)touch({...b,rollId:p.rollId,rollNo:p.rollNo},true);}
+        else if(clean(b.rollId)||clean(b.rollNo))touch(b,true);
+      }
+      for(const r of rolls.values())for(const k of r.touched){const m=get(k),row=m.fabric.get(r.name)||{name:r.name,newRolls:0,cutRolls:0};row.cutRolls++;if(k===r.firstCycle)row.newRolls++;m.fabric.set(r.name,row);}
+      const swaps=unique(prod.gasSwaps);
+      for(const s of swaps){const count=Array.isArray(s.gasIds)?new Set(s.gasIds.map(String)).size:new Set((s.gasNos||[]).map(String)).size;if(gas.refs(s,stock.gasReceipts||[]).length<count){const m=locate(s,'gas');if(m)m.issues++;}}
+      for(const u of gas.firstUses(stock.gasReceipts||[],swaps)){const m=locate(u,'gas');if(m)m.gas.push({...u,date:day(u.time)});}
+      if(current)get(current);
+      const keys=[...months.keys()].filter(k=>k<=current).sort();
+      // Keep zero-usage periods selectable between the earliest recorded usage and today.
+      if(keys.length){let [y,mo]=keys[0].split('-').map(Number);for(let i=0;i<1200;i++){const k=y+'-'+String(mo).padStart(2,'0');if(k>current)break;get(k);if(++mo>12){y++;mo=1;}}}
+      for(const m of months.values()){
+        m.fiber=[...m.fiber.values()].map(r=>({...r,kg:round(r.kg),usedKg:round(r.usedKg),adjustKg:round(r.adjustKg)})).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+        m.bags=[...m.bags.values()].map(r=>({...r,kg:round(r.kg)})).sort((a,b)=>a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name,'th')||a.size.localeCompare(b.size));
+        m.fabric=[...m.fabric.values()].sort((a,b)=>a.name.localeCompare(b.name,'th'));m.gas.sort((a,b)=>a.time.localeCompare(b.time));
+        m.total={fiberKg:round(m.fiber.reduce((n,r)=>n+r.kg,0)),fabricRolls:m.fabric.reduce((n,r)=>n+r.newRolls,0),fabricCutRolls:m.fabric.reduce((n,r)=>n+r.cutRolls,0),bagKg:round(m.bags.reduce((n,r)=>n+r.kg,0)),gasCylinders:m.gas.length};
+        m.closed=m.cycle<current;m.range=gas.range(m.cycle);m.asOf=now;
+      }
+      return {current,today,months,keys:[...months.keys()].filter(k=>k<=current).sort().reverse(),unassigned};
+    }
+    const kindLabel=k=>k==='zip'?'ถุงซิล':k==='pack'?'ถุงแพ็ค':'ไม่ระบุประเภท';
+    const csvText=t=>/^[=+\-@\t\r]/.test(String(t))?"'"+t:t;
+    function csvRows(m,unassigned){
+      const rows=[['สรุปการใช้วัตถุดิบ',m.range,m.closed?'ปิดรอบแล้ว':'กำลังสะสมยอด'],['ข้อมูลถึง',m.asOf||''],['หมวด','ชนิด/ชื่อ','ไซซ์','ใช้สุทธิ','หน่วย','รายละเอียด']];
+      m.fiber.forEach(r=>rows.push(['ใย',csvText(r.name),'',r.kg,'กก.','ปรับยอดในรอบ '+r.adjustKg+' กก.']));
+      m.fabric.forEach(r=>rows.push(['ผ้า',csvText(r.name),'',r.newRolls,'ม้วนเริ่มใช้','ม้วนที่ตัดในรอบ '+r.cutRolls+' ม้วน (รวมม้วนเดิม)']));
+      m.bags.forEach(r=>rows.push([kindLabel(r.kind),csvText(r.name),csvText(r.size),r.kg,'กก.','']));
+      rows.push(['แก๊ส','ถังที่เริ่มใช้ครั้งแรก','',m.total.gasCylinders,'ถัง','นับถังละ1ครั้ง']);
+      rows.push([],['รายละเอียดเริ่มใช้แก๊ส','วันที่','ถัง']);m.gas.forEach(r=>rows.push(['แก๊ส',r.date,csvText(r.label)]));
+      rows.push([],['หมายเหตุ','ใยและถุง: ยอดใช้สุทธิรวมปรับยอดตามวันที่บันทึกในรอบ ไม่รวมใบเบิกหรือยอดรับเข้า'],['หมายเหตุ','ผ้า: นับม้วนเริ่มตัดครั้งแรก ไม่ใช่ม้วนที่ใช้หมด; ม้วนตัดในรอบอาจตัดเพียงบางส่วน']);
+      if(m.issues)rows.push(['รายการข้อมูลไม่ครบที่ยังไม่รวม',m.issues]);const noDate=Object.values(unassigned||{}).reduce((n,v)=>n+v,0);if(noDate)rows.push(['รายการไม่ระบุวันที่ที่ยังแยกรอบไม่ได้',noDate]);return rows;
+    }
+    return {build,day,epoch,kindLabel,csvRows};
+  })();
+  let monthlyMaterialsCache=null;
+  function monthlyMaterialsReports(){
+    const refs=[S.fabricReceipts,S.cuts,S.cutBatches,S.sackReceipts,S.gasReceipts,PROD.wd,PROD.use,PROD.bagWd,PROD.bagUse,PROD.gasSwaps],counts=refs.map(a=>(a||[]).length),minute=Math.floor(Date.now()/60000),c=monthlyMaterialsCache;
+    if(c&&c.minute===minute&&refs.every((a,i)=>a===c.refs[i]&&counts[i]===c.counts[i]))return c.report;
+    const report=MonthlyMaterials.build(S,PROD,GasCycles,localISO());monthlyMaterialsCache={refs,counts,minute,report};return report;
+  }
+  function renderMonthlyMaterials(){
+    const select=$('materialMonthSelect');if(!select)return;const report=monthlyMaterialsReports(),chosen=report.months.has(select.value)?select.value:report.current;
+    const options=report.keys.map(k=>'<option value="'+esc(k)+'">'+esc(GasCycles.range(k))+(k===report.current?' · รอบปัจจุบัน':'')+'</option>').join('');
+    if(select.innerHTML!==options)select.innerHTML=options;select.value=chosen;
+    const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:3}),empty=cols=>'<tr><td colspan="'+cols+'" class="empty">ไม่มีรายการใช้ในรอบนี้</td></tr>';
+    const draw=()=>{
+      const m=report.months.get(select.value);if(!m)return;
+      $('materialMonthRange').textContent=m.range+' · '+(m.closed?'ปิดรอบแล้ว':'กำลังสะสมยอด · ครบเมื่อจบวันที่ 5');
+      $('materialMonthCurrent').disabled=select.value===report.current;
+      $('materialMonthStats').innerHTML=[['ใยใช้สุทธิ',m.total.fiberKg,'กก.'],['ผ้าเริ่มใช้',m.total.fabricRolls,'ม้วน'],['ถุงใช้สุทธิ',m.total.bagKg,'กก.'],['แก๊สเริ่มใช้',m.total.gasCylinders,'ถัง']].map(([label,n,unit])=>'<div class="stat"><div class="v">'+fmt(n)+' <small>'+unit+'</small></div><div class="l">'+label+'</div></div>').join('');
+      const adjust=m.fiber.some(r=>r.adjustKg!==0);
+      $('materialMonthFiber').innerHTML='<tr><th>ชนิดใย</th><th>ใช้สุทธิ (กก.)</th>'+(adjust?'<th>ในนี้ปรับยอด (กก.)</th>':'')+'</tr>'+(m.fiber.length?m.fiber.map(r=>'<tr><td>'+esc(r.name)+'</td><td><b>'+fmt(r.kg)+'</b></td>'+(adjust?'<td>'+fmt(r.adjustKg)+'</td>':'')+'</tr>').join(''):empty(adjust?3:2));
+      $('materialMonthFabric').innerHTML='<tr><th>ชนิดผ้า</th><th>เริ่มใช้ม้วนใหม่</th><th>ม้วนที่ตัดในรอบ</th></tr>'+(m.fabric.length?m.fabric.map(r=>'<tr><td>'+esc(r.name)+'</td><td><b>'+fmt(r.newRolls)+'</b></td><td>'+fmt(r.cutRolls)+'</td></tr>').join(''):empty(3));
+      $('materialMonthBags').innerHTML='<tr><th>ประเภท</th><th>ชื่อถุง</th><th>ไซซ์</th><th>ใช้สุทธิ (กก.)</th></tr>'+(m.bags.length?m.bags.map(r=>'<tr><td>'+MonthlyMaterials.kindLabel(r.kind)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.size)+'</td><td><b>'+fmt(r.kg)+'</b></td></tr>').join(''):empty(4));
+      $('materialMonthGas').textContent='เริ่มใช้ '+fmt(m.total.gasCylinders)+' ถัง · นับเมื่อต่อใช้ครั้งแรก ถังเดียวกันนับครั้งเดียว';
+      const noDate=Object.values(report.unassigned).reduce((n,v)=>n+v,0);$('materialMonthIssues').textContent=[m.issues?'รอบนี้มี '+m.issues+' รายการข้อมูลไม่ครบที่ยังไม่รวม':'',noDate?'มี '+noDate+' รายการไม่ระบุวันที่ จึงยังแยกรอบไม่ได้':''].filter(Boolean).join(' · ');
+      $('materialMonthExport').onclick=()=>download('material-usage-'+m.cycle+'-6to5.csv',toCSV(MonthlyMaterials.csvRows(m,report.unassigned)));
+    };
+    select.onchange=draw;$('materialMonthCurrent').onclick=()=>{select.value=report.current;draw();};draw();
+  }
+  function refreshMaterialMonthBoundary(){
+    if(current!=='sum'||document.hidden||!monthlyMaterialsCache)return;
+    const focus=document.activeElement;if(focus&&/^(INPUT|SELECT)$/.test(focus.tagName)&&focus.closest('#monthlyMaterials'))return;
+    if(monthlyMaterialsCache.report.current!==GasCycles.cycle(localISO()))renderMonthlyMaterials();
+  }
+
   const CALC = {
     /* ยอดใยคงเหลือ = ผลรวมคงเหลือของทุกล็อต (คิดชุดเดียวกับตารางแยกล็อต ตัวเลขบนการ์ดกับข้างในต้องเท่ากันเสมอ)
        เบิกที่หาล็อตไม่เจอ (ใบรับเข้าถูกลบ/เบอร์ไม่ตรง) ไม่หักซ้ำ แต่แยกไว้ใน orphan ให้เห็น — 3 พ.ย. การ์ด 569 แต่ล็อตรวม 1,118 */
@@ -2335,7 +2461,7 @@ window.WPDAUTH = {
       else { storeDown=true; setSaveState('bad', (e&&e.message)?String(e.message).slice(0,60):''); }
     }
   }
-  function put(k){ pending[k]=KEYMAP[k](); return flush(k); }
+  function put(k){ monthlyMaterialsCache=null; pending[k]=KEYMAP[k](); return flush(k); }
   /* กันข้อมูลหาย: ถ้ายังบันทึกไม่เสร็จแล้วผู้ใช้ปิด/รีเฟรชหน้า ให้เตือนก่อน */
   window.addEventListener('beforeunload',function(e){
     const busy = Object.keys(pending).length || Object.keys(inflight).some(k=>inflight[k]);
@@ -5864,6 +5990,7 @@ window.WPDAUTH = {
     wcHBars($('chZipStock'), { rows:bag(zipS,'zip'), empty:'ยังไม่มีถุงซิล' });
   }
   function rSum(){
+    renderMonthlyMaterials();
     const rawS=CALC.rawStock(S.fiberReceipts,PROD.wd);
     const finS=CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders);
     const sackStatus=CALC.sackStatus(S.sackReceipts,PROD.bagWd);
@@ -6000,6 +6127,8 @@ window.WPDAUTH = {
 
   /* ---------- CLOCK + SYNC ---------- */
   setInterval(()=>{ $('clock').textContent=new Date().toLocaleString('th-TH',{dateStyle:'full',timeStyle:'medium'}); },1000);
+  setInterval(refreshMaterialMonthBoundary,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMaterialMonthBoundary();});
   let lastPulse=null, pollMs=3000, syncBusy=false;
   async function syncNow(force){
     if(syncBusy||!hasStore) return;

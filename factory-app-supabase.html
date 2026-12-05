@@ -865,7 +865,7 @@ const CustomerCaseStock=(()=>{
     <div id="shiftCarryBox" class="card" data-wfold="no" style="display:none"></div>
       <div class="panel" id="p-order">
       <h2 class="pgtitle">ออเดอร์</h2>
-      <div class="card" data-wfold="no" style="margin-bottom:14px"><label for="etaLunchToday">พักกลางวันวันนี้ (ใช้คำนวณทุกออเดอร์)</label><select id="etaLunchToday"><option value="12">พัก 12:00–13:00</option><option value="11">พัก 11:00–12:00</option></select><div class="sumline" id="etaLunchDay" style="margin-top:6px"></div></div><div id="nowBox"></div>
+      <div id="nowBox"></div>
       <div class="card">
         <h3>📋 คิวผลิตรวม — หมอน / ใยแผ่น</h3>
         <div id="queueBox"></div>
@@ -2224,7 +2224,7 @@ window.WPDAUTH = {
     const left=e.remaining!=null?'เหลือ '+Math.ceil(e.remainingPacks*10)/10+(Number.isInteger(e.remainingPacks)?' แพ็ค (':' แพ็คเทียบเท่า (')+e.remaining+' ชิ้น)':'';
     const pace=Number.isFinite(e.perPack)?'อิง'+e.basis+' · '+e.perPack.toFixed(1)+' นาที/แพ็ค · '+e.samples+' ช่วงบันทึกใน '+e.days+' วัน':'';
     return opening+'<b>'+esc(title)+'</b>'+(left?'<div>'+esc(left)+'</div>':'')+(e.firstTime?'<div>แพ็คแรกวันนี้ '+esc(productionEtaDate(e.firstTime))+'</div>':'')+(e.overdue?'<div class="eta-note">ยังไม่ครบจำนวน · อัปเดตจากแพ็คถัดไปที่บันทึกจริง</div>':'')+
-      (pace?'<div class="eta-note">'+esc(pace)+'</div>':'')+(e.wait&&e.finish?'<div>'+esc(e.wait)+'</div>':'')+'<div class="eta-note">กะ 08:00–17:00 · พักวันนี้ '+esc(productionEtaLunchLabel())+' · คำนวณทุกวัน ไม่รวมเวลารอของ/เปลี่ยนงาน</div></div>';
+      (pace?'<div class="eta-note">'+esc(pace)+'</div>':'')+(e.wait&&e.finish?'<div>'+esc(e.wait)+'</div>':'')+'</div>';
   }
   function refreshProductionEtas(){
     if(current!=='order'||document.hidden||modalOpen||formDirty||typing()||syncGestureBusy())return;
@@ -2238,15 +2238,6 @@ window.WPDAUTH = {
     const d=new Date(Math.ceil(e.finish/60000)*60000),clock=d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
     const date=productionEtaDate(e.finish).startsWith('วันนี้ ')?'วันนี้':d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit'});
     return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div></div>';
-  }
-  function productionEtaLunchLabel(){const v=((S.settings||{}).etaLunchByDate||{})[todayStr()];return v&&+v[0]===660?'11:00–12:00':'12:00–13:00';}
-  function renderProductionEtaLunch(){
-    const select=$('etaLunchToday'),hint=$('etaLunchDay');if(!select)return;
-    select.value=productionEtaLunchLabel().startsWith('11')?'11':'12';if(hint)hint.textContent='เวลาพักวันนี้ '+thDate(todayStr())+' · จำแยกแต่ละวัน วันอื่นเริ่มต้น 12:00–13:00';
-    select.onchange=async()=>{const value=select.value==='11'?660:720;
-      S.settings.etaLunchByDate={...(S.settings.etaLunchByDate||{}),[todayStr()]:[value,value+60]};
-      productionEtaPlanCache=null;await saveSet();rOrders();toast('ปรับเวลาคาดเสร็จตามพักวันนี้ '+productionEtaLunchLabel()+' แล้ว');
-    };
   }
 
   const CALC = {
@@ -3326,7 +3317,6 @@ window.WPDAUTH = {
     box.querySelectorAll('[data-nowgo]').forEach(b=>b.onclick=async()=>{const o=orderById(b.dataset.nowid);if(!o)return;if(isPicnic(o))S.activePicnicId=o.id;else setDepartmentActive(o);await saveOrders();show(b.dataset.nowgo);});
   }
   function rOrders(){
-    renderProductionEtaLunch();
     try{ rNow(); }catch(e){ console.error('now',e); }
     rQueue();
     const g=$('ordGrid'),forecasts=productionEtaForecasts();

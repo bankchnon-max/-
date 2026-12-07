@@ -101,6 +101,14 @@ html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b6
 #sk #ciDetail .ci-ratio-legend{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--dim);flex-wrap:wrap}
 #sk #ciDetail .ci-status{display:inline-block;font-size:12px;padding:3px 9px;border-radius:6px;background:var(--panel2);color:var(--dim)}
 #sk #ciDetail .ci-status.repeat{color:var(--green);background:var(--w-tint-ok)}
+#sk #ciDetail .ci-buyer-nav{display:flex;gap:6px;flex-wrap:wrap}
+#sk #ciDetail .ci-buyer-nav button{font:inherit;font-size:13px;padding:9px 12px;background:var(--panel);color:var(--dim);border:1px solid var(--border);border-radius:8px;cursor:pointer}
+#sk #ciDetail .ci-buyer-nav button[aria-pressed="true"]{color:var(--green);border-color:var(--green);background:var(--w-tint-ok)}
+#sk #ciDetail .ci-buyer-hint{font-size:12px;color:var(--dim);margin:12px 0 0}
+#sk #ciDetail .ci-buyer-muted,#sk #ciDetail .ci-buyer-amount small{display:block;color:var(--dim);font-size:12px;line-height:1.6;white-space:normal}
+#sk #ciDetail .ci-buyer-amount strong{font-size:14px;font-weight:600;display:block;white-space:normal}
+#sk #ciDetail .ci-buyer-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#sk #ciDetail .ci-buyer-totals>div>span{display:block;color:var(--dim);font-size:13px;margin-bottom:7px}
 @media(max-width:1000px){#sk #p-insights .ci-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#sk #p-insights .ci-charts{grid-template-columns:1fr}#sk #p-insights .ci-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#sk #p-insights .ci-page-head{flex-direction:column;gap:12px}#sk #p-insights .ci-export{align-self:flex-start}#sk #p-insights .ci-surface{padding:16px}#sk #p-insights .ci-chart-head{flex-wrap:wrap}#sk #p-insights .ci-kpi{padding:14px}#sk #p-insights .ci-kpi strong{font-size:29px}#sk #p-insights .ci-filters{padding:14px;gap:10px}}
 </style></head>
@@ -865,7 +873,7 @@ html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b6
       </div><div id="ciDateError" role="status"></div><div class="ci-scope" id="ciScope"></div>
       <div class="ci-kpis" id="ciKpis"></div><div class="ci-value-note" id="ciValueNote" hidden></div>
       <div class="ci-charts">
-        <section class="ci-surface ci-customers"><div class="ci-chart-head"><div><h3 id="ciCustomerTitle">ลูกค้าที่สั่งบ่อย</h3><p class="ci-caption">10 อันดับ · คลิกชื่อเพื่อดูออเดอร์</p></div><select id="ciCustomerMetric" aria-label="จัดอันดับลูกค้าตาม"><option value="ordersCount">จำนวนออเดอร์</option><option value="value">มูลค่าประเมิน</option></select></div><div class="ci-lead" id="ciCustomerLead"></div><div id="ciCustomerChart"></div><p class="ci-chart-foot" id="ciCustomerFoot"></p></section>
+        <section class="ci-surface ci-customers"><div class="ci-chart-head"><div><h3 id="ciCustomerTitle">ลูกค้าที่สั่งบ่อย</h3><p class="ci-caption">10 อันดับ · คลิกชื่อลูกค้าเพื่อดูสินค้า</p></div><select id="ciCustomerMetric" aria-label="จัดอันดับลูกค้าตาม"><option value="ordersCount">จำนวนออเดอร์</option><option value="value">มูลค่าประเมิน</option></select></div><div class="ci-lead" id="ciCustomerLead"></div><div id="ciCustomerChart"></div><p class="ci-chart-foot" id="ciCustomerFoot"></p></section>
         <section class="ci-surface ci-products"><div class="ci-chart-head"><div><h3 id="ciProductTitle">สินค้าที่สั่งมากที่สุด</h3><p class="ci-caption">10 อันดับ · รวมงานรหัสเดียวกัน</p></div><select id="ciProductMetric" aria-label="จัดอันดับสินค้าตาม"><option value="pieces">จำนวนชิ้น/ใบ</option><option value="packs">จำนวนแพ็ค</option><option value="kg">กก.ตาม Standard</option><option value="ordersCount">จำนวนออเดอร์</option><option value="value">มูลค่าประเมิน</option></select></div><div class="ci-segment" role="group" aria-label="แหล่งยอดสินค้า"><button data-ci-source="ordered">ยอดสั่ง</button><button data-ci-source="shipped">ส่งแล้ว</button></div><div class="ci-lead" id="ciProductLead"></div><div id="ciProductChart"></div><p class="ci-chart-foot" id="ciProductFoot"></p></section>
       </div>
       <section class="ci-surface ci-trend-surface"><h3>จำนวนออเดอร์รายรอบ 6–5</h3><p class="ci-caption">คลิกแท่งเพื่อเลือกดูอันดับเฉพาะรอบนั้น</p><div class="ci-trend" id="ciTrend"></div></section>
@@ -1465,6 +1473,16 @@ window.WPDAUTH = {
       const total=visible.reduce((n,r)=>n+r[metric],0);let previous=null,position=0;
       return visible.map((r,i)=>{if(r[metric]!==previous)position=i+1;previous=r[metric];return {...r,rank:position,amount:r[metric],share:total?r[metric]/total*100:0};});
     }
+    function customerProducts(report,buyer){
+      const name=customer(buyer),map=new Map();
+      for(const [source,records]of [['ordered',report.orders],['shipped',report.shipments]]){
+        for(const group of aggregate(records.filter(r=>r.buyer===name),r=>r.productKey)){
+          const row=map.get(group.key)||{key:group.key,label:group.records[0].product,category:group.category,bulk:group.bulk,ordered:null,shipped:null};
+          row[source]=group;map.set(group.key,row);
+        }
+      }
+      return [...map.values()].sort((a,b)=>(b.ordered?.ordersCount||0)-(a.ordered?.ordersCount||0)||a.label.localeCompare(b.label,'th'));
+    }
     function csv(report,customerMetric,productMetric,source){
       const safe=v=>/^[=+\-@\t\r]/.test(String(v))?"'"+v:v,rows=[['อันดับลูกค้าและสินค้า'],['ที่มาอันดับลูกค้า','ออเดอร์ไม่ซ้ำในระบบ ไม่รวมผลิตเก็บสต๊อก'],['ที่มาอันดับสินค้า',source==='shipped'?'ส่งจริงตามวันที่จัดส่ง':'จำนวนที่สั่งในออเดอร์'],['มูลค่า','ค่าประเมินจากราคาขายที่ตั้งไว้ ไม่ใช่ยอดรับเงินจริง'],[],['อันดับลูกค้า','ชื่อ','ออเดอร์','แพ็คที่ระบุจำนวนสั่ง','มูลค่าที่มีราคา (ประเมิน)','ออเดอร์ที่มีราคา','ออเดอร์ทั้งหมด']];
       rank(report.customers,customerMetric).forEach(r=>rows.push([r.rank,safe(r.label),r.ordersCount,r.packs,r.known.value?r.value:'',r.known.value,r.records.length]));
@@ -1472,7 +1490,7 @@ window.WPDAUTH = {
       const unit={pieces:'ชิ้น/ใบ',packs:'แพ็ค',kg:'กก.ตามStandard',value:'บาท (ประเมิน)',ordersCount:'ออเดอร์'}[productMetric];
       rank(report.products,productMetric,productMetric==='pieces').forEach(r=>rows.push([r.rank,safe(r.label),r.category,r.amount,unit,r.ordersCount,r.documentsCount,r.buyersCount]));return rows;
     }
-    return {build,filter,rank,customer,code,day,category,internal,cycle,cycleRange,range,csv};
+    return {build,filter,rank,customerProducts,customer,code,day,category,internal,cycle,cycleRange,range,csv};
   })();
 
   let customerInsightsCache=null;
@@ -1503,7 +1521,7 @@ window.WPDAUTH = {
     $('ciDetailTitle').textContent=title;$('ciDetailSubtitle').textContent=subtitle;
     $('ciDetailSummary').innerHTML=summary||'';$('ciDetailSummary').hidden=!summary;
     $('ciDetailNote').textContent=note||'';$('ciDetailNote').hidden=!note;
-    const backButton=$('ciDetailBack');backButton.hidden=!back;backButton.onclick=()=>ciOpenKpi(back);
+    const backButton=$('ciDetailBack');backButton.hidden=!back;backButton.textContent='← กลับรายการลูกค้า';backButton.onclick=()=>ciOpenKpi(back);
   }
   function ciCustomerTable(customers,back){
     const rows=customers.slice().sort((a,b)=>b.ordersCount-a.ordersCount||a.label.localeCompare(b.label,'th'));
@@ -1520,18 +1538,52 @@ window.WPDAUTH = {
     }else if(kind==='customers'||kind==='returning'||kind==='repeatPct'){
       const repeat=kind==='returning',pct=kind==='repeatPct',single=s.customers-s.returning;
       const summary=pct?'<div class="ci-ratio"><strong>'+ciNumber(s.repeatPct,1)+'%</strong><span>'+(s.customers?'ลูกค้าสั่งซ้ำ '+ciNumber(s.returning)+' ÷ ลูกค้าทั้งหมด '+ciNumber(s.customers)+' × 100':'ยังไม่มีลูกค้าในช่วงที่เลือก')+'</span></div><div class="ci-ratio-bar" aria-hidden="true"><span style="width:'+s.repeatPct+'%"></span></div><div class="ci-ratio-legend"><span>สั่งซ้ำ <b>'+ciNumber(s.returning)+' เจ้า</b></span><span>สั่งครั้งเดียว <b>'+ciNumber(single)+' เจ้า</b></span></div>':'';
-      ciPrepareDetail(pct?'ที่มาของสัดส่วนลูกค้าสั่งซ้ำ':repeat?'ลูกค้าที่สั่งซ้ำ':'รายชื่อลูกค้าทั้งหมด',(pct?ciNumber(s.returning)+' จาก '+ciNumber(s.customers)+' ลูกค้า':ciNumber(repeat?s.returning:s.customers)+' ลูกค้า')+' · '+scope,summary,'สั่งซ้ำ = มีอย่างน้อย 2 ออเดอร์ในช่วงและประเภทสินค้าที่เลือก · คลิกชื่อลูกค้าเพื่อดูออเดอร์'+(pct&&!s.customers?' · ยังไม่มีลูกค้า จึงแสดง 0%':''));
+      ciPrepareDetail(pct?'ที่มาของสัดส่วนลูกค้าสั่งซ้ำ':repeat?'ลูกค้าที่สั่งซ้ำ':'รายชื่อลูกค้าทั้งหมด',(pct?ciNumber(s.returning)+' จาก '+ciNumber(s.customers)+' ลูกค้า':ciNumber(repeat?s.returning:s.customers)+' ลูกค้า')+' · '+scope,summary,'สั่งซ้ำ = มีอย่างน้อย 2 ออเดอร์ในช่วงและประเภทสินค้าที่เลือก · คลิกชื่อลูกค้าเพื่อดูสินค้าที่ซื้อ'+(pct&&!s.customers?' · ยังไม่มีลูกค้า จึงแสดง 0%':''));
       ciCustomerTable(report.customers.filter(r=>!repeat||r.ordersCount>1),kind);
     }else return;
     if(!dialog.open)dialog.showModal();
   }
   function ciOpenDetail(kind,key,back){
+    if(kind==='customer'){ciOpenCustomer(key,back);return;}
     if(!customerInsightsVisible)return;const r=(kind==='customer'?customerInsightsVisible.report.customers:customerInsightsVisible.report.products).find(x=>x.key===key);if(!r)return;
     const dialog=$('ciDetail');
     ciPrepareDetail(r.label,(kind==='customer'?r.ordersCount+' ออเดอร์ · '+r.productsCount+' สินค้า':r.category+' · '+r.buyersCount+' ลูกค้า · '+(customerInsightsView.source==='shipped'?'ยอดส่งจริง':'ยอดสั่ง'))+' · '+ciDetailScope(),'','มูลค่าที่แสดงเป็นค่าประเมินจากราคาขายที่ตั้งไว้',back);
     const rows=r.records.slice().sort((a,b)=>b.date.localeCompare(a.date));
     $('ciDetailTable').innerHTML='<thead><tr><th>วันที่</th><th>'+(kind==='customer'?'สินค้า':'ลูกค้า')+'</th><th>แพ็ค</th><th>จำนวนสินค้า</th><th>มูลค่าประเมิน</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.date?thDate(x.date):'ไม่ระบุ')+'</td><td>'+esc(kind==='customer'?x.product:x.buyer)+'</td><td>'+(x.packs==null?'—':ciNumber(x.packs,2))+'</td><td>'+(x.pieces==null?'—':ciNumber(x.pieces)+(x.bulk?' ก้อน':' ชิ้น'))+'</td><td>'+(x.value==null?'ยังไม่มีราคา':'≈ '+ciNumber(x.value,2))+'</td></tr>').join('')+'</tbody>';
     if(!dialog.open)dialog.showModal();
+  }
+  function ciBuyerAmount(group,source){
+    if(!group)return '<span class="ci-buyer-muted">ไม่มีรายการ'+(source==='shipped'?'ส่ง':'สั่ง')+'ในช่วงนี้</span>';
+    const metric=group.bulk?'kg':'pieces',parts=[];
+    if(group.known[metric])parts.push('<strong>'+ciNumber(group[metric],metric==='kg'?2:0)+' '+(metric==='kg'?'กก.ตาม Standard':'ชิ้น/ใบ')+'</strong>'+(group.known[metric]<group.records.length?'<small>เฉพาะ '+group.known[metric]+'/'+group.records.length+' รายการที่ระบุจำนวน</small>':''));
+    else parts.push('<strong>ยังไม่ระบุ'+(metric==='kg'?'น้ำหนัก':'จำนวนชิ้น')+'</strong>');
+    if(group.known.packs)parts.push('<small>'+ciNumber(group.packs,2)+' แพ็ค'+(group.known.packs<group.records.length?' (เฉพาะที่ระบุ)':'')+'</small>');
+    parts.push(group.known.value?'<small>มูลค่าประเมิน ≈ '+ciNumber(group.value,2)+' บาท'+(group.known.value<group.records.length?' · มีราคา '+group.known.value+'/'+group.records.length+' รายการ':'')+'</small>':'<small>ยังไม่มีราคาประเมิน</small>');
+    return '<div class="ci-buyer-amount">'+parts.join('')+'</div>';
+  }
+  function ciBuyerRecords(rows,source){
+    const sorted=rows.slice().sort((a,b)=>b.date.localeCompare(a.date));
+    return '<thead><tr><th>'+(source==='shipped'?'วันที่ส่ง':'วันที่ออเดอร์')+'</th><th>สินค้า</th><th>แพ็ค</th><th>จำนวนสินค้า</th><th>มูลค่าประเมิน</th></tr></thead><tbody>'+(sorted.length?sorted.map(x=>'<tr><td>'+esc(x.date?thDate(x.date):'ไม่ระบุ')+'</td><td>'+esc(x.product)+'</td><td>'+(x.packs==null?'ไม่ระบุ':ciNumber(x.packs,2))+'</td><td>'+(x.bulk?(x.kg==null?'ไม่ระบุน้ำหนัก':ciNumber(x.kg,2)+' กก.ตาม Standard'):(x.pieces==null?'ไม่ระบุ':ciNumber(x.pieces)+' ชิ้น/ใบ'))+'</td><td>'+(x.value==null?'ยังไม่มีราคา':'≈ '+ciNumber(x.value,2))+'</td></tr>').join(''):'<tr><td colspan="5" class="ci-detail-empty">ยังไม่มีรายการ'+(source==='shipped'?'ส่งจริง':'ออเดอร์')+'ในช่วงที่เลือก</td></tr>')+'</tbody>';
+  }
+  function ciOpenCustomer(key,back,mode='products'){
+    if(!customerInsightsVisible)return;
+    const report=customerInsightsVisible.report,buyer=CustomerInsights.customer(key),products=CustomerInsights.customerProducts(report,buyer),orders=report.orders.filter(r=>r.buyer===buyer),shipments=report.shipments.filter(r=>r.buyer===buyer);
+    const nav='<div class="ci-buyer-nav" role="group" aria-label="รายละเอียดลูกค้า">'+[['products','แยกตามสินค้า'],['ordered','รายการออเดอร์'],['shipped','รายการส่งจริง']].map(([v,t])=>'<button type="button" data-ci-buyer-view="'+v+'" aria-pressed="'+(v===mode)+'">'+t+'</button>').join('')+'</div><p class="ci-buyer-hint">ยอดสั่งตามวันที่ออเดอร์ · ส่งแล้วตามวันที่ส่ง · คลิกสินค้าเพื่อดูรายการต้นทาง</p>';
+    ciPrepareDetail(buyer,ciNumber(orders.length)+' ออเดอร์ · '+ciNumber(products.length)+' สินค้า · '+ciDetailScope(),nav,'มูลค่าเป็นค่าประเมินจากราคาขายที่ตั้งไว้ ไม่ใช่ยอดรับเงินจริง · รวมเฉพาะรายการที่มีข้อมูล · ยอดสั่งกับส่งแล้วอาจอยู่คนละช่วงเวลา',back);
+    if(mode==='products'){
+      $('ciDetailTable').innerHTML='<thead><tr><th>สินค้า</th><th>ออเดอร์ / เที่ยวส่ง</th><th>ยอดสั่ง</th><th>ส่งแล้ว</th></tr></thead><tbody>'+(products.length?products.map(p=>'<tr><td><button type="button" class="ci-detail-link" data-ci-buyer-product="'+esc(p.key)+'">'+esc(p.label)+' <span aria-hidden="true">→</span></button><small class="ci-buyer-muted">'+esc(p.category)+'</small></td><td>'+ciNumber(p.ordered?.ordersCount||0)+' ออเดอร์<small class="ci-buyer-muted">'+ciNumber(p.shipped?.documentsCount||0)+' เที่ยวส่ง</small></td><td>'+ciBuyerAmount(p.ordered,'ordered')+'</td><td>'+ciBuyerAmount(p.shipped,'shipped')+'</td></tr>').join(''):'<tr><td colspan="4" class="ci-detail-empty">ยังไม่มีสินค้าในช่วงที่เลือก</td></tr>')+'</tbody>';
+      $('ciDetailTable').querySelectorAll('[data-ci-buyer-product]').forEach(b=>b.onclick=()=>ciOpenBuyerProduct(buyer,b.dataset.ciBuyerProduct,back));
+    }else $('ciDetailTable').innerHTML=ciBuyerRecords(mode==='shipped'?shipments:orders,mode);
+    $('ciDetailSummary').querySelectorAll('[data-ci-buyer-view]').forEach(b=>b.onclick=()=>ciOpenCustomer(buyer,back,b.dataset.ciBuyerView));
+    if(!$('ciDetail').open)$('ciDetail').showModal();
+  }
+  function ciOpenBuyerProduct(buyer,productKey,back){
+    const product=CustomerInsights.customerProducts(customerInsightsVisible.report,buyer).find(p=>p.key===productKey);if(!product)return;
+    const summary='<div class="ci-buyer-totals"><div><span>ยอดสั่ง</span>'+ciBuyerAmount(product.ordered,'ordered')+'</div><div><span>ส่งแล้ว</span>'+ciBuyerAmount(product.shipped,'shipped')+'</div></div>';
+    ciPrepareDetail(product.label,buyer+' · '+product.category+' · '+ciDetailScope(),summary,'รายการสั่งและส่งแสดงแยกกัน ไม่บวกเป็นยอดขายซ้ำ · มูลค่าเป็นค่าประเมินเฉพาะรายการที่มีราคา',back);
+    const backButton=$('ciDetailBack');backButton.hidden=false;backButton.textContent='← กลับสินค้าของลูกค้า';backButton.onclick=()=>ciOpenCustomer(buyer,back);
+    const rows=[...(product.ordered?.records||[]).map(r=>({...r,source:'ordered'})),...(product.shipped?.records||[]).map(r=>({...r,source:'shipped'}))].sort((a,b)=>b.date.localeCompare(a.date)||a.source.localeCompare(b.source));
+    $('ciDetailTable').innerHTML='<thead><tr><th>วันที่</th><th>รายการ</th><th>แพ็ค</th><th>จำนวนสินค้า</th><th>มูลค่าประเมิน</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.date?thDate(x.date):'ไม่ระบุ')+'</td><td><span class="ci-status '+(x.source==='shipped'?'repeat':'once')+'">'+(x.source==='shipped'?'ส่งแล้ว':'ออเดอร์')+'</span></td><td>'+(x.packs==null?'ไม่ระบุ':ciNumber(x.packs,2))+'</td><td>'+(x.bulk?(x.kg==null?'ไม่ระบุน้ำหนัก':ciNumber(x.kg,2)+' กก.ตาม Standard'):(x.pieces==null?'ไม่ระบุ':ciNumber(x.pieces)+' ชิ้น/ใบ'))+'</td><td>'+(x.value==null?'ยังไม่มีราคา':'≈ '+ciNumber(x.value,2))+'</td></tr>').join('')+'</tbody>';
   }
   function rCustomerInsights(){
     const box=$('p-insights');if(!box)return;const view=customerInsightsView,model=customerInsightsModel();

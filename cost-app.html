@@ -25,7 +25,17 @@
 #sk #p-insights input,#sk #p-insights select{margin-top:6px;min-height:45px;font-size:14px;border-radius:9px;padding:9px 11px}
 #sk #p-insights .ci-scope{margin:12px 0 20px;color:var(--dim);font-size:13px}
 #sk #p-insights .ci-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
-#sk #p-insights .ci-kpi{padding:18px 20px;border:1px solid var(--border);background:var(--panel);border-radius:14px;min-width:0}
+#sk #p-insights .ci-kpi{--ci-kpi-color:#2878c7;padding:18px 20px;border:1px solid color-mix(in srgb,var(--ci-kpi-color) 32%,var(--border));border-left:4px solid var(--ci-kpi-color);background:color-mix(in srgb,var(--ci-kpi-color) 7%,var(--panel));border-radius:14px;min-width:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;width:100%}
+#sk #p-insights .ci-kpi-customers{--ci-kpi-color:#168d81}
+#sk #p-insights .ci-kpi-returning{--ci-kpi-color:#b87512}
+#sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#9164ce}
+html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-orders{--ci-kpi-color:#76b5f0}
+html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-customers{--ci-kpi-color:#62c9b8}
+html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-returning{--ci-kpi-color:#e6b65d}
+html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b69be6}
+#sk #p-insights .ci-kpi:hover{background:color-mix(in srgb,var(--ci-kpi-color) 13%,var(--panel));border-color:var(--ci-kpi-color)}
+#sk #p-insights .ci-kpi:focus-visible{outline:3px solid var(--ci-kpi-color);outline-offset:3px}
+#sk #p-insights .ci-kpi .ci-kpi-action{display:flex;justify-content:space-between;align-items:center;color:var(--ci-kpi-color);font-size:12px;font-weight:600;margin-top:14px}
 #sk #p-insights .ci-kpi>span{display:block;font-size:13px;color:var(--dim)}
 #sk #p-insights .ci-kpi strong{display:block;font:600 34px/1.5 Kanit,sans-serif;font-variant-numeric:tabular-nums;margin:3px 0}
 #sk #p-insights .ci-kpi small{color:var(--dim);font-size:11px;line-height:1.4;display:block}
@@ -75,7 +85,22 @@
 #sk #ciDetail header{display:flex;align-items:flex-start;gap:20px;justify-content:space-between;margin-bottom:18px}
 #sk #ciDetail h3{font:500 23px Kanit,sans-serif;margin:0}
 #sk #ciDetailSubtitle{color:var(--dim);font-size:13px;margin:6px 0}
-#sk #ciDetailClose{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:9px;padding:8px 15px;font:inherit;cursor:pointer}
+#sk #ciDetailClose,#sk #ciDetailBack{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:9px;padding:8px 15px;font:inherit;cursor:pointer;white-space:nowrap}
+#sk #ciDetailBack{margin:0 0 16px}
+#sk #ciDetail [hidden]{display:none!important}
+#sk #ciDetail .ci-detail-link{font:inherit;text-align:left;background:none;border:0;color:var(--blue);text-decoration:underline;text-underline-offset:3px;padding:5px 0;cursor:pointer}
+#sk #ciDetail button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#sk #ciDetail td:nth-child(2),#sk #ciDetail td:nth-child(3){white-space:normal;min-width:110px;overflow-wrap:anywhere}
+#sk #ciDetail .ci-detail-empty{text-align:center;padding:32px 12px;color:var(--dim)}
+#sk #ciDetailSummary{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+#sk #ciDetail .ci-ratio{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+#sk #ciDetail .ci-ratio strong{font:600 32px Kanit,sans-serif;color:var(--ci-teal,var(--green))}
+#sk #ciDetail .ci-ratio span{font-size:14px;color:var(--dim)}
+#sk #ciDetail .ci-ratio-bar{height:10px;border-radius:5px;background:var(--border);overflow:hidden;margin:10px 0}
+#sk #ciDetail .ci-ratio-bar>span{display:block;height:100%;background:var(--ci-teal,var(--green));border-radius:5px}
+#sk #ciDetail .ci-ratio-legend{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+#sk #ciDetail .ci-status{display:inline-block;font-size:12px;padding:3px 9px;border-radius:6px;background:var(--panel2);color:var(--dim)}
+#sk #ciDetail .ci-status.repeat{color:var(--green);background:var(--w-tint-ok)}
 @media(max-width:1000px){#sk #p-insights .ci-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#sk #p-insights .ci-charts{grid-template-columns:1fr}#sk #p-insights .ci-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#sk #p-insights .ci-page-head{flex-direction:column;gap:12px}#sk #p-insights .ci-export{align-self:flex-start}#sk #p-insights .ci-surface{padding:16px}#sk #p-insights .ci-chart-head{flex-wrap:wrap}#sk #p-insights .ci-kpi{padding:14px}#sk #p-insights .ci-kpi strong{font-size:29px}#sk #p-insights .ci-filters{padding:14px;gap:10px}}
 </style></head>
@@ -845,7 +870,7 @@
       </div>
       <section class="ci-surface ci-trend-surface"><h3>จำนวนออเดอร์รายรอบ 6–5</h3><p class="ci-caption">คลิกแท่งเพื่อเลือกดูอันดับเฉพาะรอบนั้น</p><div class="ci-trend" id="ciTrend"></div></section>
       <details class="ci-notes"><summary>ที่มาของข้อมูลและวิธีนับ</summary><p id="ciProvenance"></p></details>
-      <dialog id="ciDetail"><header><div><h3 id="ciDetailTitle"></h3><p id="ciDetailSubtitle"></p></div><button type="button" id="ciDetailClose">ปิด</button></header><div class="scr"><table id="ciDetailTable"></table></div><p class="ci-caption">มูลค่าที่แสดงเป็นค่าประเมินจากราคาขายที่ตั้งไว้</p></dialog>
+      <dialog id="ciDetail" aria-labelledby="ciDetailTitle" aria-describedby="ciDetailSubtitle"><header><div><h3 id="ciDetailTitle"></h3><p id="ciDetailSubtitle"></p></div><button type="button" id="ciDetailClose">ปิด</button></header><button type="button" id="ciDetailBack" hidden>← กลับรายการลูกค้า</button><div id="ciDetailSummary" hidden></div><div class="scr"><table id="ciDetailTable"></table></div><p class="ci-caption" id="ciDetailNote"></p></dialog>
     </div>
     <div class="panel" id="p-sum">
       <div class="card" id="alertCard"><h3>⚠ จุดที่ควรดู <span class="sumline" style="font-weight:400">— เช็คให้อัตโนมัติจากข้อมูลในแอพ</span></h3><div id="alertList"></div></div>
@@ -1473,10 +1498,37 @@ window.WPDAUTH = {
         '<span class="ci-track"><span style="width:'+Math.max(1,r.amount/max*100).toFixed(2)+'%"></span></span><small>'+esc(meta+coverage)+'</small></span></button></li>';
     }).join('')+'</ol>';
   }
-  function ciOpenDetail(kind,key){
+  function ciDetailScope(){return $('ciScope').textContent;}
+  function ciPrepareDetail(title,subtitle,summary,note,back){
+    $('ciDetailTitle').textContent=title;$('ciDetailSubtitle').textContent=subtitle;
+    $('ciDetailSummary').innerHTML=summary||'';$('ciDetailSummary').hidden=!summary;
+    $('ciDetailNote').textContent=note||'';$('ciDetailNote').hidden=!note;
+    const backButton=$('ciDetailBack');backButton.hidden=!back;backButton.onclick=()=>ciOpenKpi(back);
+  }
+  function ciCustomerTable(customers,back){
+    const rows=customers.slice().sort((a,b)=>b.ordersCount-a.ordersCount||a.label.localeCompare(b.label,'th'));
+    $('ciDetailTable').innerHTML='<thead><tr><th>ลูกค้า</th><th>ออเดอร์</th><th>สินค้า</th><th>สั่งล่าสุด</th><th>การสั่งในช่วงนี้</th></tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr><td><button type="button" class="ci-detail-link" data-ci-customer="'+esc(r.key)+'">'+esc(r.label)+' <span aria-hidden="true">→</span></button></td><td>'+ciNumber(r.ordersCount)+'</td><td>'+ciNumber(r.productsCount)+'</td><td>'+esc(r.last?thDate(r.last):'ไม่ระบุ')+'</td><td><span class="ci-status '+(r.ordersCount>1?'repeat':'once')+'">'+(r.ordersCount>1?'สั่งซ้ำ':'สั่งครั้งเดียว')+'</span></td></tr>').join(''):'<tr><td colspan="5" class="ci-detail-empty">ยังไม่มีลูกค้าในช่วงที่เลือก</td></tr>')+'</tbody>';
+    $('ciDetailTable').querySelectorAll('[data-ci-customer]').forEach(b=>b.onclick=()=>ciOpenDetail('customer',b.dataset.ciCustomer,back));
+  }
+  function ciOpenKpi(kind){
+    if(!customerInsightsVisible)return;
+    const report=customerInsightsVisible.report,s=report.stats,scope=ciDetailScope(),dialog=$('ciDetail');
+    if(kind==='orders'){
+      ciPrepareDetail('ออเดอร์ลูกค้าทั้งหมด',ciNumber(s.orders)+' ออเดอร์ · '+scope,'','นับออเดอร์เดิมครั้งเดียว แม้ทำงานต่อหลายวัน · ไม่รวมงานผลิตเก็บสต๊อก');
+      const rows=report.orders.slice().sort((a,b)=>b.date.localeCompare(a.date)||a.buyer.localeCompare(b.buyer,'th'));
+      $('ciDetailTable').innerHTML='<thead><tr><th>วันที่ออเดอร์</th><th>ลูกค้า</th><th>สินค้า</th><th>แพ็คที่สั่ง</th><th>จำนวนสินค้า</th></tr></thead><tbody>'+(rows.length?rows.map(x=>'<tr><td>'+esc(x.date?thDate(x.date):'ไม่ระบุ')+'</td><td>'+esc(x.buyer)+'</td><td>'+esc(x.product)+'</td><td>'+(x.packs==null?'ไม่ระบุ':ciNumber(x.packs,2))+'</td><td>'+(x.pieces==null?'ไม่ระบุ':ciNumber(x.pieces)+(x.bulk?' ก้อน':' ชิ้น/ใบ'))+'</td></tr>').join(''):'<tr><td colspan="5" class="ci-detail-empty">ยังไม่มีออเดอร์ในช่วงที่เลือก</td></tr>')+'</tbody>';
+    }else if(kind==='customers'||kind==='returning'||kind==='repeatPct'){
+      const repeat=kind==='returning',pct=kind==='repeatPct',single=s.customers-s.returning;
+      const summary=pct?'<div class="ci-ratio"><strong>'+ciNumber(s.repeatPct,1)+'%</strong><span>'+(s.customers?'ลูกค้าสั่งซ้ำ '+ciNumber(s.returning)+' ÷ ลูกค้าทั้งหมด '+ciNumber(s.customers)+' × 100':'ยังไม่มีลูกค้าในช่วงที่เลือก')+'</span></div><div class="ci-ratio-bar" aria-hidden="true"><span style="width:'+s.repeatPct+'%"></span></div><div class="ci-ratio-legend"><span>สั่งซ้ำ <b>'+ciNumber(s.returning)+' เจ้า</b></span><span>สั่งครั้งเดียว <b>'+ciNumber(single)+' เจ้า</b></span></div>':'';
+      ciPrepareDetail(pct?'ที่มาของสัดส่วนลูกค้าสั่งซ้ำ':repeat?'ลูกค้าที่สั่งซ้ำ':'รายชื่อลูกค้าทั้งหมด',(pct?ciNumber(s.returning)+' จาก '+ciNumber(s.customers)+' ลูกค้า':ciNumber(repeat?s.returning:s.customers)+' ลูกค้า')+' · '+scope,summary,'สั่งซ้ำ = มีอย่างน้อย 2 ออเดอร์ในช่วงและประเภทสินค้าที่เลือก · คลิกชื่อลูกค้าเพื่อดูออเดอร์'+(pct&&!s.customers?' · ยังไม่มีลูกค้า จึงแสดง 0%':''));
+      ciCustomerTable(report.customers.filter(r=>!repeat||r.ordersCount>1),kind);
+    }else return;
+    if(!dialog.open)dialog.showModal();
+  }
+  function ciOpenDetail(kind,key,back){
     if(!customerInsightsVisible)return;const r=(kind==='customer'?customerInsightsVisible.report.customers:customerInsightsVisible.report.products).find(x=>x.key===key);if(!r)return;
-    const dialog=$('ciDetail');$('ciDetailTitle').textContent=r.label;
-    $('ciDetailSubtitle').textContent=kind==='customer'?r.ordersCount+' ออเดอร์ · '+r.productsCount+' สินค้า':r.category+' · '+r.buyersCount+' ลูกค้า · '+(customerInsightsView.source==='shipped'?'ยอดส่งจริง':'ยอดสั่ง');
+    const dialog=$('ciDetail');
+    ciPrepareDetail(r.label,(kind==='customer'?r.ordersCount+' ออเดอร์ · '+r.productsCount+' สินค้า':r.category+' · '+r.buyersCount+' ลูกค้า · '+(customerInsightsView.source==='shipped'?'ยอดส่งจริง':'ยอดสั่ง'))+' · '+ciDetailScope(),'','มูลค่าที่แสดงเป็นค่าประเมินจากราคาขายที่ตั้งไว้',back);
     const rows=r.records.slice().sort((a,b)=>b.date.localeCompare(a.date));
     $('ciDetailTable').innerHTML='<thead><tr><th>วันที่</th><th>'+(kind==='customer'?'สินค้า':'ลูกค้า')+'</th><th>แพ็ค</th><th>จำนวนสินค้า</th><th>มูลค่าประเมิน</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.date?thDate(x.date):'ไม่ระบุ')+'</td><td>'+esc(kind==='customer'?x.product:x.buyer)+'</td><td>'+(x.packs==null?'—':ciNumber(x.packs,2))+'</td><td>'+(x.pieces==null?'—':ciNumber(x.pieces)+(x.bulk?' ก้อน':' ชิ้น'))+'</td><td>'+(x.value==null?'ยังไม่มีราคา':'≈ '+ciNumber(x.value,2))+'</td></tr>').join('')+'</tbody>';
     if(!dialog.open)dialog.showModal();
@@ -1499,7 +1551,8 @@ window.WPDAUTH = {
     $('ciProductTitle').textContent=view.productMetric==='value'?'สินค้ามูลค่าประเมินสูง':view.source==='shipped'?'สินค้าที่ส่งมากที่สุด':'สินค้าที่สั่งมากที่สุด';
     const scope=view.from||view.to?(view.from?thDate(view.from):'เริ่มมีข้อมูล')+' – '+(view.to?thDate(view.to):'ล่าสุด'):'ข้อมูลทั้งหมดในระบบ';
     $('ciScope').textContent=scope+(view.category?' · '+view.category:' · ทุกประเภทสินค้า');
-    $('ciKpis').innerHTML=[['ออเดอร์ลูกค้า',ciNumber(report.stats.orders),'นับออเดอร์ไม่ซ้ำ'],['ลูกค้า',ciNumber(report.stats.customers),'รวมชื่อที่ยืนยันแล้ว'],['ลูกค้าสั่งซ้ำ',ciNumber(report.stats.returning),'มีอย่างน้อย 2 ออเดอร์ในช่วงนี้'],['สัดส่วนลูกค้าสั่งซ้ำ',ciNumber(report.stats.repeatPct,1)+'%','จากชื่อลูกค้าในช่วงที่เลือก']].map(([t,v,n])=>'<div class="ci-kpi"><span>'+t+'</span><strong>'+v+'</strong><small>'+n+'</small></div>').join('');
+    $('ciKpis').innerHTML=[['orders','ออเดอร์ลูกค้า',ciNumber(report.stats.orders),'นับออเดอร์ไม่ซ้ำ'],['customers','ลูกค้า',ciNumber(report.stats.customers),'รวมชื่อที่ยืนยันแล้ว'],['returning','ลูกค้าสั่งซ้ำ',ciNumber(report.stats.returning),'มีอย่างน้อย 2 ออเดอร์ในช่วงนี้'],['repeatPct','สัดส่วนลูกค้าสั่งซ้ำ',ciNumber(report.stats.repeatPct,1)+'%','จากชื่อลูกค้าในช่วงที่เลือก']].map(([k,t,v,n])=>'<button type="button" class="ci-kpi ci-kpi-'+k+'" data-ci-kpi="'+k+'" aria-haspopup="dialog" aria-controls="ciDetail" aria-label="ดูรายละเอียด'+t+' '+v+'"><span>'+t+'</span><strong>'+v+'</strong><small>'+n+'</small><span class="ci-kpi-action">ดูรายละเอียด <span aria-hidden="true">→</span></span></button>').join('');
+    $('ciKpis').querySelectorAll('[data-ci-kpi]').forEach(b=>b.onclick=()=>ciOpenKpi(b.dataset.ciKpi));
     const lead=buyers[0];$('ciCustomerLead').innerHTML=lead?'<b>'+esc(lead.label)+'</b><span>'+ciValue(lead.amount,view.customerMetric)+' '+ciUnit(view.customerMetric)+' · '+ciNumber(lead.share,1)+'% ของ'+(view.customerMetric==='value'?'มูลค่าที่มีราคา':'ออเดอร์ทั้งหมด')+'</span>':'<span>ยังไม่มีข้อมูลในช่วงนี้</span>';
     $('ciCustomerChart').innerHTML=ciChart(buyers,view.customerMetric,'customer');
     $('ciCustomerFoot').textContent='แสดง '+Math.min(10,buyers.length)+' จาก '+buyers.length+' ลูกค้า · งานเดิมทำต่อหลายวันนับเป็นออเดอร์เดียว';

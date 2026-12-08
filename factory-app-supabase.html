@@ -2143,7 +2143,10 @@ window.WPDAUTH = {
       for(const l of lines||[]){const d=desc.get(l.orderId),t=epoch(l.time);if(!d||!Number.isFinite(t)||t>now)continue;
         const qty=+l.piecesPerPack>0?+l.piecesPerPack:d.ppp;if(qty>0)made.set(l.orderId,(made.get(l.orderId)||0)+qty);
         const side=rowSide(l)||d.side;
-        if(qty>0&&day(t)===day(now)&&side===d.side){const p=todayProgress.get(l.orderId)||{first:t,last:t,count:0};p.first=Math.min(p.first,t);p.last=Math.max(p.last,t);p.count++;todayProgress.set(l.orderId,p);}
+        if(qty>0&&day(t)===day(now)&&side===d.side){
+          const p=todayProgress.get(l.orderId)||{first:t,last:t,count:0,pieces:0,firstPieces:qty};
+          if(t<p.first){p.first=t;p.firstPieces=qty;}p.last=Math.max(p.last,t);p.count++;p.pieces+=qty;todayProgress.set(l.orderId,p);
+        }
         if(d.kind==='ปิกนิก'||t<now-90*DAY||!(qty>0))continue;
         const k=l.orderId+'|'+side+'|'+day(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({l,t,qty,d:{...d,side}});
       }
@@ -2175,12 +2178,20 @@ window.WPDAUTH = {
       if(!(d.ppp>0))return {reason:'ตั้งจำนวนชิ้นต่อแพ็คก่อน จึงคำนวณเวลาได้'};
       const remaining=Math.max(0,target-made);if(!remaining)return {remaining:0,minutes:0,complete:true};
       const progress=idx.todayProgress.get(o.id),reference=idx.references.get(referenceKey(d));
-      const evidence=reference?{perPack:reference.secondsPerPiece*d.ppp/60,basis:'ค่าเฉลี่ยวันผลิตงานรหัสเดียวกัน',samples:reference.samples,days:reference.days,dailyRates:reference.dailyRates}:{};
+      const evidence=reference?{perPack:reference.secondsPerPiece*d.ppp/60,basis:'ค่าเฉลี่ยวันผลิตงานรหัสเดียวกัน',rateSource:'history',samples:reference.samples,days:reference.days,dailyRates:reference.dailyRates}:{};
       if(!progress)return {...evidence,remaining,remainingPacks:remaining/d.ppp,awaitingFirst:true,reason:'รอแพ็คแรกวันนี้ จึงเริ่มคำนวณเวลาคาดเสร็จ'};
       if(reference){
         return {...evidence,remaining,remainingPacks:remaining/d.ppp,minutes:remaining*reference.secondsPerPiece/60,firstTime:progress.first,lastTime:progress.last};
       }
-      return {remaining,remainingPacks:remaining/d.ppp,firstTime:progress.first,lastTime:progress.last,reason:'ข้อมูลวันผลิตย้อนหลังของงานรหัสเดียวกันยังไม่พอ'};
+      const own=idx.desc.get(o.id),sameJob=own&&referenceKey(own)===referenceKey(d),observedPieces=progress.pieces-progress.firstPieces;
+      const observedSeconds=(progress.last-progress.first)/1000-pauseSeconds(idx.pauses,progress.first,progress.last,d.side,d.id);
+      if(sameJob&&observedPieces>0&&observedSeconds>=10){
+        const secondsPerPiece=observedSeconds/observedPieces;
+        return {remaining,remainingPacks:remaining/d.ppp,minutes:remaining*secondsPerPiece/60,firstTime:progress.first,lastTime:progress.last,
+          perPack:secondsPerPiece*d.ppp/60,basis:'ความเร็วที่ผลิตจริงวันนี้',rateSource:'today',samples:progress.count-1,days:1,todayPacks:progress.count,observedPieces,observedSeconds};
+      }
+      return {remaining,remainingPacks:remaining/d.ppp,firstTime:progress.first,lastTime:progress.last,awaitingRate:!!sameJob,rateShort:progress.count>1,
+        reason:!sameJob?'ข้อมูลวันผลิตย้อนหลังของงานรหัสเดียวกันยังไม่พอ':progress.count<2?'รอแพ็คถัดไป เพื่อคำนวณจากเวลาที่ผลิตจริงวันนี้':'ช่วงเวลาหลังแพ็คแรกยังสั้นเกินไป รอเวลาผลิตเพิ่ม'};
     }
     function plan(idx,orders,queue,now,sideOf,kindOf,paused){
       const result=new Map(),queued=new Set(queue.map(o=>o.id));
@@ -2228,7 +2239,7 @@ window.WPDAUTH = {
     if(e.complete)return opening+'<b>ผลิตครบจำนวนสั่งแล้ว</b></div>';
     const title=e.finish?(e.overdue?'เลยเวลาคาดเดิม ':'คาดเสร็จ ')+productionEtaDate(e.finish):(e.wait||e.reason||'ยังคำนวณเวลาเสร็จไม่ได้');
     const left=e.remaining!=null?'เหลือ '+Math.ceil(e.remainingPacks*10)/10+(Number.isInteger(e.remainingPacks)?' แพ็ค (':' แพ็คเทียบเท่า (')+e.remaining+' ชิ้น)':'';
-    const pace=Number.isFinite(e.perPack)?'อิง'+e.basis+' · '+e.perPack.toFixed(1)+' นาที/แพ็ค · '+e.samples+' ช่วงบันทึกใน '+e.days+' วัน':'';
+    const pace=Number.isFinite(e.perPack)?'อิง'+e.basis+' · '+e.perPack.toFixed(1)+' นาที/แพ็ค · '+(e.rateSource==='today'?e.todayPacks+' แพ็ควันนี้ · หักเวลาพักที่บันทึกจริง':e.samples+' ช่วงบันทึกใน '+e.days+' วัน'):'';
     return opening+'<b>'+esc(title)+'</b>'+(left?'<div>'+esc(left)+'</div>':'')+(e.firstTime?'<div>แพ็คแรกวันนี้ '+esc(productionEtaDate(e.firstTime))+'</div>':'')+(e.overdue?'<div class="eta-note">ยังไม่ครบจำนวน · อัปเดตจากแพ็คถัดไปที่บันทึกจริง</div>':'')+
       (pace?'<div class="eta-note">'+esc(pace)+'</div>':'')+(e.wait&&e.finish?'<div>'+esc(e.wait)+'</div>':'')+'</div>';
   }
@@ -2240,10 +2251,10 @@ window.WPDAUTH = {
     const e=forecasts.get(o.id),open='<div class="noweta" data-eta-view="progress" data-eta-order="'+esc(o.id)+'">';
     if(!e)return open+'<div class="noweta-label">ยังคำนวณไม่ได้</div></div>';
     if(e.complete)return open+'<div class="noweta-label">ผลิตครบแล้ว</div></div>';
-    if(!e.finish)return open+'<div class="noweta-label">'+esc(e.awaitingFirst?'รอแพ็คแรก':e.paused?'พักงาน':e.wait?'รอทำต่อ':'ยังคำนวณไม่ได้')+'</div></div>';
+    if(!e.finish)return open+'<div class="noweta-label">'+esc(e.awaitingFirst?'รอแพ็คแรก':e.paused?'พักงาน':e.wait?'รอทำต่อ':e.awaitingRate?(e.rateShort?'รอเวลาผลิตเพิ่ม':'รอแพ็คถัดไป'):'ยังคำนวณไม่ได้')+'</div></div>';
     const d=new Date(Math.ceil(e.finish/60000)*60000),clock=d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
     const date=productionEtaDate(e.finish).startsWith('วันนี้ ')?'วันนี้':d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit'});
-    return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div></div>';
+    return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div>'+(e.rateSource==='today'?'<div class="noweta-date">อิงงานวันนี้</div>':'')+'</div>';
   }
 
   const CALC = {

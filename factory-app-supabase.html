@@ -183,7 +183,176 @@ const CustomerCaseStock=(()=>{
 })();
 </script>
 <style id="end-shift-style">#fr .bigbtn.shift{background:#5d91d4;color:#081e3b;border-color:#3f70ad;box-shadow:0 5px 0 #365f91}#fr .bigbtn:disabled{opacity:.45;cursor:default}#shiftCarryBox{border:1px solid #6893ce;background:var(--surface,#fff)}.shift-resume-row{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:10px 0}.shift-resume-row+.shift-resume-row{border-top:1px solid var(--line,#dce3e8)}@media(max-width:650px){#fr .bigactions{flex-wrap:wrap}#fr #btnEndShift{order:3;flex-basis:100%}.shift-resume-row{align-items:stretch;flex-direction:column}}</style>
-<style id="production-eta-style">#fr .order-eta{margin:10px 0;padding:10px 12px;border:1px solid var(--border,#37414c);border-radius:10px;font-size:14px;line-height:1.5}#fr .order-eta b{color:var(--accent2,#ff8b32)}#fr .eta-note{font-size:12px;color:var(--dim);margin-top:3px}#fr .qtx .order-eta{font-size:13px;white-space:normal}</style><style id="production-eta-progress-style">#fr .nowprogress{width:120px;flex:none;text-align:center}#fr .nowprogress .nowring{margin:0 auto}#fr .noweta{margin-top:9px;text-align:center;line-height:1.3}#fr .noweta-label{font-size:11px;color:var(--dim)}#fr .noweta strong{display:block;font:600 17px Kanit,sans-serif;color:var(--accent2)}#fr .noweta-date{font-size:11px;color:var(--dim);margin-top:1px}@media(max-width:540px){#fr .nowprogress{width:100px}#fr .noweta strong{font-size:16px}}</style></head>
+<style id="production-eta-style">#fr .order-eta{margin:10px 0;padding:10px 12px;border:1px solid var(--border,#37414c);border-radius:10px;font-size:14px;line-height:1.5}#fr .order-eta b{color:var(--accent2,#ff8b32)}#fr .eta-note{font-size:12px;color:var(--dim);margin-top:3px}#fr .qtx .order-eta{font-size:13px;white-space:normal}</style><style id="production-eta-progress-style">#fr .nowprogress{width:120px;flex:none;text-align:center}#fr .nowprogress .nowring{margin:0 auto}#fr .noweta{margin-top:9px;text-align:center;line-height:1.3}#fr .noweta-label{font-size:11px;color:var(--dim)}#fr .noweta strong{display:block;font:600 17px Kanit,sans-serif;color:var(--accent2)}#fr .noweta-date{font-size:11px;color:var(--dim);margin-top:1px}@media(max-width:540px){#fr .nowprogress{width:100px}#fr .noweta strong{font-size:16px}}</style><style id="order-finder-style">#fr #orderFindFilters{scroll-margin-top:120px}
+#fr .order-find-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+#fr .order-find-heading .pgtitle{margin-bottom:0}
+#fr .order-find-heading button{margin:0;flex:none;min-height:44px}
+#fr .order-find-search{display:flex;gap:10px;align-items:center}
+#fr .order-find-search input{flex:1;min-width:0;margin:0}
+#fr .order-find-search button{margin:0;white-space:nowrap}
+#fr .order-find-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#fr .order-find-status{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#fr .order-find-status button{border:1px solid var(--border);background:var(--panel2);color:var(--text);font:inherit;font-size:14px;padding:9px 13px;border-radius:9px;cursor:pointer;min-height:44px}
+#fr .order-find-status button span{display:inline-block;margin-left:8px;font-variant-numeric:tabular-nums;opacity:.8}
+#fr .order-find-status button[aria-pressed="true"]{border-color:var(--accent);background:var(--w-tint-accent);color:var(--accent2);font-weight:600}
+#fr .order-find-status button:focus-visible,#fr .order-finder-pager button:focus-visible,#fr .order-result>summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#fr .order-finder-pager{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--dim)}
+#fr .order-finder-pager>div{display:flex;gap:12px;align-items:center}
+#fr .order-finder-pager button{font:inherit;min-height:44px;padding:9px 13px;border-radius:9px;border:1px solid var(--border);color:var(--text);background:var(--panel2);cursor:pointer}
+#fr .order-finder-pager button:disabled{opacity:.4;cursor:default}
+#fr #orderResultsTitle{scroll-margin-top:125px}
+#fr .order-result{grid-column:1/-1;border:1px solid var(--border);border-radius:12px;background:var(--panel);min-width:0;overflow:hidden}
+#fr .order-result>summary{display:flex;justify-content:space-between;gap:20px;align-items:center;list-style:none;padding:15px 17px;cursor:pointer}
+#fr .order-result>summary::-webkit-details-marker{display:none}
+#fr .order-result>summary:hover{background:var(--panel2)}
+#fr .order-result-name{flex:1;min-width:0}
+#fr .order-result-name b{display:block;color:var(--text);font:500 16px Kanit,sans-serif;overflow-wrap:anywhere}
+#fr .order-result-name>span{display:block;font-size:14px;color:var(--accent2);overflow-wrap:anywhere;margin:3px 0}
+#fr .order-result-name small{display:block;color:var(--dim);font-size:12px}
+#fr .order-result-meta{text-align:right;flex:none;color:var(--dim);font-size:12px}
+#fr .order-result-meta strong{display:block;color:var(--text);font-size:14px;font-weight:500;margin:6px 0}
+#fr .order-result-meta .order-result-action{color:var(--blue);display:block;margin-top:5px}
+#fr .order-result .ocard.fin{opacity:1;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none}
+#fr .order-result[open]>summary{background:var(--panel2)}
+#fr #specLibraryFold>summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;color:var(--text);font:500 16px Kanit,sans-serif}
+#fr #specLibCount{font:13px Sarabun,sans-serif;color:var(--dim)}
+#fr #specLibraryFold>p{font-size:13px;color:var(--dim);margin:12px 0}
+@media(max-width:600px){#fr .order-find-search{flex-wrap:wrap}#fr .order-find-search input{flex-basis:100%}#fr .order-find-selects{gap:10px}#fr .order-find-status{gap:6px}#fr .order-find-status button{padding:9px 10px;font-size:13px}#fr .order-result>summary{gap:10px;padding:13px}#fr .order-result-meta{max-width:125px}#fr .order-finder-pager>div{width:100%;justify-content:space-between}}
+</style><style id="order-repeat-style">#fr #orderCreateCard{scroll-margin-top:125px}#fr .order-repeat-banner{padding:15px;border:1px solid var(--accent);border-radius:12px;background:var(--w-tint-accent);margin:12px 0}#fr .order-repeat-banner[hidden]{display:none!important}#fr .order-repeat-banner>strong{display:block;color:var(--accent2);font-size:16px}#fr .order-repeat-banner>span,#fr .order-repeat-banner>p{display:block;font-size:13px;color:var(--dim);line-height:1.6;margin:7px 0}#fr .order-result-meta .order-repeat-shortcut{margin:5px 0;min-height:44px;font-size:13px;padding:8px 12px}</style><style id="order-workspace-style">/* Design workflow informed by unslop, Damir Sokolovsky (@heydamir), CC BY 4.0. */
+#fr[data-order-workspace] .topbar{padding:12px 24px;box-shadow:none}
+#fr[data-order-workspace] .topbar h1{font-size:18px}
+#fr[data-order-workspace] .topbar>.chip{display:none}
+#fr[data-order-workspace] .topbar .sub{font-size:12px;margin-top:4px}
+#fr[data-order-workspace] .content{max-width:1440px;padding:16px 24px 32px}
+#fr[data-order-workspace] #departmentBar{padding:8px 0!important;margin:0 0 20px!important;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;box-shadow:none;min-height:48px;font-size:13px}
+#fr[data-order-workspace] #departmentBar b{font-weight:400;color:var(--dim)}
+#fr[data-order-workspace] #departmentBar button{margin:0;box-shadow:none;border:1px solid var(--border);border-radius:8px;min-height:44px;padding:8px 12px;font-size:13px;background:var(--panel);color:var(--text)}
+#fr[data-order-workspace] #departmentBar button:not(.sec){border-color:var(--accent);color:var(--accent2);background:var(--w-tint-accent)}
+#fr[data-order-workspace] #shiftCarryBox{display:none!important}
+#fr #p-order{scroll-margin-top:16px}
+#fr #p-order .ow-header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0 0 16px}
+#fr #p-order .ow-header h2{font:500 28px/1.25 Kanit,sans-serif;margin:0;color:var(--text)}
+#fr #p-order .ow-header p{margin:0;color:var(--dim);font-size:13px}
+#fr #p-order .ow-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:24px}
+#fr #p-order .ow-tabs button{font:500 15px Sarabun,sans-serif;color:var(--dim);border:0;border-bottom:2px solid transparent;background:transparent;min-height:48px;padding:12px 0;cursor:pointer;white-space:nowrap}
+#fr #p-order .ow-tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+#fr #p-order [data-order-pane][hidden],#fr #p-order [hidden]{display:none!important}
+#fr #p-order button,#fr #p-order input,#fr #p-order select,#fr #p-order summary{font-variant-numeric:tabular-nums}
+#fr #p-order button:focus-visible,#fr #p-order summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+#fr #p-order .card{box-shadow:none;border-radius:12px;padding:20px;margin-bottom:20px}
+#fr #p-order button.btn{box-shadow:none;border-radius:8px;min-height:44px;padding:10px 16px;font-size:14px;font-weight:500;transform:none}
+#fr #p-order button.btn.sec{background:var(--panel2);border:1px solid var(--border);color:var(--text)}
+#fr #p-order button.btn.dg{background:transparent;box-shadow:none;color:var(--red);border:1px solid var(--border)}
+#fr #p-order .ow-work-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);gap:20px;align-items:start}
+#fr #p-order .nowcard{display:flex;gap:20px;align-items:center;padding:24px;margin:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:none;min-height:264px}
+#fr #p-order .nowl{min-width:0;flex:1}
+#fr #p-order .nowtag{font:400 12px Sarabun,sans-serif;color:var(--dim);margin-bottom:12px}
+#fr #p-order .nowdot{width:6px;height:6px;background:var(--accent);box-shadow:none;animation:none}
+#fr #p-order .nowcust{font:500 28px/1.3 Kanit,sans-serif;margin:0 0 8px;overflow-wrap:anywhere}
+#fr #p-order .nowcode{font-size:14px;line-height:1.5;color:var(--dim);margin:0;overflow-wrap:anywhere}
+#fr #p-order .nowcnt{font:400 16px Sarabun,sans-serif;margin:16px 0;color:var(--dim)}
+#fr #p-order .nowcnt b{font:500 36px/1 Kanit,sans-serif;color:var(--text);margin-right:4px}
+#fr #p-order .nowprogress{width:104px;flex:none}
+#fr #p-order .nowring{width:96px;height:96px;box-shadow:none}
+#fr #p-order .nowring .nowpct{font:500 22px Kanit,sans-serif}
+#fr #p-order .noweta{margin-top:12px}
+#fr #p-order .noweta strong{font:500 20px Kanit,sans-serif;color:var(--accent2)}
+#fr #p-order .noweta-label,#fr #p-order .noweta-date{font-size:12px;color:var(--dim)}
+#fr #p-order .nowcard.idle{display:block;min-height:180px;font-size:16px;color:var(--dim);line-height:1.7}
+#fr #p-order .ow-queue-card{margin:0;padding:20px}
+#fr #p-order .ow-queue-head{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+#fr #p-order .ow-queue-head h3{font:500 18px Kanit,sans-serif;margin:0}
+#fr #p-order .ow-queue-head>span{font-size:12px;color:var(--dim)}
+#fr #p-order .ow-qrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px 12px;padding:16px 0;border-bottom:1px solid var(--border);align-items:start}
+#fr #p-order .ow-qnum{font:500 16px Kanit,sans-serif;color:var(--accent2);line-height:28px;text-align:center}
+#fr #p-order .ow-qtext b{font:500 15px/1.4 Kanit,sans-serif;display:block;overflow-wrap:anywhere}
+#fr #p-order .ow-qtext>span{font-size:13px;line-height:1.5;display:block;color:var(--dim);margin:4px 0;overflow-wrap:anywhere}
+#fr #p-order .ow-qtext small{display:block;font-size:12px;color:var(--dim)}
+#fr #p-order .ow-qaction .btn{margin:0;font-size:13px;padding:8px 12px;min-height:44px}
+#fr #p-order .ow-qdetail{grid-column:2/-1;color:var(--dim);font-size:12px}
+#fr #p-order .ow-qdetail>summary{cursor:pointer;padding:4px 0;min-height:44px;color:var(--dim)}
+#fr #p-order .ow-qdetail>summary.ow-qneed{color:var(--yellow)}
+#fr #p-order .ow-qdetail-body{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:8px}
+#fr #p-order .ow-qbuttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#fr #p-order .ow-qbuttons .btn{margin:0;font-size:12px;padding:8px 12px;min-height:44px}
+#fr #p-order .ow-qdetail .bdg{border-radius:4px;font-size:12px;padding:2px 4px;box-shadow:none;display:inline-block;margin:2px}
+#fr #p-order .ow-qdetail .order-eta{padding:12px;font-size:12px;margin:12px 0 0;background:var(--panel);border-radius:8px}
+#fr #p-order .ow-queue-foot{font-size:12px;color:var(--dim);line-height:1.6;margin-top:12px}
+#fr #p-order .ow-text-button{background:none;border:0;color:var(--dim);font:14px Sarabun,sans-serif;cursor:pointer;min-height:44px;padding:12px 0;text-decoration:underline;text-underline-offset:4px}
+#fr #p-order #orderWorkspaceHeld{border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-top:20px;background:var(--panel)}
+#fr #p-order #orderWorkspaceHeld>summary{cursor:pointer;font-size:14px;color:var(--text);min-height:44px;display:flex;align-items:center}
+#fr #p-order #specLibraryFold>summary{min-height:44px;align-items:center}
+#fr #p-order #orderWorkspaceHeldCount{font-size:12px;color:var(--dim);margin-left:8px}
+#fr #p-order .ow-held-row{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid var(--border);margin-top:12px;align-items:center}
+#fr #p-order .ow-held-row b,#fr #p-order .ow-held-row span,#fr #p-order .ow-held-row small{display:block;font-size:14px;line-height:1.6}
+#fr #p-order .ow-held-row span,#fr #p-order .ow-held-row small{color:var(--dim);font-size:12px}
+#fr #p-order #orderFindFilters{scroll-margin-top:16px}
+#fr #p-order .order-find-search input{min-height:48px;border-radius:8px}
+#fr #p-order .order-find-selects{gap:16px}
+#fr #p-order .order-find-status{gap:8px}
+#fr #p-order .order-find-status button{font-size:13px;min-height:44px;border-radius:8px;padding:8px 12px}
+#fr #p-order #ordGrid{display:flex;flex-direction:column;gap:8px}
+#fr #p-order .order-result>summary{padding:16px;gap:16px}
+#fr #p-order .order-result-name b{font-size:16px;font-weight:500}
+#fr #p-order .order-result-name>span{font-size:14px;color:var(--dim);margin:4px 0}
+#fr #p-order .order-result-name small{font-size:12px;color:var(--dim)}
+#fr #p-order .order-result-meta{display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:none;font-size:12px}
+#fr #p-order .order-result-meta>strong{font-size:14px;margin:0;font-weight:500;white-space:nowrap}
+#fr #p-order .order-result-meta .order-result-action{font-size:12px;margin:0;white-space:nowrap;color:var(--dim)}
+#fr #p-order .order-result-meta .order-repeat-shortcut{background:var(--panel2);color:var(--text);border:1px solid var(--border);font-size:13px;padding:8px 12px;margin:0;min-height:44px}
+#fr #p-order .order-result .ocard{border:0;border-top:1px solid var(--border);border-radius:0;background:var(--panel2);padding:20px}
+#fr #p-order .ow-state{font-size:12px;color:var(--dim);white-space:nowrap}
+#fr #p-order .order-finder-pager{font-size:12px;margin-top:16px}
+#fr #p-order #orderCreateCard{max-width:840px;margin:0;scroll-margin-top:16px}
+#fr #p-order #orderCreateCard h3{font:500 20px Kanit,sans-serif;margin:0 0 8px}
+#fr #p-order #orderCreateCard .ow-create-intro{font-size:13px;color:var(--dim);line-height:1.6;margin:0 0 20px}
+#fr #p-order #orderCreateCard input,#fr #p-order #orderCreateCard select{min-height:48px;font-size:15px;border-radius:8px}
+#fr #p-order #orderCreateCard label{font-size:13px;margin-top:16px}
+#fr #p-order #orderCreateCard .rf{gap:16px}
+#fr #p-order #btnAddOrder{width:auto;min-width:200px;margin-top:24px}
+#fr #p-order .order-repeat-banner{border-radius:8px;padding:16px;border-color:var(--border);background:var(--panel2);margin-bottom:20px}
+#fr #p-order .order-repeat-banner strong{color:var(--text);font-size:15px;font-weight:500}
+#fr #p-order .order-repeat-banner button{margin-top:8px}
+@media(max-width:1120px){#fr #p-order .ow-work-grid{grid-template-columns:1fr}#fr #p-order .nowcard{min-height:220px}#fr #p-order .ow-qrow{grid-template-columns:28px minmax(0,1fr) auto}}
+@media(max-width:700px){#fr[data-order-workspace] .content{padding:12px 16px 24px}#fr #p-order .ow-header{display:block}#fr #p-order .ow-header p{margin-top:8px}#fr #p-order .ow-tabs{gap:20px}#fr #p-order .ow-tabs button{font-size:14px}#fr #p-order .card,#fr #p-order .nowcard{padding:16px}#fr #p-order .nowcust{font-size:24px}#fr #p-order .nowprogress{width:96px}#fr #p-order .nowring{width:88px;height:88px}#fr #p-order .order-result-meta{flex-direction:column;gap:4px;min-width:110px}#fr #p-order .order-result-meta .ow-done-state{display:none}#fr #p-order .ow-held-row{align-items:flex-start;flex-direction:column}#fr #p-order .ow-qrow{gap:8px;padding:12px 0}#fr #p-order .ow-qaction .btn{padding:8px;min-width:64px}}
+@media(prefers-reduced-motion:reduce){#fr #p-order *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Color refinement: orange = in production, teal = next queue, amber = preparation. */
+#fr #p-order{--ow-orange:#a9440e;--ow-orange-soft:#fff0e3;--ow-orange-line:#eab58b;--ow-teal:#176a5b;--ow-teal-soft:#e7f5ef;--ow-teal-line:#a8cfc1;--ow-amber:#805710;--ow-amber-soft:#fff4da;--ow-amber-line:#d9c18a;--ow-start:#166b59;--ow-start-text:#fff;--ow-info:#286b9a;--ow-info-soft:#e9f3fc}
+html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#32271f;--ow-orange-line:#72503a;--ow-teal:#89d8c5;--ow-teal-soft:#1e302e;--ow-teal-line:#385c53;--ow-amber:#efcc7d;--ow-amber-soft:#322e22;--ow-amber-line:#65563a;--ow-start:#8bd8c5;--ow-start-text:#123c32;--ow-info:#9dcdf0;--ow-info-soft:#21303d}
+#fr #p-order .ow-header h2{position:relative;padding-left:16px}
+#fr #p-order .ow-header h2:before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:4px;border-radius:4px;background:var(--accent)}
+#fr #p-order .ow-tabs{gap:8px;padding-bottom:12px}
+#fr #p-order .ow-tabs button{padding:10px 16px;border:1px solid transparent;border-radius:8px;color:var(--dim)}
+#fr #p-order .ow-tabs button:hover{background:var(--panel2);color:var(--text)}
+#fr #p-order .ow-tabs button[aria-selected="true"]{background:var(--ow-orange-soft);border-color:var(--ow-orange-line);color:var(--ow-orange)}
+#fr #p-order .nowcard:not(.idle){border-color:var(--ow-orange-line);border-top:3px solid var(--accent)}
+#fr #p-order .nowtag{display:inline-flex;padding:6px 10px;border-radius:6px;background:var(--ow-orange-soft);color:var(--ow-orange);margin-bottom:16px}
+#fr #p-order .nowcnt b{color:var(--ow-orange)}
+#fr #p-order .noweta{padding:10px 4px;border-radius:8px;background:var(--ow-orange-soft)}
+#fr #p-order .noweta strong{color:var(--ow-orange)}
+#fr #p-order .ow-queue-card{border-color:var(--ow-teal-line);border-top:3px solid var(--ow-teal)}
+#fr #p-order .ow-queue-head{padding-bottom:12px;border-bottom:1px solid var(--border)}
+#fr #p-order .ow-queue-head h3{color:var(--ow-teal)}
+#fr #p-order .ow-qnum{background:var(--ow-teal-soft);color:var(--ow-teal);border-radius:6px;min-height:28px}
+#fr #p-order .ow-qaction .btn.sec{background:var(--ow-start);border-color:var(--ow-start);color:var(--ow-start-text)}
+#fr #p-order .ow-qaction .btn.sec:hover{filter:brightness(.94)}
+#fr #p-order .ow-qdetail>summary.ow-qneed{background:var(--ow-amber-soft);color:var(--ow-amber);border-radius:6px;padding:8px 12px;line-height:1.5}
+#fr #p-order .ow-qdetail[open]>summary{margin-bottom:8px}
+#fr #p-order #orderWorkspaceHeld{border-left:3px solid var(--ow-amber-line)}
+#fr #p-order #orderWorkspaceHeld>summary{color:var(--ow-amber)}
+#fr #p-order #orderWorkspaceHeldCount{background:var(--ow-amber-soft);color:var(--ow-amber);padding:4px 8px;border-radius:6px}
+#fr #p-order #orderFindFilters{border-top:3px solid var(--ow-info)}
+#fr #p-order .order-find-status button[aria-pressed="true"]{background:var(--ow-info-soft);border-color:var(--ow-info);color:var(--ow-info)}
+#fr #p-order .order-result[open]{border-color:var(--ow-info)}
+#fr #p-order .order-result-meta .order-repeat-shortcut{background:var(--ow-teal-soft);border-color:var(--ow-teal-line);color:var(--ow-teal)}
+#fr #p-order .ow-done-state{color:var(--ow-teal)}
+#fr #p-order #orderCreateCard{border-top:3px solid var(--ow-teal)}
+#fr #p-order #orderCreateCard h3{color:var(--ow-teal)}
+#fr #p-order .order-repeat-banner{background:var(--ow-teal-soft);border-color:var(--ow-teal-line)}
+#fr #p-order .order-repeat-banner strong{color:var(--ow-teal)}
+@media(max-width:700px){#fr #p-order .ow-tabs{gap:4px}#fr #p-order .ow-tabs button{padding:10px 12px}}
+</style></head>
 <body>
 <style>
   #fr, #fr * { box-sizing: border-box; }
@@ -864,28 +1033,29 @@ const CustomerCaseStock=(()=>{
     <!-- 1. ORDERS -->
     <div id="shiftCarryBox" class="card" data-wfold="no" style="display:none"></div>
       <div class="panel" id="p-order">
-      <h2 class="pgtitle">ออเดอร์</h2>
+      <header class="ow-header"><h2>ออเดอร์</h2><p id="orderWorkspaceScope"></p></header>
+      <nav class="ow-tabs" id="orderWorkspaceTabs" role="tablist" aria-label="งานออเดอร์"><button type="button" id="orderWorkTab" role="tab" data-order-workspace-tab="work" aria-controls="orderWorkPane" aria-selected="true">งานวันนี้</button><button type="button" id="orderFindJump" role="tab" data-order-workspace-tab="browse" aria-controls="orderBrowsePane" aria-selected="false" tabindex="-1">ค้นหา / สั่งซ้ำ</button><button type="button" id="orderCreateTab" role="tab" data-order-workspace-tab="create" aria-controls="orderCreatePane" aria-selected="false" tabindex="-1">เพิ่มออเดอร์</button></nav>
+      <section id="orderWorkPane" role="tabpanel" aria-labelledby="orderWorkTab" data-order-pane="work"><div class="ow-work-grid">
       <div id="nowBox"></div>
-      <div class="card">
-        <h3>📋 คิวผลิตรวม — หมอน / ใยแผ่น</h3>
+      <div class="card ow-queue-card"><header class="ow-queue-head"><h3>คิวผลิตถัดไป</h3><span id="orderWorkspaceQueueCount"></span></header>
         <div id="queueBox"></div>
       </div>
-      <div class="card">
-        <label style="margin-top:0;">ค้นหา — พิมพ์ชื่อลูกค้า รหัสงาน หรือชื่อใย</label>
-        <input id="qOrder" placeholder="เช่น ทรัพย์  หรือ  300*34  หรือ  15DHC">
-        <div class="sumline" id="qHint"></div>
+      </div><details id="orderWorkspaceHeld" hidden><summary>เก็บไว้ทำต่อ <span id="orderWorkspaceHeldCount"></span></summary><div id="orderWorkspaceHeldRows"></div></details><button type="button" class="ow-text-button" id="orderWorkspaceBrowseLink">ดูออเดอร์ที่ยังไม่เข้าคิว</button></section>
+      <section id="orderBrowsePane" role="tabpanel" aria-labelledby="orderFindJump" data-order-pane="browse" hidden><div class="card" id="orderFindFilters">
+        <label for="qOrder" style="margin-top:0;">ค้นหาออเดอร์ — ชื่อลูกค้า สินค้า ไซซ์ หรือชื่อใย</label>
+        <div class="order-find-search"><input type="search" id="qOrder" autocomplete="off" placeholder="เช่น คุณสมหมาย หรือ 500g 70x180"><button type="button" class="btn sec sm" id="orderClearFilters">ล้างตัวกรอง</button></div>
+        <div class="order-find-selects"><div><label for="orderCustomer">ลูกค้า</label><select id="orderCustomer"></select></div><div><label for="orderCategory">ประเภทสินค้า</label><select id="orderCategory"></select></div></div>
+        <div class="order-find-status" id="orderStatusFilters" role="group" aria-label="สถานะออเดอร์"><button type="button" data-order-status="open" aria-pressed="true">ยังไม่จบ<span>0</span></button><button type="button" data-order-status="done" aria-pressed="false">เสร็จแล้ว<span>0</span></button><button type="button" data-order-status="all" aria-pressed="false">ทั้งหมด<span>0</span></button></div>
+        <div class="sumline" id="qHint" role="status" aria-live="polite"></div>
       </div>
       <div class="card">
-        <h3>ออเดอร์ทั้งหมด</h3>
+        <h3 id="orderResultsTitle">รายการออเดอร์</h3>
         <div class="ordgrid" id="ordGrid"></div>
-        <div class="empty" id="ordEmpty" style="display:none;">ยังไม่มีออเดอร์ — เพิ่มด้านล่าง</div>
+        <div class="empty" id="ordEmpty" style="display:none;"></div><nav class="order-finder-pager" id="orderPager" aria-label="หน้าออเดอร์"></nav>
       </div>
-      <div class="card">
-        <h3>คลังสเปคลูกค้า — เคยทำแล้ว กดเปิดงานใหม่ได้เลย</h3>
-        <div id="specLib"></div>
-      </div>
-      <div class="card">
-        <h3>เพิ่มออเดอร์ใหม่</h3>
+      <details class="card" id="specLibraryFold"><summary>คลังสเปคลูกค้า <span id="specLibCount"></span></summary><p>เคยทำแล้ว เปิดออเดอร์ใหม่จากสเปคเดิมได้ · ค้นหาและกรองจากช่องด้านบน</p><div id="specLib"></div><nav class="order-finder-pager" id="specLibPager" aria-label="หน้าสเปคลูกค้า"></nav></details>
+      </section><section id="orderCreatePane" role="tabpanel" aria-labelledby="orderCreateTab" data-order-pane="create" hidden><div class="card" id="orderCreateCard">
+        <h3>เพิ่มออเดอร์ใหม่</h3><p class="ow-create-intro">กรอกลูกค้า สินค้า และจำนวนสั่ง · งานที่เคยทำเลือกสูตรเดิมให้ได้</p><div id="orderRepeatBanner" class="order-repeat-banner" hidden><strong>ลูกค้าสั่งซ้ำ — เปิดออเดอร์ใหม่</strong><span id="orderRepeatSource"></span><p>ใช้สูตรและ Standard จากใบที่เลือก · กรอกจำนวนสั่งรอบใหม่ · ยอดผลิตเริ่ม 0</p><button type="button" class="btn sec sm" id="orderRepeatCancel">ยกเลิกการสั่งซ้ำ</button></div>
         <div class="rf">
           <div><label>ชื่อลูกค้า</label><input id="nCust" list="dlCust" placeholder="ทรัพย์รุ่งเรือง"><datalist id="dlCust"></datalist></div>
           <div><label>รหัส/สเปคงาน</label><input id="nCode" list="dlCode" placeholder="ใย 300*34*46"><datalist id="dlCode"></datalist></div>
@@ -906,7 +1076,7 @@ const CustomerCaseStock=(()=>{
         </div>
         <label>ทำถึงเวลา (เตือนก่อน 5 นาที)</label><input id="nDue" type="datetime-local">
         <button class="btn w" id="btnAddOrder">เพิ่มออเดอร์</button>
-      </div>
+      </div></section>
     </div>
 
     <!-- 2. FEED FIBER -->
@@ -3046,7 +3216,7 @@ window.WPDAUTH = {
     if(LOCKED.indexOf(p)>=0 && !bossActive()){ askPin(()=>show(p)); return; }
     touchBoss();
     if(['feed','line','pic'].includes(current)&&!['feed','line','pic'].includes(p))departmentChoice=selectedDepartment();
-    current=p;
+    current=p;applyOrderWorkspace();
     const _panel = p==='pic' ? 'line' : p;   /* แท็บปิกนิกใช้หน้าท้ายไลน์ตัวเดิม (งาน = งานปิกนิกของจุดแพ็ค) */
     PANELS.forEach(x=>$('p-'+x).classList.toggle('show',x===_panel));
     lastLineOrder=undefined;
@@ -3150,12 +3320,112 @@ window.WPDAUTH = {
   }
 
   /* ---------- 1. ORDERS ---------- */
-  let query='';
-  function matchOrder(o,q){
-    if(!q) return true;
-    const hay=(o.customer+' '+o.code+' '+(o.fibers||[]).map(f=>f.name).join(' ')).toLowerCase();
-    return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
+  const orderWorkspaceView={mode:'work',fullQueue:false,queueOpen:new Set()};
+  const orderWorkspaceClean=s=>String(s||'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'');
+  function orderWorkspaceShow(mode,scroll=true){
+    if(!['work','browse','create'].includes(mode))return;
+    orderWorkspaceView.mode=mode;applyOrderWorkspace();
+    if(scroll&&current==='order')$('p-order').scrollIntoView({block:'start'});
   }
+  function applyOrderWorkspace(){
+    const root=$('fr'),page=$('p-order');if(!page)return;
+    if(current==='order')root.dataset.orderWorkspace=orderWorkspaceView.mode;else delete root.dataset.orderWorkspace;
+    page.querySelectorAll('[data-order-pane]').forEach(p=>p.hidden=p.dataset.orderPane!==orderWorkspaceView.mode);
+    const tabs=[...page.querySelectorAll('[data-order-workspace-tab]')];
+    tabs.forEach((b,i)=>{
+      const active=b.dataset.orderWorkspaceTab===orderWorkspaceView.mode;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;
+      b.onclick=()=>{orderWorkspaceShow(b.dataset.orderWorkspaceTab);if(b.dataset.orderWorkspaceTab==='create'&&!orderRepeatDraft)$('nCust').focus({preventScroll:true});};
+      b.onkeydown=e=>{let n=null;if(e.key==='ArrowRight')n=(i+1)%tabs.length;if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;if(e.key==='Home')n=0;if(e.key==='End')n=tabs.length-1;if(n!=null){e.preventDefault();tabs[n].click();tabs[n].focus({preventScroll:true});}};
+    });
+    const side=selectedDepartment(),open=S.orders.filter(o=>!isPicnic(o)&&fiberSide(o)===side&&o.status!=='done');
+    $('orderWorkspaceScope').textContent=departmentLabel(side)+' · '+open.length+' ออเดอร์ที่ยังไม่จบ';
+    $('orderWorkspaceQueueCount').textContent=queueList().length+' งาน · เรียงคิวร่วมสองฝั่ง';
+    $('orderWorkspaceBrowseLink').onclick=()=>{orderFindView.status='open';orderFindView.page=0;orderWorkspaceShow('browse');rOrders();};
+    if(current==='order')$('departmentBar').querySelectorAll('[data-department]').forEach(b=>b.textContent=orderWorkspaceClean(b.textContent).trim());
+  }
+  function renderOrderWorkspaceHeld(){
+    const rows=S.orders.filter(o=>!isPicnic(o)&&fiberSide(o)===selectedDepartment()&&isShiftPaused(o)),wrap=$('orderWorkspaceHeld');
+    wrap.hidden=!rows.length;$('orderWorkspaceHeldCount').textContent=rows.length+' งาน';
+    $('orderWorkspaceHeldRows').innerHTML=rows.map(o=>'<div class="ow-held-row"><div><b>'+esc(o.customer)+'</b><span>'+esc(o.code)+'</span><small>ผลิตแล้ว '+packsOf(o)+' / '+(o.orderedPacks||'—')+' แพ็ค · เลิกงาน '+esc(thDate(o.shiftPausedAt))+'</small></div><button type="button" class="btn sec sm" data-workspace-resume="'+esc(o.id)+'">ทำออเดอร์เดิมต่อ</button></div>').join('');
+    $('orderWorkspaceHeldRows').querySelectorAll('[data-workspace-resume]').forEach(b=>b.onclick=()=>resumeShiftOrder(b.dataset.workspaceResume));
+  }
+  function orderWorkspacePendingRow(o,card,packs,on,paused){
+    const state=paused?'เก็บไว้ทำต่อ':on?'กำลังผลิต':queuePos(o)?'คิวที่ '+queuePos(o):'ยังไม่เข้าคิว';
+    return '<details class="order-result" data-order-detail="'+esc(o.id)+'"'+(orderFindView.expanded.has(o.id)?' open':'')+'><summary><span class="order-result-name"><b>'+esc(o.customer)+'</b><span>'+esc(o.code)+'</span><small>'+esc(catLabel(o))+' · '+esc(departmentLabel(fiberSide(o)))+'</small></span><span class="order-result-meta"><span class="ow-state">'+state+'</span><strong>'+packs+' / '+(o.orderedPacks||'—')+' แพ็ค</strong><span class="order-result-action">รายละเอียด</span></span></summary>'+card+'</details>';
+  }
+
+  const RepeatOrder=(()=>{
+    const code=v=>String(v||'').trim().replace(/\s*[*×✕Xx]\s*(?=\d)/g,'x');
+    function snapshot(o,side,category){
+      const spec=JSON.parse(JSON.stringify(o.spec||{}));
+      for(const key of ['bagSackNo','bagSackNo2','packBagLotRef','packBagLotRef2'])spec[key]='';
+      return {sourceId:o.id,sourceDate:o.finishedAt||o.createdAt||o.startedAt||'',customer:String(o.customer||'').trim(),code:code(o.code),side,category,
+        productType:o.productType,picnicSize:o.picnicSize||null,recipeTargetKg:+o.recipeTargetKg||0,fibers:(o.fibers||[]).map(f=>({name:f.name,kg:f.kg})),spec};
+    }
+    function matches(draft,customer,name,side,category){return !!draft&&draft.customer===customer.trim()&&draft.code===code(name)&&draft.side===side&&draft.category===category;}
+    return {snapshot,matches};
+  })();
+  let orderRepeatDraft=null,orderAddBusy=false;
+  function clearOrderRepeatDraft(){
+    orderRepeatDraft=null;$('orderRepeatBanner').hidden=true;$('nPacks').required=false;$('btnAddOrder').textContent='เพิ่มออเดอร์';
+  }
+  function matchingOrderRepeat(c,k){
+    if(RepeatOrder.matches(orderRepeatDraft,c,k,$('nSide').value||selectedDepartment(),$('nType').value))return orderRepeatDraft;
+    if(orderRepeatDraft)clearOrderRepeatDraft();return null;
+  }
+  function prepareOrderRepeat(o){
+    if(!o)return;orderWorkspaceShow('create',false);
+    orderRepeatDraft=RepeatOrder.snapshot(o,fiberSide(o),prodCat(o));
+    $('nCust').value=orderRepeatDraft.customer;$('nCode').value=orderRepeatDraft.code;$('nType').value=orderRepeatDraft.category;
+    syncPicRow('nType','nPicRow');syncSideRow('nType','nSideRow','nSide',o.code);$('nSide').value=orderRepeatDraft.side;
+    $('nPacks').value='';$('nDue').value='';$('nPacks').required=true;
+    $('orderRepeatSource').textContent=o.customer+' — '+o.code+(orderRepeatDraft.sourceDate?' · ใบเดิม '+thDate(orderRepeatDraft.sourceDate):'');
+    $('orderRepeatBanner').hidden=false;$('btnAddOrder').textContent='เพิ่มออเดอร์สั่งซ้ำ';
+    checkMatch();$('orderCreateCard').scrollIntoView({block:'start'});$('nPacks').focus({preventScroll:true});
+  }
+
+  const OrderFinder=(()=>{
+    const normalize=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/(\d(?:\.\d+)?)\s*cm/g,'$1').replace(/[×*]/g,'x').replace(/[\\\s"'“”″]/g,'').replace(/gx(?=\d)/g,'g');
+    function matches(o,q){
+      const hay=normalize([o.customer,o.code,...(o.fibers||[]).map(f=>f.name)].join(' '));
+      return String(q||'').trim().split(/\s+/).filter(Boolean).every(w=>hay.includes(normalize(w)));
+    }
+    function select(orders,view,sideOf,kindOf,paused){
+      const own=orders.filter(o=>kindOf(o)!=='ปิกนิก'&&sideOf(o)===view.side);
+      const customers=[...new Set(own.map(o=>String(o.customer||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
+      const categories=[...new Set(own.map(kindOf))].sort((a,b)=>a.localeCompare(b,'th'));
+      const found=own.filter(o=>matches(o,view.query)&&(!view.customer||o.customer===view.customer)&&(!view.category||kindOf(o)===view.category));
+      const counts={open:found.filter(o=>o.status!=='done').length,done:found.filter(o=>o.status==='done').length,all:found.length};
+      const priority=o=>o.status==='done'?4:paused(o)?1:o.status==='active'?0:o.queue!=null?2:3;
+      const time=o=>String(o.status==='done'?(o.finishedAt||o.createdAt||o.startedAt||''):(o.createdAt||o.startedAt||''));
+      const list=found.filter(o=>view.status==='all'||(view.status==='done'?o.status==='done':o.status!=='done')).slice().sort((a,b)=>priority(a)-priority(b)||(priority(a)===2?(+a.queue)-(+b.queue):0)||time(b).localeCompare(time(a))||String(a.id||'').localeCompare(String(b.id||'')));
+      const pageSize=view.pageSize||12,pages=Math.max(1,Math.ceil(list.length/pageSize)),page=Math.max(0,Math.min(view.page||0,pages-1));
+      return {own,customers,categories,counts,total:list.length,page,pages,rows:list.slice(page*pageSize,(page+1)*pageSize)};
+    }
+    return {normalize,matches,select};
+  })();
+  const orderFindView={side:'',status:'open',customer:'',category:'',page:0,libPage:0,pageSize:12,expanded:new Set(),searchAuto:false};
+  function orderFindPager(id,page,total,change){
+    const el=$(id),size=orderFindView.pageSize,pages=Math.max(1,Math.ceil(total/size));
+    el.innerHTML=total?'<span>แสดง '+(page*size+1)+'–'+Math.min((page+1)*size,total)+' จาก '+total+' รายการ</span>'+(pages>1?'<div><button type="button" data-order-page="prev"'+(page===0?' disabled':'')+'>← ก่อนหน้า</button><span>หน้า '+(page+1)+' / '+pages+'</span><button type="button" data-order-page="next"'+(page>=pages-1?' disabled':'')+'>ถัดไป →</button></div>':''):'';
+    el.querySelectorAll('[data-order-page]').forEach(b=>b.onclick=()=>change(page+(b.dataset.orderPage==='next'?1:-1)));
+  }
+  function orderFindControls(result){
+    const view=orderFindView;
+    $('orderFindJump').onclick=()=>{$('orderFindFilters').scrollIntoView({block:'start'});$('qOrder').focus({preventScroll:true});};
+    for(const [id,items,value,all]of [['orderCustomer',result.customers,view.customer,'ลูกค้าทั้งหมด'],['orderCategory',result.categories,view.category,'สินค้าทุกประเภท']]){
+      const el=$(id),html='<option value="">'+all+'</option>'+items.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+      if(el.innerHTML!==html)el.innerHTML=html;el.value=value;
+      el.onchange=()=>{view[id==='orderCustomer'?'customer':'category']=el.value;view.page=0;view.libPage=0;rOrders();};
+    }
+    $('orderStatusFilters').querySelectorAll('[data-order-status]').forEach(b=>{const key=b.dataset.orderStatus;b.setAttribute('aria-pressed',String(key===view.status));b.querySelector('span').textContent=result.counts[key];b.onclick=()=>{view.status=key;view.searchAuto=false;view.page=0;rOrders();};});
+    $('orderClearFilters').onclick=()=>{query='';$('qOrder').value='';view.status='open';view.searchAuto=false;view.customer='';view.category='';view.page=0;view.libPage=0;rOrders();$('qOrder').focus({preventScroll:true});};
+    $('qHint').textContent='พบ '+result.total+' ออเดอร์'+(view.status==='open'?'ที่ยังไม่จบ':view.status==='done'?'ที่เสร็จแล้ว':'')+' · ทั้งฝั่งนี้ '+result.own.length+' ออเดอร์';
+    orderFindPager('orderPager',result.page,result.total,p=>{view.page=p;rOrders();$('orderResultsTitle').scrollIntoView({block:'start'});});
+  }
+
+  let query='';
+  function matchOrder(o,q){return OrderFinder.matches(o,q);}
   /* ═══ คิวผลิต: o.queue = ลำดับคิว · ออเดอร์ใหม่ต่อท้ายคิวเอง · เลือกทำ/เริ่ม = ออกจากคิว · ปิกนิกไม่เข้าคิว (แพ็คที่จุดปิกนิก) */
   function queueList(side){ return S.orders.filter(o=>o.queue!=null && o.status!=='done' && !isShiftPaused(o) && !isPicnic(o) && o.id!==(departmentActiveOrder(fiberSide(o))||{}).id && (!side||fiberSide(o)===side)).sort((a,b)=>(+a.queue)-(+b.queue)||String(a.createdAt||a.id).localeCompare(String(b.createdAt||b.id))); }
   function queueNext(side){ return queueList(side)[0]||null; }
@@ -3274,17 +3544,16 @@ window.WPDAUTH = {
       :'<span class="bdg warn">🧵 ปลอกลูกค้า — ยังไม่ได้ลงรับ</span>'; }
   function rQueue(){
     const el=$('queueBox'); if(!el) return;
-    const cur=active(),q=queueList(),forecasts=productionEtaForecasts();
-    const row=(o,i)=>'<div class="qrow"><span class="qn">'+(i+1)+'</span><div class="qtx"><span class="bdg '+(fiberSide(o)==='pillow'?'ok':'warn')+'">'+esc(departmentLabel(fiberSide(o)))+'</span> <b>'+esc(o.customer)+'</b> — '+esc(o.code)+' <span style="color:var(--dim)">· '+(o.orderedPacks||0)+' แพ็ค</span>'+(o.id===(departmentFeedOrder(fiberSide(o))||{}).id?' <span class="bdg ok">🌀 ป้อนใยล่วงหน้าแล้ว</span>':'')+preBadge(o)+productionEtaHtml(o,forecasts)+'</div><div class="qbtns">'+
-      '<button class="btn sec sm" data-qup="'+o.id+'"'+(i?'':' disabled')+' title="เลื่อนขึ้น">▲</button><button class="btn sec sm" data-qdn="'+o.id+'"'+(i<q.length-1?'':' disabled')+' title="เลื่อนลง">▼</button>'+
-      '<button class="btn sec sm" data-qpre="'+o.id+'" title="ตั้งค่าล่วงหน้า: สูตร / Standard / เบิกผ้า">⚙️</button><button class="btn sm" data-qgo="'+o.id+'">เริ่มเลย</button><button class="btn sec sm" data-qout="'+o.id+'" title="เอาออกจากคิว (ออเดอร์ยังอยู่)">ออกคิว</button><button class="btn sec sm" data-qdel="'+o.id+'" title="ลบออเดอร์นี้ทิ้ง" style="color:var(--w-red,#cf3e45);">🗑</button></div></div>';
-    el.innerHTML='<div class="sumline" style="margin:0 0 6px;">'+(cur&&cur.status!=='done'?'กำลังทำที่ท้ายไลน์: <b style="color:var(--accent2)">'+esc(cur.customer)+' — '+esc(cur.code)+'</b>':'ตอนนี้ท้ายไลน์ยังไม่มีงาน')+'</div>'+
-      '<div class="sumline">เรียงลำดับงานทั้งสองฝั่ง เช่น 1. หมอน → 2. ใยแผ่น → 3. ใยแผ่น · ออเดอร์ใหม่ต่อท้ายคิว</div>'+
-      (q.length?q.map(row).join(''):'<div class="empty">ยังไม่มีออเดอร์ในคิว — เพิ่มออเดอร์ หรือกด "+ เข้าคิว" ที่ออเดอร์ด้านล่าง</div>')+productionQueueFooter(cur)+
-      (function(){ const td=localISO().slice(0,10), L=S.orders.filter(o=>fiberSide(o)===selectedDepartment() && o.autoClosed===td && !S.orders.some(x=>x.contOf===o.id));
+    const cur=active(),q=queueList(),forecasts=productionEtaForecasts(),shown=orderWorkspaceView.fullQueue?q:q.slice(0,3);
+    const row=(o,i)=>{const badge=preBadge(o),need=/class="[^"]*bdg warn/.test(badge);return '<div class="ow-qrow"><span class="ow-qnum">'+(i+1)+'</span><div class="ow-qtext"><b>'+esc(o.customer)+'</b><span>'+esc(o.code)+'</span><small>'+esc(departmentLabel(fiberSide(o)))+' · '+(o.orderedPacks||0)+' แพ็ค'+(o.id===(departmentFeedOrder(fiberSide(o))||{}).id?' · ป้อนใยแล้ว':'')+'</small></div><div class="ow-qaction"><button type="button" class="btn sec sm" data-qgo="'+esc(o.id)+'">เริ่มงาน</button></div><details class="ow-qdetail" data-workspace-queue="'+esc(o.id)+'"'+(orderWorkspaceView.queueOpen.has(o.id)?' open':'')+'><summary'+(need?' class="ow-qneed"':'')+'>'+(need?'มีรายการต้องเตรียม · ดูรายละเอียด':'จัดการคิว / ดูวัตถุดิบ')+'</summary><div class="ow-qdetail-body">'+orderWorkspaceClean(badge)+productionEtaHtml(o,forecasts)+'<div class="ow-qbuttons">'+
+      '<button type="button" class="btn sec sm" data-qup="'+o.id+'"'+(i?'':' disabled')+'>เลื่อนขึ้น</button><button type="button" class="btn sec sm" data-qdn="'+o.id+'"'+(i<q.length-1?'':' disabled')+'>เลื่อนลง</button><button type="button" class="btn sec sm" data-qpre="'+o.id+'">ตั้งสูตร / วัตถุดิบ</button><button type="button" class="btn sec sm" data-qout="'+o.id+'">เอาออกจากคิว</button><button type="button" class="btn dg sm" data-qdel="'+o.id+'">ลบออเดอร์</button></div></div></details></div>';};
+    const legacy=(function(){ const td=localISO().slice(0,10), L=S.orders.filter(o=>fiberSide(o)===selectedDepartment() && o.autoClosed===td && !S.orders.some(x=>x.contOf===o.id));
         return L.length?'<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);"><div class="sumline" style="margin:0 0 4px;">งานค้างจากวันก่อน — กด "ทำต่อวันนี้" ใช้ออเดอร์เดิม เลขแพ็คของวันใหม่เริ่มที่ 1</div>'+
           L.map(o=>'<div class="qrow"><div class="qtx"><b>'+esc(o.customer)+'</b> — '+esc(o.code)+' <span style="color:var(--dim)">· ทำไป '+packsOf(o)+(o.orderedPacks?'/'+o.orderedPacks:'')+' แพ็ค เมื่อ '+thDate(o.finishedAt)+'</span></div>'+
             '<div class="qbtns"><button class="btn sec sm" data-qcont="'+o.id+'">↻ ทำต่อวันนี้</button></div></div>').join('')+'</div>':''; })();
+    el.innerHTML=(q.length?shown.map(row).join(''):'<div class="empty">ยังไม่มีงานในคิว</div>')+(q.length>3?'<button type="button" id="orderWorkspaceQueueMore" class="ow-text-button">'+(orderWorkspaceView.fullQueue?'ย่อคิว':'ดูคิวทั้งหมด ('+q.length+' งาน)')+'</button>':'')+'<div class="ow-queue-foot">'+orderWorkspaceClean(productionQueueFooter(cur))+'</div>'+(legacy?'<details class="ow-queue-foot"><summary>งานเก่าที่ทำต่อได้</summary>'+legacy+'</details>':'');
+    if($('orderWorkspaceQueueMore'))$('orderWorkspaceQueueMore').onclick=()=>{orderWorkspaceView.fullQueue=!orderWorkspaceView.fullQueue;rQueue();};
+    el.querySelectorAll('[data-workspace-queue]').forEach(d=>d.ontoggle=()=>{if(d.open)orderWorkspaceView.queueOpen.add(d.dataset.workspaceQueue);else orderWorkspaceView.queueOpen.delete(d.dataset.workspaceQueue);});
     el.querySelectorAll('[data-qcont]').forEach(b=>b.onclick=()=>contOrder(orderById(b.dataset.qcont)));
     el.querySelectorAll('[data-qpre]').forEach(b=>b.onclick=()=>openPre(b.dataset.qpre));
     const mv=async(id,d)=>{ const L=queueList(), i=L.findIndex(x=>x.id===id), j=i+d; if(i<0||j<0||j>=L.length) return; const t=L[i]; L[i]=L[j]; L[j]=t; L.forEach((o,k)=>{ o.queue=k+1; }); await saveOrders(); rOrders(); };
@@ -3326,7 +3595,7 @@ window.WPDAUTH = {
         '<div class="nowcust">'+esc(o.customer)+'</div>'+
         '<div class="nowcode">'+esc(o.code)+' · '+esc(catLabel(o))+'</div>'+
         '<div class="nowcnt"><b>'+n.toLocaleString()+'</b>'+(ord?'/ '+ord.toLocaleString()+' แพ็ค':'แพ็ค (ไม่ได้ใส่จำนวนสั่ง)')+'</div>'+
-        '<button class="btn nowgo" data-nowid="'+o.id+'" data-nowgo="'+(pic?'pic':'line')+'">'+(pic?'ไปหน้าปิกนิก →':'ไปหน้าท้ายไลน์ →')+'</button>'+
+        '<button class="btn nowgo" data-nowid="'+o.id+'" data-nowgo="'+(pic?'pic':'line')+'">'+(pic?'ไปหน้าปิกนิก':'ไปหน้าท้ายไลน์')+'</button>'+
         '</div><div class="nowprogress"><div class="nowring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/>'+
         '<circle class="fg" cx="42" cy="42" r="36" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-(pct||0)/100)).toFixed(1)+'"/></svg>'+
         '<span class="nowpct">'+(pct==null?'—':pct+'%')+'</span></div>'+productionEtaProgressHtml(o,forecasts)+'</div></div>';
@@ -3337,24 +3606,23 @@ window.WPDAUTH = {
     try{ rNow(); }catch(e){ console.error('now',e); }
     rQueue();
     const g=$('ordGrid'),forecasts=productionEtaForecasts();
-    const ownOrders=S.orders.filter(o=>!isPicnic(o)&&fiberSide(o)===selectedDepartment()),list=ownOrders.filter(o=>matchOrder(o,query));
-    $('ordEmpty').style.display=ownOrders.length?'none':'block';
-    if(ownOrders.length&&!list.length){
-      $('ordEmpty').style.display='block';
-      $('ordEmpty').textContent='ไม่พบออเดอร์ที่ตรงกับ "'+query+'"';
-    } else if(ownOrders.length){
-      $('ordEmpty').textContent='';
+    const side=selectedDepartment();
+    if(orderFindView.side!==side){orderFindView.side=side;orderFindView.customer='';orderFindView.category='';orderFindView.page=0;orderFindView.libPage=0;}
+    let result=OrderFinder.select(S.orders,{...orderFindView,query},fiberSide,prodCat,isShiftPaused);
+    if(orderFindView.customer&&!result.customers.includes(orderFindView.customer)||orderFindView.category&&!result.categories.includes(orderFindView.category)){
+      if(!result.customers.includes(orderFindView.customer))orderFindView.customer='';if(!result.categories.includes(orderFindView.category))orderFindView.category='';
+      result=OrderFinder.select(S.orders,{...orderFindView,query},fiberSide,prodCat,isShiftPaused);
     }
-    $('qHint').textContent = query
-      ? 'พบ '+list.length+' ออเดอร์ จากทั้งหมด '+ownOrders.length
-      : 'ทั้งหมด '+ownOrders.length+' ออเดอร์ · ค้นเจอแล้วกดชื่อลูกค้าเพื่อเริ่มงานได้เลย';
+    orderFindView.page=result.page;const ownOrders=result.own,list=result.rows;orderFindControls(result);
+    $('ordEmpty').style.display=list.length?'none':'block';
+    $('ordEmpty').textContent=ownOrders.length?'ไม่พบออเดอร์ตามตัวกรอง — ลองเลือก “ทั้งหมด” หรือกดล้างตัวกรอง':'ยังไม่มีออเดอร์ฝั่งนี้ — เพิ่มออเดอร์ใหม่ด้านล่าง';
     g.innerHTML=list.map(o=>{
       const on=(departmentActiveOrder(fiberSide(o))||{}).id===o.id || (isPicnic(o) && S.activePicnicId===o.id);
       const paused=isShiftPaused(o),done=o.status==='done';
       const packs=S.line.filter(l=>l.orderId===o.id).length;
       const stdP=CALC.stdPerPack(o.spec);
       const rt=CALC.recipeTotal(o.fibers), ok=CALC.recipeComplete(o.fibers,o.recipeTargetKg);
-      return '<div class="ocard '+(on?'sel':'')+' '+(done?'fin':'')+'">'+
+      const card= '<div class="ocard '+(on?'sel':'')+' '+(done?'fin':'')+'">'+
         '<span class="st '+(done?'done':on?'active':'pending')+'">'+(paused?'เลิกงานแล้ว · รอทำต่อ':done?'เสร็จแล้ว':on?'กำลังทำ':(queuePos(o)?'คิวที่ '+queuePos(o):isPicnic(o)?'รอคิว':'ยังไม่เข้าคิว'))+'</span>'+
         '<div class="cust" data-sel="'+o.id+'">'+esc(o.customer)+'</div>'+
         '<div class="code" data-sel="'+o.id+'">'+esc(o.code)+' <span class="bdg ok">'+esc(catLabel(o))+'</span>'+(isPicnic(o)?'':' <span class="bdg">'+(fiberSide(o)==='pillow'?'🛏️ โรง 2':'🧵 โรง 1')+'</span>')+'</div>'+
@@ -3374,6 +3642,9 @@ window.WPDAUTH = {
           (done?(String(o.finishedAt||'').slice(0,10)<localISO().slice(0,10)?'<button class="btn sec sm" data-qcont="'+o.id+'">↻ ทำต่อวันนี้ (ออเดอร์เดิม)</button>':'<button class="btn sec sm" data-reopen="'+o.id+'">เปิดงานใหม่</button>'):'')+
           '<button class="btn dg sm" data-del="'+o.id+'">ลบ</button>'+
         '</div></div>';
+      if(!done)return orderWorkspacePendingRow(o,card,packs,on,paused);
+      const date=o.finishedAt||o.createdAt||o.startedAt;
+      return '<details class="order-result" data-order-detail="'+esc(o.id)+'"'+(orderFindView.expanded.has(o.id)?' open':'')+'><summary><span class="order-result-name"><b>'+esc(o.customer)+'</b><span>'+esc(o.code)+'</span><small>'+esc(catLabel(o))+' · '+(date?esc(thDate(date)):'ไม่ระบุวันที่')+'</small></span><span class="order-result-meta"><span class="ow-state ow-done-state">เสร็จแล้ว</span><strong>'+packs+' / '+(o.orderedPacks||'—')+' แพ็ค</strong><button type="button" class="btn sm order-repeat-shortcut" data-order-repeat="'+esc(o.id)+'">ลูกค้าสั่งซ้ำ</button><span class="order-result-action">ดูรายละเอียด ⌄</span></span></summary>'+card+'</details>';
     }).join('');
 
     g.querySelectorAll('[data-sel]').forEach(el=>el.onclick=async()=>{
@@ -3409,8 +3680,10 @@ window.WPDAUTH = {
       if (S.activePicnicId===o.id) S.activePicnicId=null;
       await saveOrders(); rTop(); rOrders(); toast('ลบแล้ว');
     });
+    g.querySelectorAll('[data-order-repeat]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();prepareOrderRepeat(orderById(b.dataset.orderRepeat));});
+    g.querySelectorAll('[data-order-detail]').forEach(d=>d.ontoggle=()=>{if(d.open)orderFindView.expanded.add(d.dataset.orderDetail);else orderFindView.expanded.delete(d.dataset.orderDetail);});
     rSpecLib();
-    rDatalists();
+    rDatalists();renderOrderWorkspaceHeld();applyOrderWorkspace();
   }
 
   // สเปคที่เคยตั้งไว้ — รวมเป็นรายการเดียวต่อ ลูกค้า+รหัสงาน (เอาอันล่าสุดที่มีข้อมูลครบ)
@@ -3439,10 +3712,14 @@ window.WPDAUTH = {
     return parts.length ? parts.join(' + ') : 'ถุง 0 กก.';
   }
   function rSpecLib(){
-    const lib=specLibrary().filter(s=>fiberSide(s)===selectedDepartment()&&matchOrder(s,query));
-    const el=$('specLib');
+    const allLib=specLibrary().filter(s=>fiberSide(s)===selectedDepartment()&&matchOrder(s,query)&&(!orderFindView.customer||s.customer===orderFindView.customer)&&(!orderFindView.category||prodCat(s)===orderFindView.category)).sort((a,b)=>String(b.lastUsed||'').localeCompare(String(a.lastUsed||'')));
+    const el=$('specLib'),fold=$('specLibraryFold');$('specLibCount').textContent=allLib.length+' สเปค';
+    if(!fold.open){el.innerHTML='';$('specLibPager').innerHTML='';return;}
+    orderFindView.libPage=Math.max(0,Math.min(orderFindView.libPage,Math.max(0,Math.ceil(allLib.length/orderFindView.pageSize)-1)));
+    const lib=allLib.slice(orderFindView.libPage*orderFindView.pageSize,(orderFindView.libPage+1)*orderFindView.pageSize);
+    orderFindPager('specLibPager',orderFindView.libPage,allLib.length,p=>{orderFindView.libPage=p;rSpecLib();fold.scrollIntoView({block:'start'});});
     if(!lib.length){
-      el.innerHTML='<div class="empty">'+(query?'ไม่พบสเปคที่ตรงกับ "'+esc(query)+'"'
+      el.innerHTML='<div class="empty">'+(query||orderFindView.customer||orderFindView.category?'ไม่พบสเปคตามตัวกรอง'
         :'ยังไม่มีสเปคที่บันทึกไว้ — ตั้งสูตรและน้ำหนัก Standard ครั้งแรกแล้วจะขึ้นที่นี่')+'</div>';
       return;
     }
@@ -3460,7 +3737,7 @@ window.WPDAUTH = {
         '<div class="acts"><button class="btn sm" data-lib="'+i+'">เปิดออเดอร์ใหม่จากสเปคนี้</button></div></div>';
     }).join('')+'</div>';
     el.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{
-      const s=lib[+b.dataset.lib];
+      clearOrderRepeatDraft();orderWorkspaceShow('create');const s=lib[+b.dataset.lib];
       $('nCust').value=s.customer; $('nCode').value=s.code;
       if(s.productType||s.category){ $('nType').value=prodCat(s); if($('nPicSize')) $('nPicSize').value=picnicSize(s)||''; syncPicRow('nType','nPicRow'); syncSideRow('nType','nSideRow','nSide',s.code); }
       if($('nSide'))$('nSide').value=s.side;
@@ -3472,44 +3749,56 @@ window.WPDAUTH = {
 
   // แจ้งว่าจะดึงสเปคเดิมมาให้อัตโนมัติ
   function findSpec(c,k){
+    const repeat=matchingOrderRepeat(c,k);if(repeat)return repeat;
     return specLibrary().find(s=>s.side===($('nSide')&&$('nSide').value||selectedDepartment())&&s.customer===c.trim()&&s.code===k.trim()) || null;
   }
   function checkMatch(){
     const c=$('nCust').value.trim(), k=$('nCode').value.trim();
     const el=$('nMatch');
-    if(!c||!k){ el.innerHTML=''; return; }
+    if(!c||!k){if(orderRepeatDraft)clearOrderRepeatDraft();el.innerHTML='';return;}
     const s=findSpec(c,k);
     el.innerHTML = s
-      ? '<span class="bdg ok">เจอสเปคเดิม</span> จะดึงสูตร '+
+      ? '<span class="bdg ok">'+(orderRepeatDraft?'ใช้สูตรจากใบที่เลือก':'เจอสเปคเดิม')+'</span> จะดึงสูตร '+
         (s.fibers.length?s.fibers.map(f=>esc(f.name)+' '+f.kg+'กก.').join(' · '):'—')+
         ' และ Standard '+(CALC.stdPerPack(s.spec)||'—')+' กก./แพ็ค มาให้อัตโนมัติ ไม่ต้องคีย์ใหม่'
       : '<span style="color:var(--dim)">ลูกค้า/รหัสนี้ยังไม่เคยทำ — เพิ่มแล้วค่อยตั้งสูตรและ Standard ครั้งเดียว</span>';
   }
   ['nCust','nCode'].forEach(id=>$(id).oninput=checkMatch);if($('nSide'))$('nSide').addEventListener('change',checkMatch);
 
+  $('orderRepeatCancel').onclick=()=>{clearOrderRepeatDraft();$('nCust').value='';$('nCode').value='';$('nPacks').value='';$('nDue').value='';checkMatch();orderWorkspaceShow('browse');};
+  $('nType').addEventListener('change',checkMatch);
+  $('specLibraryFold').addEventListener('toggle',rSpecLib);
   let qT;
   $('qOrder').oninput=()=>{
-    query=$('qOrder').value.trim();
+    const next=$('qOrder').value.trim();
+    if(!query&&next&&orderFindView.status==='open'){orderFindView.status='all';orderFindView.searchAuto=true;}
+    if(!next&&orderFindView.searchAuto){orderFindView.status='open';orderFindView.searchAuto=false;}
+    query=next;orderFindView.page=0;orderFindView.libPage=0;
     clearTimeout(qT); qT=setTimeout(()=>{ rOrders(); },120);
   };
 
   $('btnAddOrder').onclick=async()=>{
+    if(orderAddBusy)return;
     const c=$('nCust').value.trim(), k=normSize($('nCode').value);
     if(!c||!k){ toast('กรอกชื่อลูกค้าและรหัสงาน'); return; }
     const s=findSpec(c,k);
+    if(orderRepeatDraft&&!(Number.isFinite(+$('nPacks').value)&&+$('nPacks').value>0)){toast('กรอกจำนวนแพ็คที่ลูกค้าสั่งรอบใหม่ก่อน');$('nPacks').focus();return;}
+    orderAddBusy=true;$('btnAddOrder').disabled=true;
+    try{
     S.orders.push({ id:uid(), customer:c, code:k, orderedPacks:+$('nPacks').value||0,
       productType:catBase($('nType').value||'ใยแผ่น'), category:$('nType').value||'ใยแผ่น', picnicSize:$('nType').value==='ปิกนิก'?($('nPicSize').value||null):null, recipeVer:1, recipeLog:[],
       fibers: s ? s.fibers.map(f=>({name:f.name,kg:f.kg})) : [],
       recipeTargetKg: s ? (s.recipeTargetKg||0) : 0,
       spec: s ? Object.assign({},s.spec) : {weightPerPiece:0,piecesPerPack:0,bagName:'',bagWeight:0,tolPct:3},
       due:$('nDue').value?$('nDue').value+':00':null,
-      status:'pending', startedAt:null, finishedAt:null, createdAt:localISO() });
+      status:'pending', startedAt:null, finishedAt:null, createdAt:localISO(),repeatOf:s&&s.sourceId||null });
     { const _n=S.orders[S.orders.length-1];if(!isPicnic(_n)&&$('nSide'))_n.side=$('nSide').value;if(!isPicnic(_n)){_n.queue=queueTail(fiberSide(_n));queueRenum();} }
     await saveOrders();
-    $('nCust').value=''; $('nCode').value=''; $('nPacks').value=''; $('nDue').value=''; $('nMatch').innerHTML='';
+    $('nCust').value=''; $('nCode').value=''; $('nPacks').value=''; $('nDue').value=''; $('nMatch').innerHTML='';clearOrderRepeatDraft();orderWorkspaceShow('work');
     rOrders();
     { const _n=S.orders[S.orders.length-1], _p=_n?queuePos(_n):0;
       toast((s ? 'เพิ่มออเดอร์ พร้อมสูตรและ Standard เดิมแล้ว' : 'เพิ่มออเดอร์แล้ว — อย่าลืมตั้งสูตรและ Standard')+(_p?' · ต่อคิวที่ '+_p:'')); }
+    }finally{orderAddBusy=false;$('btnAddOrder').disabled=false;}
   };
 
   /* ---------- ประเภทสินค้า: ประเภทย่อยที่เห็น → ประเภทหลักที่คุมการทำงาน (ซ่อนแก๊ส/เบิกผ้า/ถุง) ---------- */

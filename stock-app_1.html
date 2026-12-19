@@ -909,7 +909,9 @@ const CustomerCaseStock=(()=>{
         <p class="sumline" style="margin-top:-4px;"><b>เลขถุง</b> ใส่ใต้แต่ละแถวตามที่เขียนบนถุง — ถุงเดียวใส่ 12 · หลายถุงใส่ 12-14 หรือ 12,15 · <b>ไม่ใส่ = ระบบรันเลขต่อให้</b> (นับในล็อตเดียวกัน) · ถุงนี้จะเดินทางไปช่างเย็บและกลับมาด้วยเลขเดิม</p>
         <div class="rf" id="cutBatchModeRow">
           <div><label>ชนิดผ้า</label><select id="cutFabSel"></select></div>
-          <div><label>ม้วนที่ตัด</label><select id="cutRollSel"></select></div>
+          <div><label>ม้วนที่ตัด</label><select id="cutRollSel"></select>
+            <div id="rollGuide" class="hint" aria-live="polite"></div>
+            <button type="button" class="btn sec sm" style="margin-top:8px;min-height:44px" id="finishRoll">ตัดหมดแล้ว</button></div>
         </div>
         <div class="rf" id="cutFreeModeRow" style="display:none;">
           <div><label>ชนิดผ้า</label><select id="cutFreeFabSel"></select>
@@ -934,6 +936,7 @@ const CustomerCaseStock=(()=>{
         </div>
         <div id="cutFreeBatchRow" style="display:none;"><label>เลขถุงเริ่มต้น (ถ้ามีเขียนไว้อยู่แล้ว)</label><input id="cutFreeBatchNo" type="number" inputmode="numeric" placeholder="ไม่ใส่ = เรียงเลขให้อัตโนมัติ"></div>
         <label>หมายเหตุ</label><input id="cutNote">
+        <p class="hint">บันทึกตามจำนวนที่ตัดจริง หากผ้าหมด ให้กด “ตัดหมดแล้ว” ในสถานะม้วนผ้าทั้งหมด</p>
         <button class="btn w" id="btnCut">บันทึกการตัด</button>
       </div>
       <div class="card" data-step="cut"><h3>ถุงที่ตัดแล้ว รอส่งเย็บ — แยกหมวด</h3><div id="cutCatCards"></div></div>
@@ -2115,7 +2118,7 @@ window.WPDAUTH = {
     },
     /* เลขม้วนนับ 1 ใหม่ทุกล็อต (ชนิดผ้าเดียวกันแต่รับคนละวัน = คนละล็อต) */
     nextRollNo(receipts, fabricType, day){ return (receipts||[]).filter(r=>r.fabricType===fabricType && (!day || String(r.time||'').slice(0,10)===day)).reduce((m,r)=>Math.max(m,r.rollNo||0),0) + 1; },
-    /* ม้วนที่เลือกตัดได้: ยังไม่เคยตัด หรือ ตัดไปบางส่วนแต่ยังเหลือความยาว (ต้องรู้หน้ากว้าง×ยาว) · กด "ตัดหมดแล้ว" = ไม่ขึ้นอีก */
+    /* ใช้สถานะปิดม้วนที่ผู้ใช้ยืนยันเท่านั้น ความยาวคำนวณไว้เตือน */
     /* ชิ้นที่ตัดออกจากม้วนนี้ — ถุงปกติทั้งถุง · ถุงหลายม้วนเฉพาะส่วนของม้วนนี้ */
     rollPortions(cutBatches, r){
       const out=[];
@@ -2126,15 +2129,7 @@ window.WPDAUTH = {
       return out;
     },
     availableRolls(receipts, cuts, fabricType, cutBatches){
-      const mine=(cuts||[]).filter(c=>c.fabricType===fabricType);
-      const usedIds=new Set(mine.filter(c=>c.rollId).map(c=>c.rollId)), usedNos=new Set(mine.filter(c=>!c.rollId).map(c=>c.rollNo));
-      return (receipts||[]).filter(r=>{
-        if(r.fabricType!==fabricType || r.retired) return false;
-        if(!usedIds.has(r.id) && !usedNos.has(r.rollNo)) return true;
-        if(!cutBatches || !(r.widthIn && r.lengthIn)) return false;
-        const P=CALC.rollPortions(cutBatches, r);
-        return CALC.rollRemainingLength(r, P) >= CALC.rollMinRow(r, P);
-      });
+      return (receipts||[]).filter(r=>r.fabricType===fabricType && !r.retired);
     },
     rollStatus(receipts, cuts, cutBatches){
       const usedMap={}; (cuts||[]).forEach(c=>{ usedMap[c.rollId?'id|'+c.rollId:c.fabricType+'|'+c.rollNo]=c; });
@@ -2143,9 +2138,9 @@ window.WPDAUTH = {
         const _u=usedMap['id|'+r.id]||usedMap[r.fabricType+'|'+r.rollNo];
         const remainLen = (r.widthIn && r.lengthIn) ? CALC.rollRemainingLength(r, batchesFromRoll) : null;
         return { fabricType:r.fabricType, rollNo:r.rollNo, dateReceived:r.time,
-        used: !!_u, cutId: _u ? _u.id : null, rollId:r.id,
+        used: !!_u || batchesFromRoll.length>0 || +r.archivedUsedIn>0, cutQty:batchesFromRoll.reduce((sum,b)=>sum+(+b.qtyCut||0),0), cutId: _u ? _u.id : null, rollId:r.id,
         retired: !!r.retired, widthIn:r.widthIn, lengthIn:r.lengthIn, remainLen,
-        canCut: remainLen==null ? true : remainLen >= CALC.rollMinRow(r, batchesFromRoll) };
+        canCut: !r.retired, checkLength: !r.retired && remainLen!=null && remainLen < CALC.rollMinRow(r, batchesFromRoll) };
       });
     },
     // ---------- คำนวณจากหน้ากว้าง/ความยาวม้วนจริง (หน่วยนิ้ว) — ไซซ์ที่ตัด เช่น "18x54" ก็เป็นนิ้ว (หน้างานวัดเป็นนิ้วทั้งหมด) ----------
@@ -2175,17 +2170,28 @@ window.WPDAUTH = {
     /* ความยาวที่ต้องมีอย่างน้อยถึงจะตัดต่อได้ = 1 แถวของไซซ์ที่สั้นที่สุดที่เคยตัดจากม้วนนี้ (ยังไม่เคยตัด = 1 นิ้ว) */
     rollMinRow(roll, cutBatchesFromRoll){
       let m=Infinity;
-      (cutBatchesFromRoll||[]).forEach(b=>{ const L=CALC.pieceLayout(roll.widthIn, b.size); if(L && L.along>0) m=Math.min(m, L.along); });
+      (cutBatchesFromRoll||[]).forEach(b=>{ const cap=CALC.rollYield(roll,b.size);if(cap){m=Math.min(m,r2(roll.lengthIn/cap));return;} const L=CALC.pieceLayout(roll.widthIn, b.size); if(L && L.along>0) m=Math.min(m, L.along); });
       return m===Infinity ? 1 : m;
+    },
+    // Measured yield for one 100 m roll. Do not replace the receipt length.
+    rollYield(roll,size){
+      const sz=String(size||'').replace(/\s/g,'').replace(/[×✕X*]/g,'x');
+      return roll.fabricType==='ผ้าขาว80g' && +roll.widthIn===59 && Math.abs(+roll.lengthIn-3937.01)<0.1 &&
+        (sz==='17.5x26'||sz==='18x55') ? 347 : 0;
+    },
+    rollCutLength(roll,parts){
+      let inches=0;
+      for(const b of parts||[]){
+        const yieldQty=CALC.rollYield(roll,b.size);
+        if(yieldQty){ inches+=(+b.qtyCut||0)*roll.lengthIn/yieldQty;continue; }
+        const layout=CALC.pieceLayout(roll.widthIn,b.size);
+        if(layout)inches+=Math.ceil(b.qtyCut/layout.across)*layout.along;
+      }
+      return r2(inches);
     },
     rollRemainingLength(roll, cutBatchesFromRoll){
       /* archivedUsedIn = ความยาวที่ตัดไปแล้วของถุงที่ถูกลบออกจากระบบ (ของหมดแล้ว แต่ผ้าถูกตัดไปจริง) */
-      let consumedIn=+roll.archivedUsedIn||0;
-      (cutBatchesFromRoll||[]).forEach(b=>{
-        const L=CALC.pieceLayout(roll.widthIn, b.size); if(!L) return;
-        consumedIn += Math.ceil(b.qtyCut/L.across) * L.along;
-      });
-      return r2(Math.max(0, roll.lengthIn-consumedIn));
+      return r2(Math.max(0,roll.lengthIn-(+roll.archivedUsedIn||0)-CALC.rollCutLength(roll,cutBatchesFromRoll)));
     },
     fkey(fabricType,size){ return (fabricType||'')+'||'+(size||''); },
     cutByFabricSize(cuts){
@@ -2732,7 +2738,7 @@ window.WPDAUTH = {
     const ready=pipe.reduce((n,r)=>n+Math.max(0,r.readyStock),0);
     for(const r of pipe)if(r.readyStock>0)add('ผ้า',r.fabricType+' · '+r.size,'ปลอกพร้อมผลิต','',r.readyStock,'ใบ',0,'cases','รับกลับ '+r.returned+' ใบ · เบิกแล้ว '+r.used+' ใบ');
     for(const type of new Set((S.fabricReceipts||[]).map(r=>r.fabricType))){
-      for(const r of CALC.availableRolls(S.fabricReceipts,S.cuts,type,S.cutBatches))add('ผ้า',type,'ม้วน '+(r.rollNo??'—'),r.time,1,'ม้วน',0,'roll','ม้วนที่ยังมีผ้าพอตัด');
+      for(const r of CALC.availableRolls(S.fabricReceipts,S.cuts,type,S.cutBatches))add('ผ้า',type,'ม้วน '+(r.rollNo??'—'),r.time,1,'ม้วน',0,'roll','ม้วนที่ยังไม่ได้กดหมด · ตรวจผ้าจริงก่อนตัด');
     }
     for(const x of CALC.sackStatus(S.sackReceipts,PROD.bagWd))if(x.remainingKg>0)add('ถุง',(x.kind==='zip'?'ถุงซิล ':'ถุงแพ็ค ')+x.name+' '+(x.size||''),'กระสอบ '+x.sackNo,x.time,x.remainingKg,'กก.',x.netKg,'bags',x.weightPerBag>0?'ประมาณ '+x.remainingPieces+' ใบ · '+x.weightPerBag+' กก./ใบ':'ยังไม่ได้ระบุน้ำหนักต่อใบ');
     const gas=CALC.gasStatus(S.gasReceipts,PROD.gasSwaps);
@@ -3178,14 +3184,14 @@ window.WPDAUTH = {
     $('rollCards').innerHTML=(rollFabFilter?filterBar('clrRollFab', rollFabFilter):'')+(rollsByType.length?rollsByType.filter(r=>r.avail>0||r.fabricType===rollFabFilter).map(r=>{
       const av=CALC.availableRolls(S.fabricReceipts,S.cuts,r.fabricType,S.cutBatches);
       let lenIn=0, known=0, full=0, part=0;
-      av.forEach(x=>{ if(x.widthIn && x.lengthIn){ const rem=CALC.rollRemainingLength(x, CALC.rollPortions(S.cutBatches, x)); lenIn+=rem; known++; if(rem>=x.lengthIn-0.5) full++; else part++; } });
+      av.forEach(x=>{ if(x.widthIn && x.lengthIn){ const rem=CALC.rollRemainingLength(x, CALC.rollPortions(S.cutBatches, x)); if(rem<=0)return; lenIn+=rem; known++; if(rem>=x.lengthIn-0.5) full++; else part++; } });
       const unk=av.length-known, m=lenIn*0.0254;
       return '<div class="scard'+(r.avail<=rollTh()?' lowstock':'')+(rollFabFilter===r.fabricType?' sel':'')+'" data-fabcard="'+esc(r.fabricType)+'" style="cursor:pointer;">'+
       '<div class="nm">'+esc(r.fabricType)+'</div>'+
-      '<div class="n">'+r.avail+' <span style="font-size:13px;color:var(--dim);">ม้วน</span></div>'+
-      (known?'<div class="l">ยาวเหลือรวม <b style="color:var(--accent2)">'+fmtN(m)+' ม.</b> <span style="color:var(--dim)">('+fmtN(lenIn)+' นิ้ว)</span></div>'+
+      '<div class="n">'+r.avail+' <span style="font-size:13px;color:var(--dim);">ม้วนที่ยังไม่ปิด</span></div>'+
+      (known?'<div class="l">ยาวเหลือโดยประมาณ <b style="color:var(--accent2)">'+fmtN(m)+' ม.</b> <span style="color:var(--dim)">('+fmtN(lenIn)+' นิ้ว)</span></div>'+
         '<div class="l">ม้วนเต็ม '+full+(part?' · ตัดไปบางส่วน '+part:'')+'</div>':'')+
-      (unk?'<div class="l" style="color:var(--dim)">ไม่ได้ลงความยาว '+unk+' ม้วน</div>':'')+
+      (unk?'<div class="l" style="color:var(--dim)">ต้องตรวจความยาวจริง '+unk+' ม้วน</div>':'')+
       '<div class="l">แตะดูรายม้วน ▾</div></div>';
     }).join('')||'<div class="empty">ไม่มีม้วนที่ยังตัดได้</div>' :'<div class="empty">ยังไม่มีข้อมูลม้วนผ้า</div>');
     if($('clrRollFab')) $('clrRollFab').onclick=()=>{ rollFabFilter=null; rFabric(); };
@@ -3307,21 +3313,20 @@ window.WPDAUTH = {
     });
 
     const rollStatus=CALC.rollStatus(S.fabricReceipts,S.cuts,S.cutBatches).filter(r=>!rollFabFilter||r.fabricType===rollFabFilter);
-    $('tRollStatus').innerHTML=rollStatus.length?'<tr><th>ชนิดผ้า</th><th>ม้วนที่</th><th>หน้ากว้าง×ยาว</th><th>เหลือ (นิ้ว)</th><th>วันที่รับ</th><th>สถานะ</th><th></th></tr>'+
+    $('tRollStatus').innerHTML=rollStatus.length?'<tr><th>ชนิดผ้า</th><th>ม้วนที่</th><th>หน้ากว้าง×ยาว</th><th>เหลือตามสูตร (นิ้ว)</th><th>วันที่รับ</th><th>สถานะ</th><th></th></tr>'+
       rollStatus.slice().reverse().map(r=>'<tr><td><a class="lnk" data-fabopen="'+esc(r.fabricType)+'">'+esc(r.fabricType)+'</a></td><td>'+r.rollNo+'</td>'+
         '<td>'+(r.widthIn&&r.lengthIn?r.widthIn+'นิ้ว×'+r.lengthIn+'นิ้ว':'—')+'</td>'+
-        '<td>'+(r.remainLen!=null?'<b style="color:'+(r.remainLen<=0?'var(--red)':'var(--accent2)')+'">'+r.remainLen+'</b>':'—')+'</td>'+
+        '<td>'+(r.retired?'—':r.checkLength?'ตรวจผ้าจริง':r.remainLen!=null?'<b style="color:'+(r.remainLen<=0?'var(--red)':'var(--accent2)')+'">'+r.remainLen+'</b>':'—')+'</td>'+
         '<td>'+thDate(r.dateReceived)+'</td><td>'+
-        (r.retired?'<span class="bdg bad">ตัดหมดแล้ว</span>':r.used?(r.canCut?'<span class="bdg warn">ตัดไปบางส่วน — ยังตัดต่อได้</span>':'<span class="bdg bad">หมดแล้ว (เหลือไม่พอตัดอีกแถว)</span>'):'<span class="bdg ok">ยังไม่ตัด</span>')+
+        (r.retired?'<span class="bdg bad">ตัดหมดแล้ว</span>':r.used?('<span class="bdg warn">'+(r.cutQty?'ตัด '+r.cutQty+' ชิ้น · ':'')+(r.checkLength?'ตรวจผ้าจริง · ':'')+'ตัดต่อได้</span>'):'<span class="bdg ok">ยังไม่ตัด</span>')+
         '</td><td>'+(!r.used&&!r.retired?'<button class="btn sec sm" data-retire="'+r.fabricType+'|'+r.rollNo+'|'+r.rollId+'">ตัดหมดแล้ว</button> <button class="x" data-rollrm="'+r.fabricType+'|'+r.rollNo+'|'+r.rollId+'">✕</button>':
-          r.retired?'<button class="ed" data-unretire="'+r.fabricType+'|'+r.rollNo+'|'+r.rollId+'">ยกเลิก</button>':
+          r.retired?'<button class="ed" data-unretire="'+r.fabricType+'|'+r.rollNo+'|'+r.rollId+'">เปิดม้วนอีกครั้ง</button>':
           (r.canCut?'<button class="btn sec sm" data-retire="'+r.fabricType+'|'+r.rollNo+'|'+r.rollId+'">ตัดหมดแล้ว</button> ':'')+'<span style="color:var(--dim); font-size:11px;">ลบม้วน: ลบที่ "ประวัติการตัด" ก่อน</span>')+'</td></tr>').join('')
       :'<tr><td class="empty">ยังไม่มีข้อมูล</td></tr>';
     $('tRollStatus').querySelectorAll('[data-retire]').forEach(b=>b.onclick=async()=>{
       const [ft,rn,rid]=b.dataset.retire.split('|');
-      if(!await ask('ยืนยันว่าม้วนที่ '+rn+' ('+ft+') ตัดหมดแล้ว?\n\nจะตัดออกจากรายการม้วนที่เลือกตัดได้ทันที')) return;
       const r=S.fabricReceipts.find(x=>rid ? x.id===rid : (x.fabricType===ft && String(x.rollNo)===rn));
-      if(r){ r.retired=true; await saveFabric(); rFabric(); toast('บันทึกว่าม้วนที่ '+rn+' ตัดหมดแล้ว'); }
+      if(r)await finishFabricRoll(r.id);
     });
     $('tRollStatus').querySelectorAll('[data-unretire]').forEach(b=>b.onclick=async()=>{
       const [ft,rn,rid]=b.dataset.unretire.split('|');
@@ -3673,13 +3678,41 @@ window.WPDAUTH = {
   };
 
   function refreshCutRollOptions(){
+    const keepRoll=$('cutRollSel').value;
     const fab=$('cutFabSel').value;
     const avail=fab?CALC.availableRolls(S.fabricReceipts,S.cuts,fab,S.cutBatches):[];
     const _rs=CALC.rollStatus(S.fabricReceipts,S.cuts,S.cutBatches), _st=id=>_rs.find(x=>x.rollId===id)||{};
     $('cutRollSel').innerHTML=avail.length?avail.map(r=>{ const st=_st(r.id); return '<option value="'+r.id+'">ม้วนที่ '+r.rollNo+' · รับ '+thDate(r.time)+(r.widthIn&&r.lengthIn?' · '+r.widthIn+'×'+r.lengthIn+' นิ้ว':'')+
-      (st.used&&st.remainLen!=null?' · ตัดไปแล้ว เหลือ ~'+Math.round(st.remainLen)+' นิ้ว':'')+'</option>'; }).join('')
+      (st.cutQty?' · ตัดแล้ว '+st.cutQty+' ชิ้น':'')+(st.checkLength?' · ตรวจผ้าจริง':st.used&&st.remainLen!=null?' · ตามสูตรเหลือ ~'+Math.round(st.remainLen)+' นิ้ว':'')+'</option>'; }).join('')
       :'<option value="">— ไม่มีม้วนว่างของชนิดนี้ —</option>';
+    if(avail.some(r=>r.id===keepRoll))$('cutRollSel').value=keepRoll;
+    updateRollGuide();
     refreshMixRollOptions();
+  }
+  function updateRollGuide(){
+    const r=S.fabricReceipts.find(x=>x.id===$('cutRollSel').value && !x.retired);
+    const btn=$('finishRoll');
+    btn.disabled=!r;
+    btn.textContent=r?'ม้วนที่ '+r.rollNo+' ตัดหมดแล้ว':'ตัดหมดแล้ว';
+    $('rollGuide').textContent=r && CALC.rollYield(r,'17.5x26')?'อ้างอิง 17.5×26 ประมาณ 347 ใบต่อม้วน 100 เมตร · ยึดผ้าที่เหลือจริง':'';
+  }
+  $('cutRollSel').onchange=updateRollGuide;
+  $('finishRoll').onclick=async()=>{
+    if($('cutMixMode').checked||$('cutFreeMode').checked)return;
+    const id=$('cutRollSel').value;
+    if(!id)return;
+    if([...document.querySelectorAll('#cutRows .frow')].some(row=>row.querySelector('.cn')?.value.trim() || (row.querySelector('.cs')?.value && +row.querySelector('.cq')?.value>0))){
+      toast('กรุณาบันทึกการตัดหรือเคลียร์รายการที่กรอกก่อนปิดม้วน');return;
+    }
+    await finishFabricRoll(id);
+  };
+  async function finishFabricRoll(id){
+    const r=S.fabricReceipts.find(x=>x.id===id);
+    if(!r||r.retired)return;
+    const qty=CALC.rollPortions(S.cutBatches,r).reduce((n,x)=>n+(+x.qtyCut||0),0);
+    if(!await ask('ยืนยันผ้าหมดม้วน?',r.fabricType+' · ม้วนที่ '+r.rollNo+' · รับ '+thDate(r.time)+'\nยอดในถุงที่บันทึกแล้ว '+qty+' ชิ้น\nปิดม้วนเมื่อผ้าหมดจริงเท่านั้น ยอดตัดเดิมจะยังอยู่'))return;
+    if(!S.fabricReceipts.includes(r)||r.retired){toast('ข้อมูลเปลี่ยน กรุณาตรวจม้วนอีกครั้ง');return;}
+    r.retired=true; await saveFabric(); rFabric(); toast('บันทึกว่าม้วนที่ '+r.rollNo+' ตัดหมดแล้ว');
   }
   $('cutFabSel').onchange=()=>{ refreshCutRollOptions(); refreshMixRollOptions(); };
   /* ---------- ถุงเดียวมีผ้าหลายม้วน ---------- */
@@ -3726,9 +3759,9 @@ window.WPDAUTH = {
     for(const p of parts){
       const roll=(S.fabricReceipts||[]).find(x=>x.id===p.rollId);
       if(!roll || !(roll.widthIn && roll.lengthIn)) continue;
-      const need=r2(1e9-CALC.rollRemainingLength({widthIn:roll.widthIn, lengthIn:1e9}, [{size, qtyCut:p.qty}]));
+      const need=CALC.rollCutLength(roll,[{size,qtyCut:p.qty}]);
       const left=CALC.rollRemainingLength(roll, CALC.rollPortions(S.cutBatches, roll));
-      if(need>left && !await ask('ตัดเกินความยาวม้วน?','ม้วนที่ '+roll.rollNo+' (รับ '+thDate(roll.time)+') เหลือ ~'+Math.round(left)+' นิ้ว แต่ '+p.qty+' ชิ้นไซซ์ '+size+' ต้องใช้ ~'+Math.round(need)+' นิ้ว\n\nจำนวนหรือม้วนถูกต้องแน่ใช่ไหม?')) return;
+      if(need>left && !await ask('เกินประมาณการตามสูตร','ม้วนที่ '+roll.rollNo+' (รับ '+thDate(roll.time)+') ตามสูตรเหลือ ~'+Math.round(left)+' นิ้ว แต่ '+p.qty+' ชิ้นไซซ์ '+size+' ต้องใช้ ~'+Math.round(need)+' นิ้ว\n\nถ้าตัดได้จริง ให้ยืนยันเพื่อบันทึก')) return;
     }
     /* เลขถุงซ้ำในล็อตเดียวกัน (ล็อต = วันที่รับของม้วนแรก) */
     const first=(S.fabricReceipts||[]).find(x=>x.id===parts[0].rollId);
@@ -3895,8 +3928,8 @@ window.WPDAUTH = {
         const roll=(S.fabricReceipts||[]).find(x=>x.id===p.rollId); if(!roll || !(roll.widthIn && roll.lengthIn)) continue;
         const old=(b.parts.find(x=>x.rollId===p.rollId)||{}).qty||0; if(p.qty<=old) continue;
         const others=CALC.rollPortions(S.cutBatches.filter(x=>x.id!==b.id), roll);
-        const left=CALC.rollRemainingLength(roll, others), need=r2(1e9-CALC.rollRemainingLength({ widthIn:roll.widthIn, lengthIn:1e9 }, [{ size:b.size, qtyCut:p.qty }]));
-        if(need>left && !await ask('ตัดเกินความยาวม้วน?','ม้วนที่ '+roll.rollNo+' (รับ '+thDate(roll.time)+') ไม่พอสำหรับ '+p.qty+' ชิ้นไซซ์ '+b.size+'\n\nจำนวนถูกต้องแน่ใช่ไหม?')) return;
+        const left=CALC.rollRemainingLength(roll, others), need=CALC.rollCutLength(roll,[{size:b.size,qtyCut:p.qty}]);
+        if(need>left && !await ask('เกินประมาณการตามสูตร','ม้วนที่ '+roll.rollNo+' (รับ '+thDate(roll.time)+') ตามสูตรไม่พอสำหรับ '+p.qty+' ชิ้นไซซ์ '+b.size+'\n\nถ้าตัดได้จริง ให้ยืนยันเพื่อบันทึก')) return;
       }
       const c0=S.cuts.find(x=>x.mixBatchId===b.id)||{}, t0=c0.time||b.time, note=c0.note||b.note||'';
       S.cuts=S.cuts.filter(x=>x.mixBatchId!==b.id);
@@ -4015,9 +4048,9 @@ window.WPDAUTH = {
       '<div class="sumline" style="margin-top:0;">'+rolls.length+' ม้วน · '+bags.length+' ถุง — แตะเลขถุงเพื่อดู/แก้</div>'+
       '<div class="bagpick" style="margin-top:8px;">'+(bags.length?bags.map(b=>'<button class="bp" data-bagopen="'+b.batchId+'"><b>ถุง #'+b.batchNo+'</b>'+lotTag(b.batchId)+'<small>'+esc(b.size)+(b.cutKnown&&b.sizeFinished!==b.size?' → '+esc(b.sizeFinished):'')+'<br>'+
         (b.cutBalance>0?'รอส่ง '+b.cutBalance:b.sewingBalance>0?'ที่ช่าง '+b.sewingBalance:'พร้อมผลิต '+b.readyBalance)+'</small></button>').join(''):'<div class="empty">ยังไม่มีถุง</div>')+'</div>'+
-      '<div class="scr" style="margin-top:10px;"><table><tr><th>ม้วน</th><th>รับเข้า</th><th>กว้าง×ยาว (นิ้ว)</th><th>เหลือ (นิ้ว)</th><th>สถานะ</th><th></th></tr>'+
+      '<div class="scr" style="margin-top:10px;"><table><tr><th>ม้วน</th><th>รับเข้า</th><th>กว้าง×ยาว (นิ้ว)</th><th>เหลือตามสูตร (นิ้ว)</th><th>สถานะ</th><th></th></tr>'+
         rolls.map(r=>{ const s=rs.find(x=>x.rollId===r.id)||rs.find(x=>!x.rollId&&x.rollNo===r.rollNo)||{};
-          return '<tr><td>#'+r.rollNo+'</td><td>'+thDate(r.time)+'</td><td>'+(r.widthIn&&r.lengthIn?r.widthIn+' × '+r.lengthIn:'—')+'</td><td>'+(s.remainLen==null?'—':s.remainLen)+'</td><td>'+
+          return '<tr><td>#'+r.rollNo+'</td><td>'+thDate(r.time)+'</td><td>'+(r.widthIn&&r.lengthIn?r.widthIn+' × '+r.lengthIn:'—')+'</td><td>'+(s.retired?'—':s.checkLength?'ตรวจผ้าจริง':s.remainLen==null?'—':s.remainLen)+'</td><td>'+
             (s.retired?'ตัดหมดแล้ว':s.used?'ตัดแล้ว':'ยังไม่ตัด')+'</td><td style="white-space:nowrap"><button class="ed" data-rolledit="'+r.id+'">แก้ขนาด</button> <button class="x" data-rolldel="'+r.id+'">✕</button></td></tr>'; }).join('')+
       '</table></div>'+
       '<div class="acts" style="margin-top:10px;"><button class="btn sec" id="fsRenameFab">✎ แก้ชื่อผ้านี้</button></div>';
@@ -4423,6 +4456,7 @@ window.WPDAUTH = {
     const _roll=isFree?null:(S.fabricReceipts||[]).find(r=>r.id===$('cutRollSel').value);
     const rollNo=isFree?(+$('cutFreeRollNo').value||null):(_roll?_roll.rollNo:null);
     if(!fab){ toast('เลือกชนิดผ้าก่อน'); return; }
+    if(!isFree && _roll && (_roll.retired || _roll.fabricType!==fab)){toast('ตรวจสอบชนิดผ้าและเลือกม้วนที่ยังไม่ปิด');return;}
     if(!isFree && !rollNo){ toast('เลือกม้วนที่จะตัด — ถ้าไม่มีม้วนว่าง ต้องไปรับเข้าม้วนผ้าก่อน'); return; }
     const rowsIn=Array.from(document.querySelectorAll('#cutRows .frow')).map(r=>({ size:normSize(r.querySelector('.cs').value), per:+r.querySelector('.cq').value||0, bags:Math.max(1,Math.round(+(r.querySelector('.cb')||{}).value||1)), nos:parseBagNos((r.querySelector('.cn')||{}).value) })).filter(r=>r.size&&r.per);
     if(rowsIn.some(r=>r.bags>100)){ toast('ไซซ์เดียวเกิน 100 ถุงในครั้งเดียวไม่ได้'); return; }
@@ -4460,16 +4494,12 @@ window.WPDAUTH = {
           _wide.map(r=>'ไซซ์ '+r.size+' กว้างกว่าหน้าผ้า (วางแนวไหนก็ไม่พอ)').join('\n')+
           '\n\nเลือกม้วนถูกแน่ไหม? (ไซซ์เป็นนิ้ว กว้าง x ยาว)')) return;
       const _rows=rows.map(r=>({size:r.size, qtyCut:r.qty}));
-      const _usedIn=r2(1e9-CALC.rollRemainingLength({widthIn:roll.widthIn, lengthIn:1e9}, _rows));
+      const _usedIn=CALC.rollCutLength(roll,_rows);
       /* ม้วนที่ตัดไปแล้วบางส่วน เทียบกับความยาวที่เหลือ */
       const _prev=CALC.rollPortions(S.cutBatches, roll);
       const _left=CALC.rollRemainingLength(roll,_prev);
       if(!_wide.length && _usedIn>_left){
-        const L=rows.length===1 ? CALC.pieceLayout(roll.widthIn, rows[0].size) : null;
-        const _max=L ? L.across*Math.floor(_left/L.along) : null;
-        if(!await ask('ตัดเกินความยาวม้วน?','ม้วนที่ '+rollNo+' กว้าง '+roll.widthIn+' × ยาว '+roll.lengthIn+' นิ้ว'+(_prev.length?' · ตัดไปแล้ว เหลือ ~'+Math.round(_left)+' นิ้ว':'')+'\n'+
-          'ที่กรอกไว้ต้องใช้ผ้ายาวประมาณ '+Math.round(_usedIn)+' นิ้ว'+(_max!=null?'\nไซซ์ '+rows[0].size+' ม้วนนี้ตัดได้ประมาณ '+_max+' ชิ้น'+(L.rotated?' (วางหมุนตามยาว)':''):'')+
-          '\n\nจำนวนหรือไซซ์ถูกต้องแน่ใช่ไหม? (ไซซ์เป็นนิ้ว กว้าง x ยาว)')) return;
+        if(!await ask('เกินประมาณการตามสูตร',fab+' ม้วนที่ '+rollNo+' รับ '+thDate(roll.time)+'\n'+rows.map(x=>x.size+' จำนวน '+x.qty+' ชิ้น').join('\n')+'\n\nถ้าตัดได้จริง ให้ยืนยันเพื่อบันทึก ม้วนจะยังเปิดให้ตัดต่อ')) return;
       }
     }
     const t=localISO();
@@ -4490,13 +4520,10 @@ window.WPDAUTH = {
       }
       newBatchNos.push(row.size+' → ถุง #'+packNosText(got));
     });
-    /* ตัดแล้วม้วนเหลือไม่พอตัดอีกแถว (คิดตามไซซ์ตัดจริง) → ปิดม้วนให้เลย ไม่ต้องไปกด ตัดหมดแล้ว */
-    let _gone='';
-    if(!isFree && _roll && _roll.widthIn && _roll.lengthIn){ const _P=CALC.rollPortions(S.cutBatches,_roll);
-      if(CALC.rollRemainingLength(_roll,_P) < CALC.rollMinRow(_roll,_P)){ _roll.retired=true; _gone=' · ม้วนที่ '+rollNo+' ตัดหมดแล้ว — ปิดม้วนให้แล้ว'; } }
+    // Closing a roll is a separate, confirmed action in the roll status table.
     await saveFabric();
     $('cutRows').innerHTML=''; addCutRow(); $('cutNote').value=''; $('cutFreeBatchNo').value='';
-    rFabric(); toast((isFree?'บันทึกยอดยกมาแล้ว':'บันทึกการตัดผ้าแล้ว')+' — ได้ '+newBatchNos.join(', ')+_gone);
+    rFabric(); toast((isFree?'บันทึกยอดยกมาแล้ว':'บันทึกการตัดผ้าแล้ว')+' — ได้ '+newBatchNos.join(', '));
   };
   let lastSewFreeSize='';
   function addSewFreeRow(size,qty){

@@ -352,7 +352,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
 #fr #p-order .order-repeat-banner{background:var(--ow-teal-soft);border-color:var(--ow-teal-line)}
 #fr #p-order .order-repeat-banner strong{color:var(--ow-teal)}
 @media(max-width:700px){#fr #p-order .ow-tabs{gap:4px}#fr #p-order .ow-tabs button{padding:10px 12px}}
-</style></head>
+</style><style>.wyGrid{display:grid;grid-template-columns:1.5fr .9fr 1fr 1fr 22px;align-items:center;gap:10px;padding:13px 20px;line-height:1.45;list-style:none;cursor:pointer;min-height:82px;color:inherit}.wyGrid::-webkit-details-marker{display:none}.wyGrid>*:nth-child(2),.wyGrid>*:nth-child(4){text-align:center}.wyGrid b{font-size:18px;font-weight:500}.wyGrid small{display:block;color:var(--dim);font-size:14px}.wyGrid .wyNo{display:inline-grid;place-items:center;min-width:37px;height:37px;border:1px solid #85cab8;color:#086a56;background:#e0f5ee;border-radius:50%;font-size:20px}.wyGrid .wyWait{background:transparent;color:var(--dim);border-color:currentColor;min-width:29px;height:29px;font-size:16px}.wyGrid .wyKg b{font-size:22px}.wyGrid .wyKg{font-size:14px}.wyGrid i{background:#94aba933;display:block;border-radius:6px;margin-top:4px;height:6px;overflow:hidden}.wyGrid i span{display:block;height:100%;background:#10977c;border-radius:5px}.wyGrid .wyLow .wyNo{color:#a64909;border-color:#eb9949;background:#fff0dc}.wyGrid .wyLow b{color:var(--accent2,#af4c0c)}.wyGrid .wyLow i span{background:#ed8c28}.wyBox{border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--card)}.wyBox details{border-top:1px solid var(--border)}.wyHead{font-size:14px;color:var(--dim);background:#879c9910;min-height:45px;cursor:default}.wyMore{font-size:24px;line-height:1;color:var(--dim);text-align:center;transform:rotate(90deg)}.wyBox details[open] .wyMore{transform:rotate(-90deg)}.wyBody{padding:0 16px 16px}.wyBody>.rf{flex-wrap:wrap}.wyBody>.rf>div{min-width:0;max-width:100%}.wyBody button{white-space:normal}.wyBody .btn{min-height:44px}.wyBox summary:focus-visible{outline:2px solid orange;outline-offset:-3px}@media(max-width:560px){.wyGrid{padding:11px 8px;gap:4px;grid-template-columns:1.45fr .79fr 1fr .95fr 12px;min-height:74px}.wyHead{min-height:40px}.wyGrid b{font-size:14px}.wyGrid .wyKg b{font-size:17px}.wyGrid small,.wyHead,.wyGrid .wyKg{font-size:12px}.wyGrid .wyNo{min-width:30px;height:30px;font-size:16px}.wyGrid .wyWait{min-width:24px;height:24px;font-size:14px}}.wyGrid{grid-template-columns:1.32fr 1fr 1fr 1.15fr 16px}.wyGrid .wyLot{margin-top:4px;font-size:13px;line-height:1.45}.wyGrid .wyLot+small{color:inherit}@media(max-width:560px){.wyGrid{grid-template-columns:1.19fr 1fr .85fr 1fr 10px}.wyGrid .wyLot{font-size:11px}.wyGrid .wyKg b{font-size:16px}}.wyGrid .wyGreen .wyNo{color:#06633d;background:#dcf8e9;border-color:#63c797}.wyGrid .wyYellow .wyNo{color:#755400;background:#ffea80;border-color:#d9aa00}.wyGrid .wyRed .wyNo{color:#b11923;background:#ffe1e1;border-color:#ed686f}.wyGrid .wyUnknown .wyNo{color:var(--dim);background:transparent;border-color:currentColor}.wyYellow i span{background:#e1b000}.wyRed i span{background:#df3540}.wyGrid .wyState{font-size:12px;margin-top:3px}.wyGrid .wyNo{font-weight:600}.wyGrid .wyWait{font-weight:400}.wyGrid .wyLot{font-size:14px}@media(max-width:560px){.wyGrid .wyLot{font-size:11px}}</style></head>
 <body>
 <style>
   #fr, #fr * { box-sizing: border-box; }
@@ -3892,7 +3892,12 @@ window.WPDAUTH = {
     return [['pillow','🛏️ ฝั่งหมอน'],['sheet','🧵 ฝั่งใยแผ่น']].filter(([k])=>g[k].length)
       .map(([k,t])=>'<optgroup label="'+t+'">'+g[k].map(o=>'<option value="'+o.id+'">'+label(o)+'</option>').join('')+'</optgroup>').join('');
   }
-  function rFeed(force){
+  function wyStart(){return '<div class="wyBox"><div class="wyGrid wyHead"><span>ชนิดใย</span><span>ก้อนที่ใช้</span><span>คงเหลือ</span><span>ก้อนรอ</span><span></span></div>'}
+function wyLot(b){return '<small class="wyLot">'+(b.rdate?'รับ '+esc(thDate(b.rdate)):'ไม่พบวันรับ')+'</small>'}
+function wySummary(f,at,wait){
+const kg=at?Math.max(0,Number(at.remaining)||0):0,ratio=at&&Number(at.kg)>0?kg/Number(at.kg):null,pct=ratio?Math.min(100,Math.max(2,100*ratio)):0,low=ratio===null?'wyUnknown':ratio<=.05?'wyRed':ratio<=.15?'wyYellow':'wyGreen',status={wyUnknown:'ไม่ทราบน้ำหนักเริ่มต้น',wyRed:'ใกล้หมด',wyYellow:'เหลือน้อย',wyGreen:'ปกติ'}[low];
+return '<summary class="wyGrid"><div><b>'+esc(f.name)+'</b><small>'+esc(String(f.kg))+' กก./รอบ</small></div><div class="'+low+'">'+(at?'<b class="wyNo" title="'+status+'" aria-label="ก้อน '+esc(String(at.no))+' '+status+'">'+esc(String(at.no))+'</b>'+wyLot(at):'รอเบิก')+'</div><div class="wyKg '+low+'"><b>'+kg+'</b> กก.<i><span style="width:'+pct+'%"></span></i>'+(at&&low!=='wyGreen'?'<small class="wyState">'+status+'</small>':'')+'</div><div>'+(wait.length?wait.map(w=>'<b class="wyNo wyWait">'+esc(String(w.no))+'</b>'+wyLot(w)+'<small>รอใช้ '+esc(String(w.remaining))+' กก.</small>').join(''):'—')+'</div><span class="wyMore" aria-hidden="true">›</span></summary>'}
+function rFeed(force){
     rOp('feed');renderDepartmentBar();renderShiftCarry();
     const o=activeFeed(), t=todayStr();
     const info=$('feedInfo'), ring=$('ring');
@@ -3980,12 +3985,12 @@ window.WPDAUTH = {
       if(!o || !(o.fibers||[]).length){
         bl.innerHTML='<div class="empty">ยังไม่ได้ตั้งสูตร — ตั้งที่การ์ดล่างสุดก่อน</div>';
       } else {
-        bl.innerHTML=waitBanner(o)+o.fibers.filter(f=>f.name).map(f=>{
+        const opened=new Set(Array.from(bl.querySelectorAll('details[open]'),d=>d.dataset.fiber));bl.innerHTML=wyStart()+o.fibers.filter(f=>f.name).map(f=>{
           const at=baleAtLine(f.name), wait=baleWaiting(f.name), ex=baleToConfirm(f.name);
           const stock=fiberRemainTotal(f.name);
           const rounds=(at&&(+f.kg||0)>0)?Math.floor((lineTotal(f.name))/(+f.kg))
                                          :0;
-          return '<div class="rf" style="align-items:center; border-top:1px solid var(--border); padding-top:9px; margin-top:9px;">'+
+          return '<details data-fiber="'+esc(f.name)+'" '+(opened.has(f.name)||ex||!at?'open':'')+'>'+wySummary(f,at,wait)+'<div class="wyBody"><div class="rf" style="align-items:center; border-top:1px solid var(--border); padding-top:9px; margin-top:9px;">'+
             '<div><div class="kn" style="font-size:15px;">'+esc(f.name)+' <span style="color:var(--dim); font-size:12px;">'+f.kg+' กก./รอบ</span></div>'+
             '<div class="sumline" style="margin-top:2px;">'+
               (at
@@ -4014,8 +4019,8 @@ window.WPDAUTH = {
             (S.wd||[]).filter(w=>w.hold && wdSide(w)===fiberSide(o) && w.fiberName===f.name).map(w=>{ const left=r3((+w.kg||0)-baleUsed(w.id));
               return '<div class="sumline" style="margin-top:6px;padding:7px 10px;border:1px dashed var(--yellow);border-radius:10px;">⏸ พักไว้ข้างไลน์: <b>ก้อน '+esc(w.seq||w.lot||'')+'</b> เหลือ <b>'+left+' กก.</b>'+
                 (w.holdReason?' — '+esc(w.holdReason):'')+' <button class="btn sec sm" data-baleresume="'+w.id+'" style="margin:4px 4px 0 6px;">▶ เอากลับมาใช้</button>'+
-                '<button class="btn sec sm" data-balereturn="'+w.id+'" style="margin:4px 0 0;">↩ คืนสต๊อก</button></div>'; }).join('');
-        }).join('');
+                '<button class="btn sec sm" data-balereturn="'+w.id+'" style="margin:4px 0 0;">↩ คืนสต๊อก</button></div>'; }).join('')+'</div></details>';
+        }).join('')+'</div>';
         /* ก้อนหมดจริงก่อนที่ระบบคำนวณ (ใช้จริงมากกว่าสูตร) — ปิดก้อนนี้ ส่วนที่เหลือนับเป็นใยที่ใช้กับงานนี้ แล้วสลับไปก้อนที่เบิกรอไว้ */
         bl.querySelectorAll('[data-baleswap]').forEach(b=>b.onclick=()=>openBaleSwap(b.dataset.baleswap));
         bl.querySelectorAll('[data-baleweigh]').forEach(b=>b.onclick=()=>openBaleWeigh(b.dataset.baleweigh));

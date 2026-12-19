@@ -1633,8 +1633,8 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
       <h3 id="cfTitle" style="font-size:20px;line-height:1.35;color:var(--w-text,#1b2430)">ยืนยัน</h3>
       <p id="cfMsg" style="white-space:pre-line;font-size:16.5px;line-height:1.65;font-weight:500;color:var(--w-text,#1b2430)"></p>
       <div class="ba">
-        <button class="btn" id="cfYes">ยืนยัน</button>
-        <button class="btn sec" id="cfNo">ยกเลิก</button>
+        <button type="button" class="btn" id="cfYes" data-noguard="1">ยืนยัน</button>
+        <button type="button" class="btn sec" id="cfNo" data-noguard="1">ยกเลิก</button>
       </div>
     </div>
   </div>
@@ -1707,29 +1707,51 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
     }});
 }catch(e){}})();
 (function(){try{
-  var inflight=0, badge=null, guarded=null;
+  let inflight=0, badge=null, lastButton=null;
+  // Keep each lock until the writes settle, even if another button is tapped first.
+  const lockedButtons=new Map();
+  function lockButton(button){
+    if(!button || !button.isConnected || lockedButtons.has(button)) return;
+    lockedButtons.set(button,{opacity:button.style.opacity, pointerEvents:button.style.pointerEvents});
+    button.setAttribute('data-busy','1');
+    button.style.opacity='0.5';
+    button.style.pointerEvents='none';
+  }
+  function unlockButtons(){
+    lockedButtons.forEach((style,button)=>{
+      button.removeAttribute('data-busy');
+      button.style.opacity=style.opacity;
+      button.style.pointerEvents=style.pointerEvents;
+    });
+    lockedButtons.clear();
+  }
   function ui(){
     if(!badge){badge=document.createElement('div');
       badge.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;background:#ff8a3d;color:#12181f;font:600 14px Sarabun,sans-serif;padding:9px 20px;border-radius:20px;box-shadow:0 6px 18px rgba(16,24,40,.16);display:none';
       badge.textContent='กำลังบันทึก…';document.body.appendChild(badge);}
     badge.style.display=inflight>0?'block':'none';
-    if(guarded){ if(inflight>0){guarded.setAttribute('data-busy','1');guarded.style.opacity='0.5';guarded.style.pointerEvents='none';}
-      else {guarded.removeAttribute('data-busy');guarded.style.opacity='';guarded.style.pointerEvents='';guarded=null;} }
+    if(!inflight) unlockButtons();
   }
   document.addEventListener('click',function(ev){
     var b=ev.target&&ev.target.closest?ev.target.closest('button'):null;
     if(!b) return;                                  /* วงกลมแตะป้อนใยเป็น div จึงไม่โดนกัน */
     if(b.getAttribute('data-busy')==='1'){ev.stopImmediatePropagation();ev.preventDefault();return;}
-    if(b.getAttribute('data-noguard')==='1') return;
-    if(b.id==='btnUndoFeed') return;
-    guarded=b;
+    lastButton=b.getAttribute('data-noguard')==='1' || b.id==='btnUndoFeed' ? null : b;
   },true);
   var of=window.fetch;
-  window.fetch=function(){
-    var m=(arguments[1]&&arguments[1].method||'GET').toUpperCase();
-    if(m==='GET'||m==='HEAD') return of.apply(this,arguments);
-    inflight++; ui();
-    return of.apply(this,arguments).finally(function(){inflight--; if(inflight<0)inflight=0; ui();});
+  window.fetch=async function(input, options){
+    const method=(options?.method || input?.method || 'GET').toUpperCase();
+    if(method==='GET'||method==='HEAD') return of.apply(this,arguments);
+    lockButton(lastButton);
+    lastButton=null;
+    inflight++;
+    try {
+      ui();
+      return await of.apply(this,arguments);
+    } finally {
+      inflight--;
+      ui();
+    }
   };
 }catch(e){}})();
 (function(){try{

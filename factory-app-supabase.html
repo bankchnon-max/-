@@ -3894,9 +3894,15 @@ window.WPDAUTH = {
   }
   function wyStart(){return '<div class="wyBox"><div class="wyGrid wyHead"><span>ชนิดใย</span><span>ก้อนที่ใช้</span><span>คงเหลือ</span><span>ก้อนรอ</span><span></span></div>'}
 function wyLot(b){return '<small class="wyLot">'+(b.rdate?'รับ '+esc(thDate(b.rdate)):'ไม่พบวันรับ')+'</small>'}
-function wySummary(f,at,wait){
+function lastWeighableBale(name,side){
+  const rows=(S.wd||[]).filter(w=>w.id && w.fiberName===name && !w.auto && wdSide(w)===side);
+  const latest=rows.sort((a,b)=>String(b.requeueAt||b.time).localeCompare(String(a.requeueAt||a.time)))[0];
+  if(!latest||latest.hold||latest.returnedAt||!(+latest.kg>0)||baleUsed(latest.id)+0.0001<+latest.kg)return null;
+  return latest;
+}
+function wySummary(f,at,wait,recover){
 const kg=at?Math.max(0,Number(at.remaining)||0):0,ratio=at&&Number(at.kg)>0?kg/Number(at.kg):null,pct=ratio?Math.min(100,Math.max(2,100*ratio)):0,low=ratio===null?'wyUnknown':ratio<=.05?'wyRed':ratio<=.15?'wyYellow':'wyGreen',status={wyUnknown:'ไม่ทราบน้ำหนักเริ่มต้น',wyRed:'ใกล้หมด',wyYellow:'เหลือน้อย',wyGreen:'ปกติ'}[low];
-return '<summary class="wyGrid"><div><b>'+esc(f.name)+'</b><small>'+esc(String(f.kg))+' กก./รอบ</small></div><div class="'+low+'">'+(at?'<b class="wyNo" title="'+status+'" aria-label="ก้อน '+esc(String(at.no))+' '+status+'">'+esc(String(at.no))+'</b>'+wyLot(at):'รอเบิก')+'</div><div class="wyKg '+low+'"><b>'+kg+'</b> กก.<i><span style="width:'+pct+'%"></span></i>'+(at&&low!=='wyGreen'?'<small class="wyState">'+status+'</small>':'')+'</div><div>'+(wait.length?wait.map(w=>'<b class="wyNo wyWait">'+esc(String(w.no))+'</b>'+wyLot(w)+'<small>รอใช้ '+esc(String(w.remaining))+' กก.</small>').join(''):'—')+'</div><span class="wyMore" aria-hidden="true">›</span></summary>'}
+return '<summary class="wyGrid"><div><b>'+esc(f.name)+'</b><small>'+esc(String(f.kg))+' กก./รอบ</small></div><div class="'+low+'">'+(at?'<b class="wyNo" title="'+status+'" aria-label="ก้อน '+esc(String(at.no))+' '+status+'">'+esc(String(at.no))+'</b>'+wyLot(at):recover?'<b class="wyNo">'+esc(String(recover.seq||recover.lot||'—'))+'</b><small>หมดในระบบ</small>':'รอเบิก')+'</div><div class="wyKg '+low+'"><b>'+kg+'</b> กก.<i><span style="width:'+pct+'%"></span></i>'+(at&&low!=='wyGreen'?'<small class="wyState">'+status+'</small>':'')+'</div><div>'+(wait.length?wait.map(w=>'<b class="wyNo wyWait">'+esc(String(w.no))+'</b>'+wyLot(w)+'<small>รอใช้ '+esc(String(w.remaining))+' กก.</small>').join(''):'—')+'</div><span class="wyMore" aria-hidden="true">›</span></summary>'}
 function rFeed(force){
     rOp('feed');renderDepartmentBar();renderShiftCarry();
     const o=activeFeed(), t=todayStr();
@@ -3987,31 +3993,35 @@ function rFeed(force){
       } else {
         const opened=new Set(Array.from(bl.querySelectorAll('details[open]'),d=>d.dataset.fiber));bl.innerHTML=wyStart()+o.fibers.filter(f=>f.name).map(f=>{
           const at=baleAtLine(f.name), wait=baleWaiting(f.name), ex=baleToConfirm(f.name);
+          const recent=!at?lastWeighableBale(f.name,fiberSide(o)):null;
+          const recover=recent&&(!ex||recent.id!==ex.w.id)?recent:null;
           const stock=fiberRemainTotal(f.name);
           const rounds=(at&&(+f.kg||0)>0)?Math.floor((lineTotal(f.name))/(+f.kg))
                                          :0;
-          return '<details data-fiber="'+esc(f.name)+'" '+(opened.has(f.name)||ex||!at?'open':'')+'>'+wySummary(f,at,wait)+'<div class="wyBody"><div class="rf" style="align-items:center; border-top:1px solid var(--border); padding-top:9px; margin-top:9px;">'+
+          return '<details data-fiber="'+esc(f.name)+'" '+(opened.has(f.name)||ex||!at?'open':'')+'>'+wySummary(f,at,wait,recover)+'<div class="wyBody">'+
+            (recover?'<button type="button" class="btn" style="width:100%;margin:8px 0;min-height:50px" data-baleweigh="'+esc(recover.id)+'" data-reweigh="1">⚖ ชั่งน้ำหนักจริง · ก้อน '+esc(String(recover.seq||recover.lot||'—'))+(baleRecvDate(recover)?' · รับ '+esc(thDate(baleRecvDate(recover))):'')+'</button>':'')+
+            '<div class="rf" style="align-items:center; border-top:1px solid var(--border); padding-top:9px; margin-top:9px;">'+
             '<div><div class="kn" style="font-size:15px;">'+esc(f.name)+' <span style="color:var(--dim); font-size:12px;">'+f.kg+' กก./รอบ</span></div>'+
             '<div class="sumline" style="margin-top:2px;">'+
               (at
                 ? '<span style="background:var(--w-tint-ok);color:var(--green);font-weight:600;padding:1px 9px;border-radius:99px;white-space:nowrap">● กำลังใช้ ก้อน '+esc(at.no)+'</span> ('+at.kg+' กก.'+(at.rdate?' · รับ '+thDate(at.rdate):'')+') — เหลือ '+
                   '<b style="color:'+(at.remaining<=0?'var(--red)':'var(--accent2)')+'">'+at.remaining+' กก.</b>'
-                : '<span class="bdg bad">ยังไม่มีก้อนที่ไลน์ — กดเบิกใยก่อน</span>')+
+                : (recover||ex)?'<span class="bdg warn">ถ้ายังเหลือใย ให้ชั่งก้อนเดิมเพื่อใช้ต่อ ไม่ต้องเบิกใหม่</span>':'<span class="bdg bad">ยังไม่มีก้อนที่ไลน์ — กดเบิกใยก่อน</span>')+
               /* ก้อนที่เบิกรอไว้ = ป้ายสีฟ้าตัวใหญ่ (เดิมเป็นตัวหนังสือในบรรทัด คนป้อนใยไม่ค่อยเห็น เลยเบิกซ้ำ) */
               '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 3px">'+(wait.length
                 ? wait.map(waitChip).join('')
-                : '<span style="background:var(--w-tint-warn);color:var(--w-warn-text);font-weight:600;padding:3px 11px;border-radius:99px;white-space:nowrap">ไม่มีก้อนรอ — ก้อนนี้หมดต้องเบิกใหม่</span>')+'</div>'+
+                : !at?'':'<span style="background:var(--w-tint-warn);color:var(--w-warn-text);font-weight:600;padding:3px 11px;border-radius:99px;white-space:normal">ไม่มีก้อนรอ — ก้อนนี้หมดต้องเบิกใหม่</span>')+'</div>'+
               (rounds>0?'ใยที่ไลน์พอทำอีกราว <b>'+rounds+' รอบ</b>':'')+
               '<br><span style="color:var(--dim)">ในสต๊อกยังมี '+stock+' กก.</span>'+
               (ex?'<div style="margin-top:6px;padding:7px 10px;border:1px dashed var(--yellow);border-radius:10px;">❓ <b>ก้อน '+esc(ex.w.seq||ex.w.lot||'')+'</b> หมดในระบบแล้วตั้งแต่ '+thDate(ex.at)+' '+hhmm(ex.at).slice(0,5)+
                 ' (หักตามสูตรครบ '+r3(+ex.w.kg||0)+' กก.) — <b>ของจริงหมดยัง?</b><br>'+
                 '<button class="btn sec sm" data-fxok="'+ex.w.id+'" style="margin:6px 6px 0 0;">✓ ก้อน '+esc(ex.w.seq||ex.w.lot||'')+' หมดจริงแล้ว</button>'+
-                '<button class="btn sm" data-baleweigh="'+ex.w.id+'" style="margin:6px 0 0;">⚖ ยังเหลือ — ชั่งใส่</button></div>':'')+
+                '<button class="btn sm" data-baleweigh="'+ex.w.id+'" style="margin:6px 0 0;">⚖ ชั่งน้ำหนักจริง · ยังเหลือ</button></div>':'')+
             '</div></div>'+
             '<div style="flex:0 0 auto; display:flex; flex-direction:column; gap:6px;">'+
               (at?'<button class="btn sec sm" data-baleout="'+esc(f.name)+'">✓ ก้อน '+esc(at.no)+' (ที่กำลังใช้) หมดแล้ว</button>':'')+
               (at?'<button class="btn sec sm" data-baleswap="'+esc(f.name)+'">⚠ เปลี่ยนก้อน (ยังไม่หมด)</button>':'')+
-              (at?'<button class="btn sec sm" data-baleweigh="'+at.wdId+'">⚖ ชั่งที่เหลือจริง</button>':'')+
+              (at?'<button class="btn sec sm" data-baleweigh="'+at.wdId+'">⚖ ชั่งน้ำหนักจริง</button>':'')+
               (wait.length
                 ? '<button class="btn sec sm" data-wdgo="'+esc(f.name)+'">➕ เบิกเพิ่ม (มีรอแล้ว '+wait.length+' ก้อน)</button>'
                 : '<button class="btn sm" data-wdgo="'+esc(f.name)+'">➕ เบิกก้อนใหม่</button>')+'</div></div>'+
@@ -4023,7 +4033,7 @@ function rFeed(force){
         }).join('')+'</div>';
         /* ก้อนหมดจริงก่อนที่ระบบคำนวณ (ใช้จริงมากกว่าสูตร) — ปิดก้อนนี้ ส่วนที่เหลือนับเป็นใยที่ใช้กับงานนี้ แล้วสลับไปก้อนที่เบิกรอไว้ */
         bl.querySelectorAll('[data-baleswap]').forEach(b=>b.onclick=()=>openBaleSwap(b.dataset.baleswap));
-        bl.querySelectorAll('[data-baleweigh]').forEach(b=>b.onclick=()=>openBaleWeigh(b.dataset.baleweigh));
+        bl.querySelectorAll('[data-baleweigh]').forEach(b=>b.onclick=()=>openBaleWeigh(b.dataset.baleweigh,b.dataset.reweigh==="1"));
         bl.querySelectorAll('[data-fxok]').forEach(b=>b.onclick=()=>confirmBaleEmpty(b.dataset.fxok));
         bl.querySelectorAll('[data-baleresume]').forEach(b=>b.onclick=async()=>{
           const w=S.wd.find(x=>x.id===b.dataset.baleresume); if(!w) return;
@@ -6589,7 +6599,8 @@ function rFeed(force){
   function usesAfterEmpty(w){
     const at=baleEmptyAt(w); if(!at) return [];
     const side=wdSide(w);
-    return (S.use||[]).filter(u=>u.fiberName===w.fiberName && u.wdId!==w.id && String(u.time)>String(at) && !u.closeout && !u.adjust && !u.waste &&
+    const lastFeeds=new Set((S.use||[]).filter(u=>u.wdId===w.id && u.time===at && u.feedId && !u.adjust && !u.closeout).map(u=>u.feedId));
+    return (S.use||[]).filter(u=>u.fiberName===w.fiberName && u.wdId!==w.id && (String(u.time)>String(at)||(u.time===at && u.pending && !u.wdId && lastFeeds.has(u.feedId))) && !u.closeout && !u.adjust && !u.waste &&
       (u.wdId ? (()=>{ const x=S.wd.find(y=>y.id===u.wdId); return !!x && wdSide(x)===side; })() : fiberSide(orderById(u.orderId))===side));
   }
   /* ก้อนล่าสุดของใยนี้ที่หมดในระบบเองตามสูตร ภายใน 3 วัน และยังไม่มีใครยืนยันว่าหมดจริง */
@@ -6628,16 +6639,18 @@ function rFeed(force){
   $('wxLater').onclick=()=>{ closeBaleEmpty(); toast('ถามไว้ที่การ์ดก้อนใยด้านล่าง กดตอบทีหลังได้'); };
 
   let wqId=null;
-  function openBaleWeigh(wdId){
+  function openBaleWeigh(wdId,recover=false){
     const w=S.wd.find(x=>x.id===wdId); if(!w) return;
+    if(recover && (lastWeighableBale(w.fiberName,feedSide())!==w || baleAtLine(w.fiberName))){toast('สถานะก้อนเปลี่ยนแล้ว กรุณาเลือกใหม่');rFeed(true);return;}
     wqId=wdId;
     const used=baleUsed(w.id), left=r3((+w.kg||0)-used), after=usesAfterEmpty(w), afterKg=r3(after.reduce((a,u)=>a+(+u.kg||0),0));
     $('wqTitle').textContent='⚖ ชั่งที่เหลือจริง — ก้อน '+(w.seq||w.lot||'')+' ('+w.fiberName+')';
     $('wqInfo').innerHTML='ก้อนนี้หนัก '+r3(+w.kg||0)+' กก. · ระบบหักตามสูตรไปแล้ว '+r3(used)+' กก. · <b>ระบบคิดว่าเหลือ '+Math.max(0,left)+' กก.</b>';
     $('wqKg').value='';
     $('wqMoveWrap').style.display=after.length?'flex':'none';
-    $('wqMove').checked=true;
-    $('wqMoveT').innerHTML='หลังก้อนนี้หมดในระบบ ป้อนไปอีก <b>'+after.length+' รายการ ('+afterKg+' กก.)</b> — ใยมาจากก้อนนี้ (ย้ายมาหักก้อนนี้)';
+    $('wqMove').checked=!recover || after.every(u=>u.pending&&!u.wdId);
+    if(recover)$('wqInfo').innerHTML+='<br><b>กรอกน้ำหนักที่เหลือจริงเพื่อใช้ก้อนเดิมต่อ โดยไม่เบิกเพิ่ม</b>';
+    $('wqMoveT').innerHTML='รวมรายการป้อนที่ค้างหรือหักจากก้อนอื่น <b>'+after.length+' รายการ ('+afterKg+' กก.)</b> — ใยมาจากก้อนนี้ (ย้ายมาหักก้อนนี้)';
     const log=w.weighLog||[], last=log[log.length-1];
     $('wqHist').innerHTML=log.length?'ชั่งไปแล้ว '+log.length+' ครั้ง · ล่าสุด '+thDate(last.time)+' '+hhmm(last.time).slice(0,5)+' ได้ '+last.kg+' กก.'+(last.by?' ('+esc(last.by)+')':''):'';
     $('wqUndo').style.display=log.length?'':'none';
@@ -6663,6 +6676,7 @@ function rFeed(force){
   $('wqSave').onclick=async()=>{
     const c=wqCalc(); if(!c) { closeOv('ovBaleWeigh'); return; }
     if(!c.ok){ toast('ชั่งใยที่เหลือแล้วใส่น้ำหนัก'); return; }
+    if(c.w.returnedAt||c.w.hold||wdSide(c.w)!==feedSide()){toast('กรุณาตรวจสอบก้อนและฝั่งที่กำลังใช้อีกครั้ง');return;}
     if(c.k>(+c.w.kg||0)+0.0001){ await info('น้ำหนักมากกว่าก้อนตอนเบิก','ก้อนนี้เบิกมา '+r3(+c.w.kg||0)+' กก. — ชั่งใหม่อีกครั้ง'); return; }
     const w=c.w, t=localISO(), logId=uid(), no=String(w.seq||w.lot||'');
     const moved=c.after.map(u=>({ id:u.id, wdId:u.wdId||null, baleNo:u.baleNo, lot:u.lot, receiptId:u.receiptId||null, pending:!!u.pending }));

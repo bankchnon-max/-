@@ -361,7 +361,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
     --accent:#ff8a3d; --accent2:#ffb27a; --text:#f2ede3; --dim:#93a1b0;
     --green:#3fb27f; --red:#e5595f; --yellow:#f0b429;
     font-family:'Sarabun',sans-serif; background:var(--bg); color:var(--text);
-    min-height:100vh; padding-bottom:78px; position:relative; -webkit-tap-highlight-color:transparent;
+    min-height:100vh; padding-bottom:calc(20px + env(safe-area-inset-bottom)); position:relative; -webkit-tap-highlight-color:transparent;
   }
   #fr h1,#fr h2,#fr h3,#fr .kn { font-family:'Kanit',sans-serif; }
   #fr .topbar { padding:14px 16px 12px; border-bottom:1px solid var(--border);
@@ -559,7 +559,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
   #fr .box p { font-size:12.5px; color:var(--dim); margin:0 0 9px; line-height:1.6; }
   #fr .ba { display:flex; gap:8px; flex-wrap:wrap; }
   #fr .ba .btn { flex:1; min-width:110px; }
-  #fr .toast { position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(12px);
+  #fr .toast { position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(12px);
     background:#243040; border:1px solid var(--accent); color:var(--text); padding:10px 16px; border-radius:10px;
     font-size:13px; font-family:'Kanit',sans-serif; z-index:200; opacity:0; transition:.22s; pointer-events:none;
     max-width:90vw; text-align:center; }
@@ -1080,15 +1080,15 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
     </div>
 
     <!-- 2. FEED FIBER -->
-    <div class="panel" id="p-feed">
+    <div class="panel" id="p-feed"><h2 class="fwTitle">ป้อนใย</h2>
       <div class="card opcard" id="opc_feed">
         <div class="oprow"><span class="oplbl">👤 ผู้ลงข้อมูล</span><select id="op_feed"></select></div>
         <div class="oprow" id="opn_feed" style="display:none;margin-top:8px;"><input id="opi_feed" placeholder="พิมพ์ชื่อ" autocomplete="off"><button class="btn sm" id="opa_feed" style="margin:0;width:auto;">เพิ่ม</button></div>
         <div class="opmsg">ลงชื่อก่อนเริ่มงานวันนี้ — ต้องลงชื่อทุกวัน ระบบจะจดชื่อไว้ทุกรายการ (ยังไม่ลงชื่อ = กดลงข้อมูลไม่ได้)</div>
         <div class="opok"></div>
       </div>
-      <div class="card">
-        <h3>กำลังป้อนใยให้ออเดอร์</h3>
+      <div class="fwGrid" id="fwFeedStats"></div><div id="flowRounds"></div><div class="fwLinks" id="fwFeedLinks"></div><div class="card">
+        <h3>ออเดอร์ที่ป้อนใย</h3>
         <div class="acts" id="feedSideRow" style="margin:0 0 6px; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn sm" data-feedside="pillow">🛏️ โรง 2 · หมอน</button>
           <button type="button" class="btn sec sm" data-feedside="sheet">🧵 โรง 1 · ใยแผ่น</button>
@@ -1098,7 +1098,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
         <div id="feedQueueBox" style="margin-top:8px;"></div>
       </div>
       <div class="card">
-        <div class="ctrwrap">
+        <div class="ctrwrap" id="fwCounter">
           <div class="ring" id="ring">
             <div class="n" id="ringN">0</div>
             <div class="l">รอบป้อนใยวันนี้ — แตะเพื่อ +1</div>
@@ -1160,7 +1160,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
         <div class="scr"><table id="tFeedSum"></table></div>
       </div>
       <div class="card">
-        <h3>ตั้งค่า / ปรับสูตร</h3>
+        <h3 id="fwRecipe">ตั้งค่า / ปรับสูตร</h3>
         <div class="acts" id="recSideRow" style="margin:0 0 6px; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn sm" data-recside="pillow">🛏️ โรง 2 · หมอน</button>
           <button type="button" class="btn sec sm" data-recside="sheet">🧵 โรง 1 · ใยแผ่น</button>
@@ -1179,13 +1179,13 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
     </div>
 
     <!-- 3. OFFICE -->
-    <div class="panel" id="p-office">
+    <div class="panel" id="p-office"><h2 class="fwTitle">ออฟฟิศ</h2><details class="card" data-wfold="no"><summary id="flowLogTitle">ประวัติแก้ไข</summary><label>ชื่อผู้แก้ไขที่เครื่องนี้</label><input id="flowName" maxlength="80" placeholder="ระบุชื่อก่อนแก้ไข"><div class="rf"><div><label>วันที่แก้ไข</label><input id="flowDate" type="date"></div><div><label>ค้นหาประวัติ</label><input id="flowQuery" placeholder="ผู้แก้ไข งาน หรือรายการ"></div></div><div id="flowLog"></div><button class="btn sec sm" id="flowMore">ดูเพิ่ม</button></details>
       <div class="card">
         <h3>ภาพรวมวันนี้</h3>
         <div class="sg" id="ofcStats"></div>
       </div>
-      <div class="card">
-        <h3>รายงานสด</h3>
+      <div class="card" data-wfold="no">
+        <h3>รายงานสด <span id="fwOfficeCount"></span></h3><input id="fwOfficeQuery" type="search" placeholder="ค้นหาผู้ลงข้อมูล ลูกค้า หรือสินค้า" aria-label="ค้นหารายงานสด">
         <div class="stb">
           <div class="stab" data-ov="feed">ป้อนใย</div>
           <div class="stab" data-ov="line">ท้ายไลน์</div>
@@ -1197,14 +1197,14 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
     </div>
 
     <!-- 4. END OF LINE -->
-    <div class="panel" id="p-line">
+    <div class="panel" id="p-line"><h2 class="fwTitle" id="fwLineTitle">ท้ายไลน์</h2>
       <div class="card opcard" id="opc_line">
         <div class="oprow"><span class="oplbl">👤 ผู้ลงข้อมูล</span><select id="op_line"></select></div>
         <div class="oprow" id="opn_line" style="display:none;margin-top:8px;"><input id="opi_line" placeholder="พิมพ์ชื่อ" autocomplete="off"><button class="btn sm" id="opa_line" style="margin:0;width:auto;">เพิ่ม</button></div>
         <div class="opmsg">ลงชื่อก่อนเริ่มงานวันนี้ — ต้องลงชื่อทุกวัน ระบบจะจดชื่อไว้ทุกรายการ (ยังไม่ลงชื่อ = กดลงข้อมูลไม่ได้)</div>
         <div class="opok"></div>
       </div>
-      <div class="card" id="cardPicSel" style="display:none;">
+      <div class="fwGrid" id="fwLineStats"></div><div class="fwLinks" id="fwLineLinks"></div><div class="card" id="cardPicSel" style="display:none;">
         <h3>🧺 จุดแพ็คปิกนิก</h3>
         <label>เลือกไซซ์ที่จะทำ แล้วเบิกวัตถุดิบก่อนแพ็ค (เก็บเข้าสต๊อก ไม่ต้องเลือกลูกค้า)</label>
         <div id="picSizeBtns" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px;"></div>
@@ -1217,7 +1217,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
       <div class="card" id="cardPicTap" style="display:none;">
         <h3>🧺 แพ็คปิกนิก — เลือกของที่ใช้ แล้วกด 1 ครั้ง = 1 แพ็ค</h3>
         <label>ใครแพ็ค</label><select id="ptWho"><option value="contract">🤝 เหมา (คนรับเหมาแพ็ค)</option><option value="staff">👷 พนักงานแพ็ค</option></select>
-        <div class="sumline" id="ptInfo"></div>
+        <div class="sumline" id="ptInfo"></div><div id="flowPicReady"></div><div class="fwGrid" id="fwPicSupplies"></div>
         <label>ใยแผ่นที่เบิกไว้ — 800g ขึ้นไป</label><select id="ptSheet"></select>
         <label>ปลอก — ถุงที่เบิกไว้</label><select id="ptCase"></select>
         <label>ถุงแพ็ค — กระสอบที่เบิกไว้</label><select id="ptSack"></select>
@@ -1228,7 +1228,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
       <div class="card" id="cardRun">
         <h3>ท้ายไลน์ — ออเดอร์ที่กำลังทำงาน</h3>
         <div id="lineInfo"></div>
-        <div class="bigstd" id="stdBox"></div>
+        <details id="fwStd"><summary style="cursor:pointer;padding:12px 0;font-weight:600">ดูน้ำหนักจริงเทียบ Standard</summary><div class="bigstd" id="stdBox"></div></details>
         <div id="bagStat"></div>
         <div id="idleWarn"></div>
         <div class="rf">
@@ -1236,7 +1236,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
           <div><label>ชั่งจริง — ต่อแพ็ค (กก.)</label><input id="actW" type="number" inputmode="decimal" step="0.001" placeholder="ทั้งแพ็ครวมถุง"></div>
         </div>
         <div class="rf" id="actNRow"><div><label>แพ็คเศษ — ชิ้นในแพ็คนี้ (ว่าง = เต็มแพ็ค)</label><input id="actN" type="number" inputmode="numeric" placeholder="เช่น 5 (ไม่ครบแพ็ค)"></div><div></div></div>
-        <div class="sumline" id="actHint"></div>
+        <div id="flowWeight" aria-live="polite"></div><div class="sumline" id="actHint"></div>
         <label>หมายเหตุ</label>
         <input id="lineNote" placeholder="เช่น ใยแน่นเกิน">
         <div class="walert" id="wAlert"><div class="wa-ic" id="wAlertIc"></div><div class="wa-t" id="wAlertT"></div><button class="btn sm" id="wAlertOk">รับทราบ</button></div>
@@ -1344,17 +1344,9 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
 
     <!-- 5. SUMMARY -->
     <div class="panel" id="p-sum">
-      <div class="card" id="cardHist">
-        <h3>📜 ประวัติการผลิต — ย้อนหลังทุกวัน</h3>
-        <input id="histQ" type="search" placeholder="🔍 ค้นหา: ชื่อลูกค้า รหัสงาน ประเภท หรือวันที่ เช่น หมอน · ทรัพย์ · 15/11">
-        <div class="acts" id="histCats" style="margin-top:8px;flex-wrap:wrap;gap:6px;"></div>
-        <div class="sumline" id="histHead" style="margin-top:8px;"></div>
-        <div id="histList"></div>
-        <button class="btn sec sm" id="histMore" style="display:none;margin-top:8px;">ดูย้อนหลังเพิ่มอีก 7 วัน</button>
-      </div>
-      <div class="card">
+<h2 class="fwTitle">สรุปการผลิต</h2><div class="fwLinks" id="fwSumLinks"></div>      <div class="card">
         <div class="rf" style="align-items:center;">
-          <h3 style="margin:0;">สรุป</h3>
+          <h3 style="margin:0;">ช่วงรายงาน</h3>
           <select id="sumRange" style="max-width:150px;">
             <option value="day">รายวัน</option>
             <option value="week">ย้อนหลัง 7 วัน</option>
@@ -1373,13 +1365,21 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
         </div>
         <div class="sg" id="sumStats" style="margin-top:11px;"></div>
       </div>
-      <div class="card">
+      <div class="card" id="flowSpeed"><h3>ความเร็วผลิตงานเดียวกัน</h3><small>วันที่เลือกเทียบกับ 5 วันผลิตก่อนหน้าใน 90 วัน · เริ่มที่แพ็คแรก หักเวลาพักที่บันทึก</small><div id="flowChart"></div></div><div class="card">
         <h3>📈 กราฟภาพรวม</h3>
         <div class="wc-h4">ผลิตรายวัน (30 วันที่มีผลิตล่าสุด ถึงวันที่เลือก)</div>
         <div id="chProd"></div>
         <div class="wc-h4">ใย: ใช้จริงต่างจากสูตรกี่ % (จากก้อนที่ชั่งหรือยืนยันว่าหมด · 60 วัน)</div>
         <div id="chFiber"></div>
         <div class="sumline" id="chFiberNote"></div>
+      </div>
+      <div class="card" id="cardHist">
+        <h3>📜 ประวัติการผลิต — ย้อนหลังทุกวัน</h3>
+        <input id="histQ" type="search" placeholder="🔍 ค้นหา: ชื่อลูกค้า รหัสงาน ประเภท หรือวันที่ เช่น หมอน · ทรัพย์ · 15/11">
+        <div class="acts" id="histCats" style="margin-top:8px;flex-wrap:wrap;gap:6px;"></div>
+        <div class="sumline" id="histHead" style="margin-top:8px;"></div>
+        <div id="histList"></div>
+        <button class="btn sec sm" id="histMore" style="display:none;margin-top:8px;">ดูย้อนหลังเพิ่มอีก 7 วัน</button>
       </div>
       <div class="card">
         <h3>สมดุลใย เข้า – ออก</h3>
@@ -1618,14 +1618,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
     </div>
   </div>
 
-  <div class="nav">
-    <button class="nb on" data-p="order"><span class="ic">🧾</span>ออเดอร์</button>
-    <button class="nb" data-p="feed"><span class="ic">⚖️</span>ป้อนใย</button>
-    <button class="nb" data-p="line"><span class="ic">🏭</span>ท้ายไลน์</button>
-    <button class="nb" data-p="pic"><span class="ic">🧺</span>ปิกนิก</button>
-    <button class="nb" data-p="office"><span class="ic">🖥️</span>ออฟฟิศ</button>
-    <button class="nb" data-p="sum"><span class="ic">📊</span>สรุป</button>
-  </div>
+  
 
   <!-- generic confirm -->
   <div class="ov" id="ovConfirm">
@@ -1661,7 +1654,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
   <div class="ov" id="ovEdit">
     <div class="box">
       <h3>แก้ไขออเดอร์</h3>
-      <label>ชื่อลูกค้า</label><input id="edCust">
+      <label>ชื่อผู้แก้ไข</label><input id="flowEditor" maxlength="80" placeholder="ระบุชื่อผู้แก้ไขออเดอร์"><label>ชื่อลูกค้า</label><input id="edCust">
       <label>รหัส/สเปคงาน</label><input id="edCode">
       <label>ประเภทสินค้า</label><select id="edCat"></select>
       <div id="edSideRow" style="display:none;"><label>ทำที่โรง</label><select id="edSide"><option value="sheet">🧵 โรง 1 — ฝั่งใยแผ่น</option><option value="pillow">🛏️ โรง 2 — ฝั่งหมอน</option></select></div>
@@ -2339,7 +2332,7 @@ window.WPDAUTH = {
           const p=todayProgress.get(l.orderId)||{first:t,last:t,count:0,pieces:0,firstPieces:qty};
           if(t<p.first){p.first=t;p.firstPieces=qty;}p.last=Math.max(p.last,t);p.count++;p.pieces+=qty;todayProgress.set(l.orderId,p);
         }
-        if(d.kind==='ปิกนิก'||t<now-90*DAY||!(qty>0))continue;
+        if(t<now-90*DAY||!(qty>0))continue;
         const k=l.orderId+'|'+side+'|'+day(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({l,t,qty,d:{...d,side}});
       }
       const shiftPauses=orders.flatMap(o=>(o.shiftLog||[]).filter(r=>r.kind==='resume'&&r.pausedAt).map(r=>({start:r.pausedAt,end:r.time,side:sideOf(o),orderId:o.id})));
@@ -2432,7 +2425,7 @@ window.WPDAUTH = {
     const title=e.finish?(e.overdue?'เลยเวลาคาดเดิม ':'คาดเสร็จ ')+productionEtaDate(e.finish):(e.wait||e.reason||'ยังคำนวณเวลาเสร็จไม่ได้');
     const left=e.remaining!=null?'เหลือ '+Math.ceil(e.remainingPacks*10)/10+(Number.isInteger(e.remainingPacks)?' แพ็ค (':' แพ็คเทียบเท่า (')+e.remaining+' ชิ้น)':'';
     const pace=Number.isFinite(e.perPack)?'อิง'+e.basis+' · '+e.perPack.toFixed(1)+' นาที/แพ็ค · '+(e.rateSource==='today'?e.todayPacks+' แพ็ควันนี้ · หักเวลาพักที่บันทึกจริง':e.samples+' ช่วงบันทึกใน '+e.days+' วัน'):'';
-    return opening+'<b>'+esc(title)+'</b>'+(left?'<div>'+esc(left)+'</div>':'')+(e.firstTime?'<div>แพ็คแรกวันนี้ '+esc(productionEtaDate(e.firstTime))+'</div>':'')+(e.overdue?'<div class="eta-note">ยังไม่ครบจำนวน · อัปเดตจากแพ็คถัดไปที่บันทึกจริง</div>':'')+
+    return opening+'<b>'+esc(title)+'</b>'+flowDue(o,e)+(left?'<div>'+esc(left)+'</div>':'')+(e.firstTime?'<div>แพ็คแรกวันนี้ '+esc(productionEtaDate(e.firstTime))+'</div>':'')+(e.overdue?'<div class="eta-note">ยังไม่ครบจำนวน · อัปเดตจากแพ็คถัดไปที่บันทึกจริง</div>':'')+
       (pace?'<div class="eta-note">'+esc(pace)+'</div>':'')+(e.wait&&e.finish?'<div>'+esc(e.wait)+'</div>':'')+'</div>';
   }
   function refreshProductionEtas(){
@@ -2446,7 +2439,7 @@ window.WPDAUTH = {
     if(!e.finish)return open+'<div class="noweta-label">'+esc(e.awaitingFirst?'รอแพ็คแรก':e.paused?'พักงาน':e.wait?'รอทำต่อ':e.awaitingRate?(e.rateShort?'รอเวลาผลิตเพิ่ม':'รอแพ็คถัดไป'):'ยังคำนวณไม่ได้')+'</div></div>';
     const d=new Date(Math.ceil(e.finish/60000)*60000),clock=d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
     const date=productionEtaDate(e.finish).startsWith('วันนี้ ')?'วันนี้':d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit'});
-    return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div>'+(e.rateSource==='today'?'<div class="noweta-date">อิงงานวันนี้</div>':'')+'</div>';
+    return open+'<div class="noweta-label">'+(e.overdue?'เลยเวลาคาด':'คาดเสร็จ')+'</div><strong>'+esc(clock)+'</strong><div class="noweta-date">'+esc(date)+'</div>'+flowDue(o,e)+(e.rateSource==='today'?'<div class="noweta-date">อิงงานวันนี้</div>':'')+'</div>';
   }
 
   const CALC = {
@@ -2952,14 +2945,14 @@ window.WPDAUTH = {
       }
     }
   }
-  function put(k){ pending[k]=snapshot(k); return flush(k); }
+  function put(k){ pending[k]=flowTrack(k,snapshot(k),false); return flush(k); }
   /* กันข้อมูลหาย: ถ้ายังบันทึกไม่เสร็จแล้วผู้ใช้ปิด/รีเฟรชหน้า ให้เตือนก่อน */
   window.addEventListener('beforeunload',function(e){
     const busy = Object.keys(pending).length || Object.keys(inflight).some(k=>inflight[k]);
     if(busy){ e.preventDefault(); e.returnValue=''; return ''; }
   });
   function retryAll(){
-    ['v3_orders','v3_feed','v3_line','v3_set'].forEach(k=>{ pending[k]=snapshot(k); });
+    ['v3_orders','v3_feed','v3_line','v3_set'].forEach(k=>{ pending[k]=flowTrack(k,snapshot(k),false); });
     Object.keys(pending).forEach(k=>flush(k));
     toast('กำลังลองบันทึกใหม่…');
   }
@@ -3043,7 +3036,7 @@ window.WPDAUTH = {
     sacks.forEach(s=>{ const bucket=STOCKBAG[s.kind]; if(!bucket) return; bucket[s.name]=bucket[s.name]||{sizes:new Set(),lastWeightPerBag:0}; bucket[s.name].sizes.add(s.size); bucket[s.name].lastWeightPerBag=s.weightPerBag; });
     STOCKGAS = CALC.gasStatus(SG.receipts||[], S.gasSwaps);
     STOCKFIN = { shipments:SN.shipments||[], finAdjustments:SN.finAdjustments||[] };
-    wpdMarkLoaded({v3_orders:a, v3_feed:b, v3_line:c, v3_set:d});rememberDepartmentRows();
+    wpdMarkLoaded({v3_orders:a, v3_feed:b, v3_line:c, v3_set:d});rememberDepartmentRows();flowTrack('v3_orders',A||{},true);flowTrack('v3_feed',B,true);flowTrack('v3_line',C,true);
     readSources=sources; readSourceSeq=_seq;
     readRevision++;
     return 'read:'+readRevision;
@@ -3234,6 +3227,228 @@ window.WPDAUTH = {
     $('opa_'+p).onclick=add; $('opi_'+p).onkeydown=e=>{ if(e.key==='Enter') add(); };
   });
 
+  const fwIcons=['M8 4H5v17h14V4h-3M9 2h6v5H9zM9 11h6M9 15h6','M12 3v17m-6 1h12M3 7l9-2 9 2M5 7l-4 8h8L5 7zm14 0-4 8h8z','M3 21V4h4v9l7-5v5l7-5v13zM7 17h1m3 0h1m3 0h1','M2 10h20l-3 11H5zM6 10l4-7m8 7-4-7M9 14v3m6-3v3','M2 4h20v13H2zM12 17v4m-5 0h10','M3 20v-8h4v8zm7 0V3h4v17zm7 0V8h4v12z'];
+  document.querySelectorAll('#fr .nav .nb .ic').forEach((e,i)=>e.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+fwIcons[i]+'"/></svg>');
+  function fwJump(id){
+    const el=$(id);if(!el)return;if(id==='stdBox')$('fwStd').open=true;
+    window.wpdReveal?.(el);
+    const card=el.closest('.card')||el;
+    el.scrollIntoView({block:el===card?'start':'center'});
+    card.classList.add('fwFlash');setTimeout(()=>card.classList.remove('fwFlash'),1100);
+  }
+  function fwButton(el,fn){
+    el.tabIndex=0;el.setAttribute('role','button');el.onclick=fn;
+    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}};
+  }
+  function fwDraw(id,items){
+    const box=$(id),html=items.map(([name,dest,value,low])=>'<button type="button" data-fw="'+dest+'"'+(!dest?' disabled':'')+(low?' class="fwEmpty"':'')+'>'+esc(name)+(value!=null?'<strong>'+esc(value)+'</strong>':'')+'</button>').join('');
+    if(box._last!==html){box.innerHTML=html;box._last=html}
+    box.onclick=e=>{const b=e.target.closest('[data-fw]');if(b&&b.dataset.fw)fwJump(b.dataset.fw)};
+  }
+  function fwFeed(o,logs){
+    const recipe=o?.fibers||[],qty=recipe.length?CALC.recipeTotal(recipe):0;
+    fwDraw('fwFeedStats',[['รอบวันนี้','tFeed',logs.length+' รอบ'],['สูตรต่อรอบ','feedInfo',qty?qty+' กก.':'ยังไม่มีสูตร'],['ใยในสูตร','cardBale',recipe.length+' ชนิด']]);
+    fwDraw('fwFeedLinks',[['ป้อนใย','fwCounter'],['ชั่งจริง / ดูก้อนใย','cardBale'],['เบิกใย','cardWd'],['สรุปวันนี้','tFeedSum'],['ปรับสูตร','fwRecipe']]);
+  }
+  function fwLine(o,packs,std){
+    const pic=current==='pic';
+    $('fwLineTitle').textContent=pic?'แพ็คปิกนิก':'ท้ายไลน์';
+    const n=o?packsToday(o):0,goal=+(o?.orderedPacks||0);
+    fwDraw('fwLineStats',o?[['วันนี้','cardLineLog',n+' แพ็ค'],['ผลิตสะสม','cardLineLog',packs+(goal?' / '+goal:'')+' แพ็ค'],['Standard / แพ็ค',pic?'cardPicTap':'stdBox',std?std+' กก.':'ยังไม่ตั้ง',!std]]:[]);
+    const a=pic?[['เลือกไซซ์','cardPicSel'],['แพ็ค','cardPicTap']]:[['ชั่ง / แพ็ค','cardRun'],['ปลอกลูกค้า','cardCustCase'],['เบิกผ้า','cardFabWd'],['เบิกถุง','picBagWithdrawal'],['แก๊ส','cardGas']];
+    a.push(['รายงาน','cardLineLog'],['ของเสีย','scKg']);
+    fwDraw('fwLineLinks',a.filter(([,id])=>$(id)?.closest('.card')?.style.display!=='none'));
+  }
+  function fwOffice(){
+    const t=$('tOfc'),q=$('fwOfficeQuery').value.trim().toLowerCase();let n=0;
+    for(const row of t.rows){if(row.querySelector('th,.empty'))continue;row.hidden=!!q&&!row.textContent.toLowerCase().includes(q);if(!row.hidden)n++}
+    $('fwOfficeCount').textContent=' · '+({feed:'ป้อนใย',line:'ท้ายไลน์',wd:'เบิกใย',scrap:'ของเสีย'}[officeView])+' · '+n+' รายการ';
+  }
+  $('fwOfficeQuery').oninput=fwOffice;
+  function fwOfficeCards(){
+    $('ofcStats').querySelectorAll('.stat').forEach((c,i)=>{
+      const k=['feed','line','wd','scrap'][i];c.setAttribute('aria-pressed',String(k===officeView));
+      fwButton(c,()=>{officeView=k;$('fwOfficeQuery').value='';rOffice();$('ofcStats').children[i].focus({preventScroll:true})});
+    });
+    fwOffice();
+  }
+  function fwSummary(){
+    const targets=['tSumOrder','tSumOrder','tSumOrder','tSumOrder','tSumBreak','tSumFiber','balStats','tSumGap','tSumWd'];
+    $('sumStats').querySelectorAll('.stat').forEach((el,i)=>fwButton(el,()=>fwJump(targets[i])));
+    fwDraw('fwSumLinks',[['ประวัติผลิต','histQ'],['ความเร็ว','flowSpeed'],['กราฟ','chProd'],['สมดุลใย','balStats'],['ออเดอร์','tSumOrder'],['ประวัติเบิก','tSumWd'],['เวลาพัก','tSumBreak'],['ตั้งค่า','storeInfo']]);
+  }
+
+  // Read-only estimates based on issued materials. No stock transactions.
+  const flowNum=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:3});
+  const flowCount=(a,b)=>b>0?Math.max(0,Math.floor((a+1e-7)/b)):null;
+  function flowRecipe(o){
+    const by=new Map(),side=fiberSide(o);
+    for(const f of o?.fibers||[])if(f.name&&+f.kg>0)by.set(f.name,r3((by.get(f.name)||0)+ +f.kg));
+    return [...by].map(([name,kg])=>{
+      const queue=baleQueue(name,side),at=queue.find(b=>b.remaining>1e-7),total=r3(queue.reduce((a,b)=>a+Math.max(0,b.remaining),0));
+      return {name,kg,total,rounds:flowCount(total,kg),left:flowCount(at?.remaining||0,kg),no:at?.baleNo??at?.lot??at?.seq};
+    });
+  }
+  function flowBags(o){
+    const by=new Map();
+    for(const j of (isPicnic(o)?picnicBagJobs(o):bagLineJobs(o.spec||{}))){
+      const key=j.kind+'|'+j.name;
+      if(by.has(key)){by.get(key).n+=+j.n;continue}
+      const sacks=sackQueue(j.kind,j.name,fiberSide(o)).filter(lineHasBag);
+      const have=sacks.reduce((s,x)=>s+piecesOf(x.remaining,(!x.wEst&&x.weightPerBag)||j.w),0);
+      by.set(key,{...j,n:+j.n,have,key,label:(j.kind==='zip'?'ถุงซิล ':'ถุงแพ็ค ')+j.name});
+    }
+    return [...by.values()];
+  }
+  function flowFeed(o){
+    const el=$('flowRounds'),fs=o?flowRecipe(o):[];
+    if(!fs.length||!CALC.recipeComplete(o.fibers,o.recipeTargetKg)){el.innerHTML='';return}
+    fs.sort((a,b)=>a.rounds-b.rounds);
+    const warnings=fs.filter(f=>f.left<=5);
+    el.innerHTML='<button type="button" class="flowNotice '+(fs[0].rounds<1?'risk':warnings.length?'watch':'')+'" data-fw="cardBale"><b>ใยที่เบิกไว้พออีก '+flowNum(fs[0].rounds)+' รอบ</b> · รวมก้อนรอ'+
+      (warnings.length?'<small>'+warnings.map(f=>esc(f.name)+' · ก้อนปัจจุบัน'+(f.left?' เหลือ '+f.left+' รอบ':' ไม่พอ 1 รอบ')+(f.rounds>f.left?' · มีก้อนรอ':'')).join('<br>')+'</small>':'<small>ใยที่จะหมดก่อน · '+esc(fs[0].name)+'</small>')+'</button>';
+    el.onclick=()=>fwJump('cardBale');
+  }
+  function flowReady(o){
+    const sp=o.spec||{},pp=+sp.piecesPerPack||0,goal=+o.orderedPacks>0&&pp?Math.ceil(caseRemainingPieces(o)/pp):null;
+    if(!pp||!o.spec)return '<p class="flowNotice watch">ตั้งจำนวนชิ้นต่อแพ็คก่อนตรวจวัตถุดิบ</p>';
+    if(goal===0)return '';
+    const rows=[],missing=[],queued=o.status!=='active',side=fiberSide(o);
+    function add(label,have,need,unit){
+      if(!(need>0)||!Number.isFinite(have)){missing.push(label);return}
+      const count=flowCount(have,need),short=goal==null?0:Math.max(0,r3(goal*need-have));
+      rows.push({label,count,short,unit});
+    }
+    const fs=flowRecipe(o),kg=CALC.fiberKgPerPack(sp),batch=CALC.recipeTotal(o.fibers||[]);
+    const prior=queued?[departmentActiveOrder(side),...queueList(side).slice(0,Math.max(0,queueList(side).findIndex(x=>x.id===o.id)))].filter(x=>x&&x.id!==o.id):[];
+    const held=new Map();
+    for(const job of prior){
+      const js=job.spec||{},n=+js.piecesPerPack?Math.ceil(caseRemainingPieces(job)/js.piecesPerPack):0;
+      if(!n)continue;
+      for(const j of bagLineJobs(js))held.set(j.kind+'|'+j.name,(held.get(j.kind+'|'+j.name)||0)+j.n*n);
+      const per=CALC.recipeTotal(job.fibers||[]);
+      if(per>0)for(const f of job.fibers||[])held.set('fiber|'+f.name,(held.get('fiber|'+f.name)||0)+n*CALC.fiberKgPerPack(js)*f.kg/per);
+    }
+    if(fs.length&&kg>0&&batch>0&&CALC.recipeComplete(o.fibers,o.recipeTargetKg)){
+      for(const f of fs)add('ใย '+f.name,Math.max(0,f.total-(held.get('fiber|'+f.name)||0)),kg*f.kg/batch,'กก.');
+    }else missing.push('สูตรใยหรือน้ำหนักใย');
+    if(isCust(o))add('ปลอกลูกค้า',ccState(o).left,pp,'ใบ');
+    else if(o.productType==='หมอน'){
+      const cases=queued?caseReadyPlan(o).rows:caseBalances(o);
+      if(!cases.length)missing.push('ชนิดปลอก');
+      for(const c of cases)add(c.fabricType+' '+c.size,c.got??c.have,pp*c.perPiece,'ใบ');
+    }
+    const bags=flowBags(o);for(const b of bags)add(b.label,Math.max(0,b.have-(held.get(b.key)||0)),b.n,'ใบ');
+    if(!bags.length&&!isReuseBag(sp.packBagName||''))missing.push('ชนิดถุง');
+    rows.sort((a,b)=>a.count-b.count);
+    const head=missing.length?'ยังขาดข้อมูล · '+missing.join(' / '):'ประมาณ '+flowNum(Math.min(rows[0].count,goal??Infinity))+' แพ็ค'+(goal!=null?' จากที่เหลือ '+goal:'');
+    return '<details class="flowReady" data-plan="'+esc(o.id)+'"><summary>วัตถุดิบที่ไลน์ · '+esc(head)+'</summary>'+
+    rows.map(x=>'<div class="flowStock"><b>'+esc(x.label)+'</b><span>'+flowNum(x.count)+' แพ็ค</span><small class="'+(x.short?'flowRed':'')+'">'+(x.short?'ขาด '+flowNum(x.short)+' '+x.unit:goal==null?'ยังไม่ตั้งยอดสั่ง':'พอ')+'</small><progress max="'+(goal||Math.max(1,x.count))+'" value="'+Math.min(x.count,goal||Infinity)+'"></progress></div>').join('')+
+    '<small>ประมาณจากของที่เบิกอยู่ที่ไลน์ตามสูตร ไม่รวมใยที่ป้อนเข้าเครื่องแล้ว'+(queued?' · หักความต้องการงานก่อนหน้าที่ตั้งยอดไว้ คำนวณใหม่ก่อนเริ่มงาน':'')+'</small></details>';
+  }
+  function flowLevel(q,n,id){
+    return n>0&&Math.floor(q/n)<=5?'<div class="bagst flowWatch"><button type="button" class="btn sec sm" data-flow-target="'+id+'">ใกล้หมด · ดูรายการ ›</button> ':'<div class="bagst ok">✓ ';
+  }
+  $('bagStat').addEventListener('click',e=>{const el=e.target.closest('[data-flow-target]');if(el)fwJump(el.dataset.flowTarget)});
+  function flowPic(o){
+    const n=sheetsPerPack(o),stock=picWithdrawnSheets(o).reduce((s,r)=>s+r.available,0);
+    const caps=[['ใยแผ่น',flowCount(stock,n)],['ปลอก',flowCount(caseAtLine(o),n)],...flowBags(o).map(b=>[b.label,flowCount(b.have,b.n)])].sort((a,b)=>a[1]-b[1]);
+    const first=caps[0],ok=CALC.stdPerPack(o.spec)>0;
+    $('flowPicReady').innerHTML='<div class="flowNotice '+(!ok||!first[1]?'watch':'')+'"><b>'+(ok?'แพ็คได้อีก '+flowNum(first[1])+' แพ็ค':'ตั้ง Standard ก่อนแพ็ค')+'</b><small>'+caps.map(([k,v])=>esc(k)+' '+v+' แพ็ค').join(' · ')+'</small></div>';
+  }
+  function flowDue(o,e){
+    const due=ProductionEta.epoch(o.due);
+    if(!Number.isFinite(due)||e.complete||(!e.finish&&due>Date.now()))return '';
+    const diff=Math.ceil((e.finish-due)/60000),late=Math.floor((Date.now()-due)/60000);
+    const fmt=n=>(n>=60?Math.floor(n/60)+' ชม. ':'')+(n%60)+' นาที';
+    return '<div class="flowDue '+(diff>0||late>0?'flowRed':'')+'">'+(late>0?'เลยกำหนดแล้ว '+fmt(late):diff>0?'คาดว่าช้า '+fmt(diff):diff===0?'ตรงกำหนด':'คาดว่าเร็ว '+fmt(-diff))+'</div>';
+  }
+  function flowWeigh(){
+    const o=active(),el=$('flowWeight');el.innerHTML='';
+    if(!o||!o.spec)return;
+    const sp=partSpec(o.spec,partN(o)),std=CALC.stdPerPack(sp),pc=+$('actPc').value;
+    const w=$('actW').value?+$('actW').value:pc>0?flowPiece(sp,pc):0;
+    if(!(std>0&&w>0))return;
+    const tol=+sp.tolPct||3,st=CALC.tolStatus(w,std,tol),diff=r3(w-std);
+    el.innerHTML='<div class="flowNotice '+(st==='ok'?'':'risk')+'"><b>'+flowNum(w)+' กก. · '+(st==='ok'?'อยู่ในเกณฑ์':st==='over'?'หนักเกินเกณฑ์':'เบาเกินเกณฑ์')+'</b><small>Standard '+std+' กก. ('+(diff>0?'+':'')+diff+' กก.) · ช่วงที่รับได้ '+flowNum(std*(1-tol/100))+'–'+flowNum(std*(1+tol/100))+' กก.</small>'+(st==='ok'?'':'<button type="button" class="btn sec sm" id="flowRetry">ชั่งใหม่</button> บันทึกเหตุผลได้ในหมายเหตุ')+'</div>';
+    if($('flowRetry'))$('flowRetry').onclick=()=>{$('actW').value=$('actPc').value='';actHint();flowWeigh();$('actW').focus()};
+  }
+  function flowPiece(sp,pc){return r3((pc-(+sp.weightPerPiece||0))*(+sp.piecesPerPack||0)+CALC.stdPerPack(sp))}
+  function flowChart(date){
+    const idx=productionEtaHistory(),side=selectedDepartment(),groups=new Map(),shown=new Set();
+    for(const s of idx.samples){
+      const d=s.d;if(d.side!==side||!d.code)continue;
+      const key=JSON.stringify([d.kind,d.layer,d.code,d.ppp]);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(s);
+    }
+    let html='';
+    for(const l of departmentRows('line',side)){
+      if(dayOf(l.time)!==date)continue;
+      const d=idx.desc.get(l.orderId);if(!d?.code||!d.ppp)continue;
+      const k=JSON.stringify([d.kind,d.layer,d.code,d.ppp]);if(shown.has(k))continue;shown.add(k);
+      const days=ProductionEta.dailyRates(groups.get(k)||[]).filter(r=>r.date<=date).map(r=>({...r,v:3600/(r.secondsPerPiece*d.ppp)}));
+      const prev=days.filter(r=>r.date<date).slice(-5),now=days.find(r=>r.date===date),rows=now?[...prev,now]:prev;
+      const max=Math.max(1,...rows.map(r=>r.v)),avg=prev.reduce((s,r)=>s+r.v,0)/prev.length;
+      html+='<div class="flowGraph"><b>'+esc(orderById(d.id)?.code||d.code)+' · '+d.ppp+' ชิ้น/แพ็ค</b><small>'+(prev.length?'เฉลี่ย '+prev.length+' วันก่อนหน้า '+avg.toFixed(1)+' แพ็ค/ชม.':'ยังไม่มีวันก่อนหน้าให้เทียบ')+(now?' · วันที่เลือก '+now.v.toFixed(1)+' แพ็ค/ชม.':' · รอช่วงเวลาระหว่างแพ็ค')+'</small>'+
+      rows.map(r=>'<div class="flowBar"><span>'+r.date.slice(5).split('-').reverse().join('/')+'</span><i style="width:'+100*r.v/max+'%;background:'+(r===now?'#efaa42':'#20ae96')+'"></i><b>'+r.v.toFixed(1)+'</b></div>').join('')+'</div>';
+    }
+    $('flowChart').innerHTML=html||'ไม่มีงานที่ระบุจำนวนชิ้นต่อแพ็คในวันที่เลือก';
+  }
+  const flowLogs={},flowBefore={},flowKinds={orders:'ออเดอร์',line:'แพ็ค',wd:'เบิกใย',bagWd:'เบิกถุง',fabricWd:'เบิกผ้า',scrap:'ของเสีย',feed:'ป้อนใย',sheetWd:'เบิกใยแผ่น'};
+  const flowFields={customer:'ลูกค้า',code:'สินค้า',orderedPacks:'จำนวนสั่ง',due:'กำหนดส่ง',spec:'Standard',fibers:'สูตร',actualWeight:'ชั่งจริง',piecesPerPack:'ชิ้นต่อแพ็ค',note:'หมายเหตุ',kg:'กก.',lot:'ล็อต',seq:'ลำดับ',fiberName:'ชื่อใย',emptyOk:'หมดแล้ว',fabricType:'ชนิดผ้า',size:'ขนาด',qty:'จำนวน',pieces:'ชิ้น',weighLog:'ชั่งคงเหลือ',picks:'รายการหยิบ'};
+  function flowTrack(k,obj,init){
+    if(!obj||k==='v3_set')return obj;
+    if(init)flowLogs[k]=Array.isArray(obj.editLog)?obj.editLog.slice():[];
+    const prev=flowBefore[k],next=new Map(),logs=flowLogs[k]||[];
+    for(const kind of Object.keys(flowKinds))for(const r of obj[kind]||[]){
+      if(!r.id)continue;
+      const id=kind+'|'+r.id,old=prev?.get(id),values={};
+      for(const f in r)if(Object.hasOwn(flowFields,f)){
+        const v=f==='weighLog'?r[f]?.slice(-1)[0]?.kg:r[f];
+        values[f]=typeof v==='object'?JSON.stringify(v):String(v??'');
+      }
+      const title=flowKinds[kind]+' · '+(r.code||r.fiberName||r.fabricType||r.name||r.orderId||r.id)+(r.seq?' #'+r.seq:'');
+      const entry={values,title,side:kind==='orders'?fiberSide(r):recordDepartment(kind,r),kind,rowId:r.id};
+      next.set(id,entry);
+      if(!init&&old){
+        const changes=[];
+        for(const f of new Set([...Object.keys(old.values),...Object.keys(values)]))if((old.values[f]||'')!==(values[f]||''))changes.push([flowFields[f],old.values[f]||'—',values[f]||'—']);
+        if(changes.length)record(entry,changes);
+      }
+    }
+    function record(entry,changes){
+      const {side,title,rowId,kind}=entry;
+      logs.push({id:uid(),time:localISO(),side,title,rowId,kind,by:opBy()||(['order','office'].includes(current)&&$('flowName').value.trim())||'ไม่ระบุ',changes});
+    }
+    if(prev&&!init)for(const [id,old] of prev)if(!next.has(id))record(old,[['ลบรายการ',Object.entries(old.values).map(([f,v])=>flowFields[f]+' '+v).join(' · '),'ลบแล้ว']]);
+    flowBefore[k]=next;flowLogs[k]=logs;
+    if(!init&&logs.length)obj.editLog=logs;
+    return obj;
+  }
+  function flowAudit(){
+    const q=$('flowQuery').value.trim().toLowerCase(),date=$('flowDate').value;
+    const rows=Object.values(flowLogs).flat().filter(r=>r.side===selectedDepartment()&&(!date||dayOf(r.time)===date)&&(!q||[r.title,r.by,r.rowId,JSON.stringify(r.changes)].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.time.localeCompare(a.time));
+    $('flowLogTitle').textContent='ประวัติแก้ไข · '+rows.length+' รายการ';
+    $('flowLog').innerHTML=rows.slice(0,flowLimit).map(r=>'<article class="flowGraph"><b>'+esc(r.title)+'</b><small>'+esc(shortDT(r.time))+' · '+esc(r.by)+'</small>'+r.changes.map(([f,a,b])=>'<div><b>'+esc(f)+'</b> <del>'+esc(a)+'</del> → '+esc(b)+'</div>').join('')+'</article>').join('')||'ยังไม่มีประวัติที่ตรงกัน';
+    $('flowMore').hidden=rows.length<=flowLimit;
+  }
+  let flowLimit=30;
+  $('flowMore').onclick=()=>{flowLimit+=30;flowAudit()};
+  $('flowDate').onchange=$('flowQuery').oninput=()=>{flowLimit=30;flowAudit()};
+  $('flowName').oninput=()=>{$('flowEditor').value=$('flowName').value};
+  $('flowEditor').oninput=()=>{$('flowName').value=$('flowEditor').value};
+  const flowTaps=new Map();
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button,#ring');if(!b)return;
+    if(!/^(ring|btnPack|btnPackStd|btnPicTap|gpSkip|gpSave|btnUndoFeed)$/.test(b.id)&&!/บันทึก|ยืนยัน|หมดแล้ว|จบงาน|เลิกงาน|เริ่มงาน|ลบรายการ|ย้อนกลับรอบ/.test(b.textContent))return;
+    const k=/^btn(Pack|PackStd|PicTap)$/.test(b.id)?'pack':b.id||JSON.stringify(b.dataset)+b.textContent.trim();
+    const now=performance.now(),last=flowTaps.get(k);
+    if(last!=null&&(now-last<650||(!storeDown&&wpdBusy()&&now-last<10000))){e.preventDefault();e.stopImmediatePropagation();toast('กำลังบันทึกหรือเพิ่งกดไปแล้ว');return}
+    flowTaps.set(k,now);
+    for(const [key,t] of flowTaps)if(now-t>10000)flowTaps.delete(key);
+  },true);
+
   function show(p){
     if(LOCKED.indexOf(p)>=0 && !bossActive()){ askPin(()=>show(p)); return; }
     touchBoss();
@@ -3248,7 +3463,7 @@ window.WPDAUTH = {
     if(['feed','line','pic'].indexOf(p)>=0){ try{ localStorage.setItem('wpd_fac_tab', p); }catch(e){} }
     renderPanel(true);
   }
-  document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>show(b.dataset.p)));
+  document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>{show(b.dataset.p);if(current===b.dataset.p)window.scrollTo(0,0)}));
 
   function renderPanel(force){
     renderDepartmentBar();renderShiftCarry();
@@ -3362,6 +3577,10 @@ window.WPDAUTH = {
     const side=selectedDepartment(),open=S.orders.filter(o=>!isPicnic(o)&&fiberSide(o)===side&&o.status!=='done');
     $('orderWorkspaceScope').textContent=departmentLabel(side)+' · '+open.length+' ออเดอร์ที่ยังไม่จบ';
     $('orderWorkspaceQueueCount').textContent=queueList().length+' งาน · เรียงคิวร่วมสองฝั่ง';
+    if(current==='order'){
+      const labels=[['งานวันนี้','คิวร่วม '+queueList().length+' งาน'],['ค้นหา / สั่งซ้ำ','ยังไม่จบ '+open.length+' งาน'],['＋ เพิ่มออเดอร์','สร้างงานใหม่']];
+      tabs.forEach((tab,i)=>{const html=labels[i][0]+'<small>'+labels[i][1]+'</small>';if(tab.innerHTML!==html)tab.innerHTML=html});
+    }
     $('orderWorkspaceBrowseLink').onclick=()=>{orderFindView.status='open';orderFindView.page=0;orderWorkspaceShow('browse');rOrders();};
     if(current==='order')$('departmentBar').querySelectorAll('[data-department]').forEach(b=>b.textContent=orderWorkspaceClean(b.textContent).trim());
   }
@@ -3567,7 +3786,7 @@ window.WPDAUTH = {
   function rQueue(){
     const el=$('queueBox'); if(!el) return;
     const cur=active(),q=queueList(),forecasts=productionEtaForecasts(),shown=orderWorkspaceView.fullQueue?q:q.slice(0,3);
-    const row=(o,i)=>{const badge=preBadge(o),need=/class="[^"]*bdg warn/.test(badge);return '<div class="ow-qrow"><span class="ow-qnum">'+(i+1)+'</span><div class="ow-qtext"><b>'+esc(o.customer)+'</b><span>'+esc(o.code)+'</span><small>'+esc(departmentLabel(fiberSide(o)))+' · '+(o.orderedPacks||0)+' แพ็ค'+(o.id===(departmentFeedOrder(fiberSide(o))||{}).id?' · ป้อนใยแล้ว':'')+'</small></div><div class="ow-qaction"><button type="button" class="btn sec sm" data-qgo="'+esc(o.id)+'">เริ่มงาน</button></div><details class="ow-qdetail" data-workspace-queue="'+esc(o.id)+'"'+(orderWorkspaceView.queueOpen.has(o.id)?' open':'')+'><summary'+(need?' class="ow-qneed"':'')+'>'+(need?'มีรายการต้องเตรียม · ดูรายละเอียด':'จัดการคิว / ดูวัตถุดิบ')+'</summary><div class="ow-qdetail-body">'+orderWorkspaceClean(badge)+productionEtaHtml(o,forecasts)+'<div class="ow-qbuttons">'+
+    const row=(o,i)=>{const badge=preBadge(o),need=/class="[^"]*bdg warn/.test(badge);return '<div class="ow-qrow"><span class="ow-qnum">'+(i+1)+'</span><div class="ow-qtext"><b>'+esc(o.customer)+'</b><span>'+esc(o.code)+'</span><small>'+esc(departmentLabel(fiberSide(o)))+' · '+(o.orderedPacks||0)+' แพ็ค'+(o.id===(departmentFeedOrder(fiberSide(o))||{}).id?' · ป้อนใยแล้ว':'')+'</small></div><div class="ow-qaction"><button type="button" class="btn sec sm" data-qgo="'+esc(o.id)+'">เริ่มงาน</button></div><details class="ow-qdetail" data-workspace-queue="'+esc(o.id)+'"'+(orderWorkspaceView.queueOpen.has(o.id)?' open':'')+'><summary'+(need?' class="ow-qneed"':'')+'>'+(need?'มีรายการต้องเตรียม · ดูรายละเอียด':'จัดการคิว / ดูวัตถุดิบ')+'</summary><div class="ow-qdetail-body">'+orderWorkspaceClean(badge)+productionEtaHtml(o,forecasts)+flowReady(o)+'<div class="ow-qbuttons">'+
       '<button type="button" class="btn sec sm" data-qup="'+o.id+'"'+(i?'':' disabled')+'>เลื่อนขึ้น</button><button type="button" class="btn sec sm" data-qdn="'+o.id+'"'+(i<q.length-1?'':' disabled')+'>เลื่อนลง</button><button type="button" class="btn sec sm" data-qpre="'+o.id+'">ตั้งสูตร / วัตถุดิบ</button><button type="button" class="btn sec sm" data-qout="'+o.id+'">เอาออกจากคิว</button><button type="button" class="btn dg sm" data-qdel="'+o.id+'">ลบออเดอร์</button></div></div></details></div>';};
     const legacy=(function(){ const td=localISO().slice(0,10), L=S.orders.filter(o=>fiberSide(o)===selectedDepartment() && o.autoClosed===td && !S.orders.some(x=>x.contOf===o.id));
         return L.length?'<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);"><div class="sumline" style="margin:0 0 4px;">งานค้างจากวันก่อน — กด "ทำต่อวันนี้" ใช้ออเดอร์เดิม เลขแพ็คของวันใหม่เริ่มที่ 1</div>'+
@@ -3617,7 +3836,7 @@ window.WPDAUTH = {
         '<div class="nowcust">'+esc(o.customer)+'</div>'+
         '<div class="nowcode">'+esc(o.code)+' · '+esc(catLabel(o))+'</div>'+
         '<div class="nowcnt"><b>'+n.toLocaleString()+'</b>'+(ord?'/ '+ord.toLocaleString()+' แพ็ค':'แพ็ค (ไม่ได้ใส่จำนวนสั่ง)')+'</div>'+
-        '<button class="btn nowgo" data-nowid="'+o.id+'" data-nowgo="'+(pic?'pic':'line')+'">'+(pic?'ไปหน้าปิกนิก':'ไปหน้าท้ายไลน์')+'</button>'+
+        (pic?'':flowReady(o))+'<button class="btn nowgo" data-nowid="'+o.id+'" data-nowgo="'+(pic?'pic':'line')+'">'+(pic?'ไปหน้าปิกนิก':'ไปหน้าท้ายไลน์')+'</button>'+
         '</div><div class="nowprogress"><div class="nowring"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/>'+
         '<circle class="fg" cx="42" cy="42" r="36" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-(pct||0)/100)).toFixed(1)+'"/></svg>'+
         '<span class="nowpct">'+(pct==null?'—':pct+'%')+'</span></div>'+productionEtaProgressHtml(o,forecasts)+'</div></div>';
@@ -4112,7 +4331,7 @@ function rFeed(force){
       });
     }
     const logs=o?departmentRows('feed').filter(l=>l.orderId===o.id&&dayOf(l.time)===t):[];
-    $('ringN').textContent=logs.length;
+    $('ringN').textContent=logs.length;fwFeed(o,logs);flowFeed(o);
     $('feedHint').textContent=o&&o.fibers.length
       ? 'แตะ 1 ครั้ง = ป้อนใยครบ 1 สูตร ('+CALC.recipeTotal(o.fibers)+' กก.)'
       : 'แตะทุกครั้งที่ป้อนใยครบ 1 สูตร';
@@ -4826,6 +5045,7 @@ function rFeed(force){
       T.innerHTML=sc.length?'<tr><th>เวลา</th><th>ผู้ลง</th><th>ออเดอร์</th><th>กก.</th><th>หมายเหตุ</th></tr>'+
         sc.slice().reverse().map(x=>'<tr><td>'+hhmm(x.time)+'</td>'+byCell(x)+'<td>'+esc(ordLabel(x.orderId))+'</td><td>'+x.kg+
         '</td><td>'+esc(x.note)+'</td></tr>').join(''):none;
+    fwOfficeCards();flowAudit();
   }
 
   /* ---------- 4. LINE ---------- */
@@ -5137,7 +5357,7 @@ function rFeed(force){
     syncPicnicWithdrawalContext(o);
     if(o && pillowZipFix(o)){ saveOrders(); toast('งานหมอน: ตั้งถุงซิลเป็นใบละ 1 ถุง (แพ็คละ '+o.spec.zipPerPack+' ใบ) ให้แล้ว'); }
     renderBagStat(o);
-    if((o?o.id:null)!==lastLineOrder){ lastLineOrder=o?o.id:null; specOpen=null;
+    if((o?o.id:null)!==lastLineOrder){ lastLineOrder=o?o.id:null; specOpen=null;$('actPc').value=$('actW').value=$('actN').value=$('lineNote').value='';$('actHint').innerHTML=$('flowWeight').innerHTML='';
       if(o && $('bwKindSel')) $('bwKindSel').value = ((o.productType||'ใย')==='ใย' || isPicnic(o)) ? 'pack' : 'zip'; }
     /* แสดงเฉพาะของที่งานนี้ใช้ กันกดผิด: หมอน/ปิกนิก ไม่ใช้แก๊ส · ใยแผ่นไม่ใช้ปลอกผ้า (ยังไม่เลือกออเดอร์ = ซ่อนเบิกปลอก) */
     const _caseJob = !!o && (o.productType==='หมอน' || isPicnic(o));
@@ -5162,6 +5382,7 @@ function rFeed(force){
 
     const std=o?CALC.stdPerPack(o.spec):0;
     const packs=o?S.line.filter(l=>l.orderId===o.id).length:0;
+    fwLine(o,packs,std);if(!std)$('fwStd').open=true;
     $('stdBox').innerHTML = o
       ? (std? '<div class="v">'+std+' กก.</div><div class="l">น้ำหนัก Standard ต่อแพ็ค (ต้องคุมให้ได้)</div>'+
           '<div class="brk">'+o.spec.weightPerPiece+' กก./ชิ้น × '+o.spec.piecesPerPack+' ชิ้น + '+bagSummary(o.spec)+'<br>'+
@@ -5347,13 +5568,13 @@ function rFeed(force){
   function caseLineStatus(o){
     const sp=o.spec||{}, need=+sp.piecesPerPack||0;
     if(isCust(o)){ const c=ccState(o);
-      return c.left>=need ? '<div class="bagst ok">✓ ปลอกของลูกค้าเหลือ <b>'+c.left+' ใบ</b> · พอ ~'+Math.floor(c.left/(need||1))+' แพ็ค (รับมา '+c.recv+' · ใช้ไป '+c.used+')</div>'
+      return c.left>=need ? flowLevel(c.left,need,'cardCustCase')+'ปลอกของลูกค้าเหลือ <b>'+c.left+' ใบ</b> · พอ ~'+Math.floor(c.left/(need||1))+' แพ็ค (รับมา '+c.recv+' · ใช้ไป '+c.used+')</div>'
         : c.left>0 ? '<div class="bagst bad" style="border-color:var(--w-amber,#b45309);color:var(--w-amber,#b45309);background:rgba(217,119,6,.10);">⚠ ปลอกของลูกค้าเหลือ <b>'+c.left+' ใบ</b> ไม่ครบแพ็ค — ลงเป็นแพ็คเศษได้ (ใส่ "ชิ้นในแพ็คนี้" = '+c.left+') หรือลงรับปลอกเพิ่ม</div>'
         : '<div class="bagst bad">⛔ ปลอกของลูกค้า'+(c.recv?'หมดแล้ว (รับมา '+c.recv+' ใช้ครบ)':' ยังไม่ได้ลงรับ')+' — รับและจัดสรรผ้าในแอพสต๊อก → ผ้า → ผ้าลูกค้า ก่อน</div>'; }
     if(!sp.fabricType) return '<div class="bagst bad">⛔ ออเดอร์นี้ยังไม่ได้ตั้งชนิดผ้าปลอก — ลงแพ็คไม่ได้ (แจ้งออฟฟิศ)</div>';
     const have=caseAtLine(o);
-    if((o.spec||{}).innerFabricType)return '<div class="bagst '+(have>=need?'ok':'bad')+'">'+esc(caseBalanceText(o))+' — ผลิตได้อีก '+have+' ใบ'+(have<need?' · เบิกชั้นที่ขาดก่อน':'')+'</div>';
-    if(have>=need) return '<div class="bagst ok">✓ ปลอก <b>'+esc(sp.fabricType)+'</b> ที่ไลน์เหลือ <b>'+have+' ใบ</b> · พอ ~'+Math.floor(have/(need||1))+' แพ็ค</div>';
+    if((o.spec||{}).innerFabricType)return (have>=need?flowLevel(have,need,'cardFabWd'):'<div class="bagst bad">')+esc(caseBalanceText(o))+' — ผลิตได้อีก '+have+' ใบ'+(have<need?' · เบิกชั้นที่ขาดก่อน':'')+'</div>';
+    if(have>=need) return flowLevel(have,need,'cardFabWd')+'ปลอก <b>'+esc(sp.fabricType)+'</b> ที่ไลน์เหลือ <b>'+have+' ใบ</b> · พอ ~'+Math.floor(have/(need||1))+' แพ็ค</div>';
     return '<div class="bagst bad">⛔ ปลอกที่ไลน์'+(have?' เหลือ '+have+' ใบ ไม่พอ 1 แพ็ค':' ยังไม่ได้เบิก')+' — เบิกถุงบรรจุผ้าก่อน ถึงจะลงแพ็คได้</div>';
   }
   function bagLineStatus(o){
@@ -5368,7 +5589,7 @@ function rFeed(force){
       const left=q.reduce((a,x)=>a+piecesOf(x.remaining,x.weightPerBag||j.w),0);
       if(at && left>=j.n){
         const atLeft=piecesOf(at.remaining,at.weightPerBag||j.w);
-        return '<div class="bagst ok">✓ '+j.label+' <b>'+esc(j.name)+'</b> — ใช้กระสอบ <b>#'+esc(at.sackNo)+'</b> '+SIDE_TH[side]+(at.recvTime?' (รับเข้า '+thDate(at.recvTime)+')':'')+
+        return flowLevel(left,j.n,'picBagWithdrawal')+j.label+' <b>'+esc(j.name)+'</b> — ใช้กระสอบ <b>#'+esc(at.sackNo)+'</b> '+SIDE_TH[side]+(at.recvTime?' (รับเข้า '+thDate(at.recvTime)+')':'')+
           ' · ที่ไลน์เหลือ <b>'+(at.wEst?'≈ ':'')+atLeft+' ใบ</b>'+
           (q.length>1?' · รอคิวอีก '+(q.length-1)+' กระสอบ (#'+q.slice(1).map(x=>esc(x.sackNo)).join(', #')+')':'')+
           ' · พอ ~'+Math.floor(left/j.n)+' แพ็ค</div>';
@@ -5967,7 +6188,7 @@ function rFeed(force){
     const _case=autoCutCases(o,+o.spec.piecesPerPack||0,{lineId:_lineId});
     const _sheet=autoUseSheet(o,_lineId);
     if(_sheet){ saveFeed(); }
-    $('lineNote').value=''; $('actW').value=''; $('actPc').value=''; $('actHint').innerHTML=''; if($('actN')) $('actN').value='';
+    $('lineNote').value=''; $('actW').value=''; $('actPc').value=''; $('actHint').innerHTML='';$('flowWeight').innerHTML=''; if($('actN')) $('actN').value='';
     if(!isPicnic(o)){ lastPackAt=localISO(); idleNotified=false; }   /* แพ็คปิกนิกไม่นับเป็นการเดินของไลน์ */
     if(_cut||_case){ saveFeed(); }
     saveLine().then(()=>{ if(current==='line'||current==='pic') rLine(); });
@@ -6379,12 +6600,11 @@ function rFeed(force){
     $('ptSack').style.display=_reuse?'none':''; if($('ptSack').previousElementSibling) $('ptSack').previousElementSibling.style.display=_reuse?'none':'';
     const atS=picSheetLineTotal(o), atC=sp.fabricType?caseAtLine(o):null, atB=sp.packBagName&&!_reuse?picPackBagLeft(o):null;
     $('ptInfo').innerHTML=(std?'Standard แพ็คละ <b>'+n+' ใบ</b> · <b>'+std+' กก.</b>':'<span class="bdg bad">ยังไม่ได้ตั้ง Standard</span> ตั้งที่การ์ดด้านบนก่อน')+
-      '<br>ที่ไลน์ตอนนี้: ใยแผ่น <b>'+atS+'</b> แผ่น'+(atC!=null?' · ปลอก <b>'+atC+'</b> ใบ':'')+(atB!=null?' · ถุงแพ็ค <b>'+atB+'</b> ใบ':(_reuse?' · ♻ '+(/วนใช้/.test(sp.packBagName)?'':'ถุงวนใช้ ')+esc(sp.packBagName):''))+
-      '<br><span style="color:var(--dim)">แสดงเฉพาะของที่เบิกไว้ · ใช้ชุดที่เลือกก่อน แล้วต่อชุดที่เบิกค้างไว้</span>';
+      '<br>แตะการ์ดเพื่อเบิกวัตถุดิบ · เลือกใช้ได้เฉพาะของที่เบิกแล้ว';
+    flowPic(o);fwDraw('fwPicSupplies',[['ใยแผ่น','cardSheet',atS+' แผ่น',atS<n],['ปลอก','cardFabWd',atC==null?'ยังไม่ตั้ง':atC+' ใบ',atC==null||atC<n],['ถุงแพ็ค',_reuse?'':'picBagWithdrawal',_reuse?'ถุงวนใช้':atB==null?'ยังไม่ตั้ง':atB+' ใบ',!_reuse&&!(atB>0)]]);
     const missing=picnicPackMissing(o);
     $('btnPicTap').disabled=missing.length>0;
-    $('ptInfo').innerHTML+=(missing.length?'<br><span class="bdg warn">'+missing.map(esc).join('<br>')+'</span>':'')+
-      '<br><a href="#cardSheet">เบิกใยแผ่น</a> · <a href="#cardFabWd">เบิกผ้า</a> · <a href="#picBagWithdrawal">เบิกกระสอบถุง</a>';
+    $('ptInfo').innerHTML+=(missing.length?'<br><span class="bdg warn">'+missing.map(esc).join('<br>')+'</span>':'');
     $('ptWho').value=sel.packedBy==='staff'?'staff':'contract';
     const _todayRows=(S.line||[]).filter(l=>l.orderId===o.id && dayOf(l.time)===todayStr()), today=_todayRows.length, all=(S.line||[]).filter(l=>l.orderId===o.id).length;
     const _tc=_todayRows.filter(l=>l.packedBy==='contract').length, _ts=_todayRows.filter(l=>l.packedBy==='staff').length;
@@ -6808,7 +7028,7 @@ function rFeed(force){
   // typing a piece weight previews (and can fill in) the pack weight
   function actHint(){
     const o=active(); if(!o) return;
-    const pc=+$('actPc').value||0, sp=o.spec||{};
+    const pc=+$('actPc').value||0, sp=partSpec(o.spec||{},partN(o));
     const H=$('actHint');
     if(!pc){ H.innerHTML=''; return; }
     const calcPack=r3(pc*(+sp.piecesPerPack||0)+r3(CALC.stdPerPack(sp)-(+sp.weightPerPiece||0)*(+sp.piecesPerPack||0)));
@@ -6818,11 +7038,12 @@ function rFeed(force){
         '<span class="bdg bad">▼ ต่ำไป '+r3((+sp.weightPerPiece||0)-pc)+'</span>')+
       ' · ถ้าทั้งแพ็คใช้ชิ้นละเท่านี้จะได้ '+calcPack+' กก. '+
       '<button class="btn sec sm" id="btnUsePc" style="margin-left:6px;">ใช้ค่านี้เป็นน้ำหนักแพ็ค</button>';
-    $('btnUsePc').onclick=()=>{ $('actW').value=calcPack; formDirty=true; };
+    $('btnUsePc').onclick=()=>{ $('actW').value=calcPack;flowWeigh(); formDirty=true; };
   }
   $('actPc').oninput=()=>{ formDirty=true; actHint(); };
   $('actW').oninput=()=>{ formDirty=true; };
 
+  for(const id of ['actW','actPc','actN'])$(id).addEventListener('input',()=>{if(id==='actN')actHint();flowWeigh()});
   $('btnPack').onclick=async()=>{
     if(current!=='pic' && !isPicnic(active()) && openBreak()){ endBreak(); }   /* แพ็คปิกนิกไม่ปิดการพักของไลน์ */
     const v=$('actW').value.trim(), pc=$('actPc').value.trim();
@@ -6830,9 +7051,7 @@ function rFeed(force){
     let packW=v?+v:null;
     if(packW==null && pc){       // only the piece was weighed -> derive the pack
       const sp=partSpec(active().spec||{}, partN(active()));
-      const bagTotal = sp.bagPerPiece ? (+sp.bagWeight||0)*(+sp.piecesPerPack||0) : (+sp.bagWeight||0);
-      const bag2Total = sp.hasBag2 ? (sp.bagPerPiece ? (+sp.bagWeight2||0)*(+sp.piecesPerPack||0) : (+sp.bagWeight2||0)) : 0;
-      packW=r3((+pc)*(+sp.piecesPerPack||0)+bagTotal+bag2Total);
+      packW=flowPiece(sp,+pc);
     }
     if(!(packW>0)){ toast('น้ำหนักไม่ถูกต้อง'); return; }
     /* กันพิมพ์ผิด เช่น 10.5 แทน 1.05 — ห่างจาก Standard เกิน 30% ให้ถามก่อน */
@@ -7705,6 +7924,7 @@ function rFeed(force){
       '<div class="stat"><div class="v">'+totGap+'</div><div class="l">เวลาที่เสีย (นาที)</div></div>'+
       '<div class="stat"><div class="v">'+r2(wd.reduce((s,x)=>s+(+x.kg||0),0))+'</div><div class="l">ใยที่เบิกจริง (กก.)</div></div>';
 
+    fwSummary();flowChart(di.value);
     const fedKg=r3(Array.from(ids).reduce((s,id)=>s+CALC.usageTotal(feed.filter(x=>x.orderId===id),orderById(id)),0));
     const wdKg=r2(wd.reduce((s,x)=>s+(+x.kg||0),0));
     /* ใยที่หักออกจากก้อนที่ไลน์จริง ๆ ในช่วงเวลาที่ดูอยู่ */
@@ -8398,5 +8618,77 @@ function rFeed(force){
 })();
 </script>
 <!-- /wpd-numc -->
-</body>
+<style>
+html[data-wpd-theme=dark] #fr{--w-bg:#071426;--w-panel:#101f35;--w-panel2:#152742;--w-input:#102039;--w-border:#2b405e;--w-top:#09182c;--w-nav:#09182c;--w-text:#f1f5ff;--w-dim:#b7c6dd;--w-line:#253952;--w-input-border:#435875;--w-nb:#c6d3e7;--accent2:#ffcb63;background:#071426;color:#f1f5ff;min-height:100vh}
+#fr .topbar{padding:9px 16px;background:var(--w-top);position:static}
+#fr .topbar .chip{padding:5px 10px;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+#fr .topbar #clock{font-size:12px}
+#fr .topbar .apptitle{font-size:17px}
+#fr .content,#fr[data-order-workspace] .content{max-width:1060px;margin:auto;padding-bottom:24px}
+#fr .content .panel>.card,#fr .content #departmentBar{border-radius:16px;box-shadow:none;margin-bottom:12px}
+#fr .content .card,#fr .content .scr,#fr .content [id]{scroll-margin-top:16px}
+#fr .content .panel>.card h3{font-size:18px;line-height:1.4}
+#fr #departmentBar{padding:9px 14px!important}
+#fr #departmentBar>b{font-size:14px;color:var(--dim)}
+#fr #departmentBar>div{display:flex;flex-wrap:wrap;gap:7px}
+#fr #departmentBar .btn{margin:0;min-height:44px;border-radius:11px;font-size:15px}
+#fr #departmentBar .btn:not(.sec),#fr #btnPack:not(:disabled),#fr #btnPicTap:not(:disabled),#fr #picSizeBtns .btn:not(.sec),#fr #p-order #orderCreateTab{background:linear-gradient(120deg,#ffdd83,#ffbf46);color:#301b02;border-color:#f5b539}
+#fr #feedSideRow{display:none!important}
+#fr .nav .nb .ic{filter:none;background:none;opacity:1}
+#fr .nav .nb.on:before{display:block;background:#ffbd43}
+html[data-wpd-theme=dark] #fr .nav .nb.on{color:#ffca58}
+#fr .nav .nb .ic svg{width:25px;height:25px;stroke-width:1.8}
+#fr .fwTitle,#fr #p-order .ow-header h2{font-weight:700;font-size:clamp(23px,4vw,30px);line-height:1.35;margin:10px 0 12px}
+#fr #p-order .ow-header{align-items:center;margin-bottom:8px}
+#fr #p-order .ow-tabs{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:9px;border:none;padding:0;margin:0 0 14px;overflow:visible}
+#fr #p-order .ow-tabs button{padding:13px 5px;background:var(--panel);border:1px solid var(--border);border-radius:13px;font-weight:600;font-size:16px;color:var(--text);white-space:normal}
+#fr #p-order .ow-tabs button[aria-selected=true]{box-shadow:0 0 0 2px #30b793 inset;background:var(--panel2);color:var(--text)}
+#fr #p-order .ow-tabs button small{display:block;font-weight:400;margin-top:3px;opacity:.9;font-size:13px}
+#fr .fwGrid,#fr #sumStats,#fr #ofcStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#fr #ofcStats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
+#fr .fwGrid button,#fr #sumStats .stat,#fr #ofcStats .stat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;gap:5px;background:linear-gradient(120deg,#c3f7da,#97eaca);border:0;border-radius:14px;font:600 15px/1.4 Sarabun,sans-serif;padding:14px;color:#102731;min-width:0;cursor:pointer;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#fr .fwGrid button:nth-child(3n+2),#fr #sumStats .stat:nth-child(3n+2),#fr #ofcStats .stat:nth-child(2){background:linear-gradient(120deg,#c9edff,#9dd1ff)}
+#fr .fwGrid button:nth-child(3n),#fr #sumStats .stat:nth-child(3n),#fr #ofcStats .stat:nth-child(3){background:linear-gradient(120deg,#e6e1ff,#c4baff)}
+#fr .fwGrid button.fwEmpty,#fr #ofcStats .stat:nth-child(4){background:linear-gradient(120deg,#fff1c3,#ffd26d)}
+#fr .fwGrid button[disabled]{cursor:default;opacity:.8}
+#fr #ofcStats .stat[aria-pressed=true]{outline:3px solid var(--accent2);outline-offset:2px}
+#fr .fwGrid strong,#fr #sumStats .v,#fr #ofcStats .v{font:700 clamp(19px,3.3vw,26px)/1.22 Sarabun,sans-serif;color:inherit}
+#fr #sumStats .l,#fr #ofcStats .l{order:-1;color:inherit;font-size:14px;margin:0}
+#fr .fwLinks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#fr .fwLinks button{font:600 15px Sarabun,sans-serif;color:var(--text);background:var(--panel);min-height:44px;border:1px solid var(--border);border-radius:12px;padding:10px 15px;cursor:pointer}
+#fr .fwLinks button:after{content:' ›';color:var(--accent2)}
+#fr .fwLinks:empty,#fr .fwGrid:empty,#fr #p-office .stb{display:none}
+#fr .fwLinks button:hover{background:var(--panel2)}
+#fr .fwGrid button:focus-visible,#fr [role=button]:focus-visible,#fr .fwLinks button:focus-visible{outline:3px solid #f69c30;outline-offset:2px}
+#fr #fwOfficeQuery{margin:0 0 10px;min-height:46px}
+#fr #fwOfficeCount{font-size:14px;font-weight:400;color:var(--dim)}
+#fr #p-feed .ctrwrap{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:20px;text-align:left}
+#fr #p-feed .ring{grid-row:span 2;width:155px;height:155px;margin:0;border-width:5px}
+#fr #p-feed .ring .n{font-size:44px}
+#fr #p-feed .ring .l{font-size:13px}
+#fr #p-feed .ctrwrap .hint{align-self:end;text-align:left;margin:0}
+#fr #btnUndoFeed{align-self:start}
+#fr .panel .card :is(input:not([type=checkbox],[type=radio]),select){min-height:44px;border-radius:11px}
+#fr #picSizeBtns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px!important}
+#fr #picSizeBtns button{min-width:0!important;width:100%!important;margin:0}
+#fr #cardPicTap .fwGrid{margin-top:14px}
+#fr #btnPicTap,#fr #btnPack,#fr #btnPackStd{border-radius:14px;min-height:58px}
+#fr .fwFlash{outline:2px solid #eaa83b;outline-offset:2px}
+@media(max-width:680px){
+#fr #ofcStats,#fr #sumStats,#fr #picSizeBtns{grid-template-columns:repeat(2,minmax(0,1fr))}
+#fr #p-order .ow-tabs button{font-size:14px}
+#fr #p-order .ow-tabs button small{font-size:12px}
+#fr .fwGrid,#fr #p-order .ow-tabs{gap:6px}
+#fr .fwGrid button{font-size:13px;padding:11px 8px}
+#fr .fwGrid strong{font-size:16px}
+#fr .fwLinks button{font-size:14px;padding:8px 10px}
+#fr #p-feed .ctrwrap{column-gap:10px}
+#fr #p-feed .ring{width:124px;height:124px}
+#fr #p-feed .ring .n{font-size:36px}
+#fr #p-feed .ring .l{font-size:11px}
+#fr .topbar .apptitle{display:none}
+#fr #departmentBar>div{flex:1}
+#fr #departmentBar .btn{flex:1;white-space:nowrap;font-size:13px}}
+</style>
+<style>.flowNotice,.flowReady,.flowGraph{display:block;width:100%;text-align:left;font:inherit;line-height:1.55;padding:12px 15px;border-radius:12px;margin:10px 0;background:color-mix(in srgb,#16b89c 9%,var(--panel));color:var(--text);border:1px solid var(--border);border-left:4px solid #16ad95;overflow-wrap:anywhere}.flowNotice.watch{border-left-color:#e49a20;background:color-mix(in srgb,#efae37 10%,var(--panel))}.flowNotice.risk{border-left-color:#df554c;background:color-mix(in srgb,#ef5542 11%,var(--panel))}.flowNotice small,.flowReady small,.flowGraph small{display:block;color:var(--dim);font-size:14px}.flowStock{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;margin:12px 0}.flowStock progress{grid-column:1/-1;width:100%;height:8px;accent-color:#17b59d}.flowReady summary,#flowLogTitle{cursor:pointer;font-weight:700;padding:4px 0}.flowBar{display:grid;grid-template-columns:60px 1fr 55px;gap:10px;align-items:center;margin-top:7px}.flowBar i{height:12px;border-radius:4px}.flowBar b{text-align:right}.flowDue{font-size:13px;margin-top:4px}.flowRed,.flowReady .flowRed{color:var(--red,#e95549)}.flowGraph del{color:var(--dim)}#flowMore[hidden]{display:none}#fr .bagst.flowWatch{color:var(--text);border:1px solid #d99728;background:rgba(235,162,43,.12)}#fr .bagst.flowWatch button{color:var(--accent2)}</style></body>
 </html>

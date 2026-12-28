@@ -224,6 +224,67 @@ const CustomerCaseStock=(()=>{
 #sk .content .panel .card{border-radius:17px}#sk .content .panel input:not([type=checkbox]):not([type=radio]),#sk .content .panel select{border-radius:10px}
 @media(max-width:580px){#sk .wd19 .wdTiles{gap:6px}#sk .wd19 .wdTiles button{font-size:13px;padding:11px 8px}#sk .wd19 summary{gap:7px;padding:12px 9px;font-size:14px}#sk .wd19 .wdNum{font-size:15px}#sk .wd19 small{font-size:12px}#sk .wd19 .wdTabs button{font-size:14px;padding:6px 9px}#sk .wd19 .wdHero{padding:16px}}
 </style>
+<style>
+html[data-wpd-theme="dark"] #sk{--w-bg:#071426;--w-panel:#101f35;--w-panel2:#152742;--w-input:#102039;--w-border:#2b405e;--w-top:#09182c;--w-nav:#09182c;--w-text:#f1f5ff;--w-dim:#b7c6dd;background:var(--w-bg);min-height:100vh}
+#sk .nxBox details[open] summary{background:var(--panel2)}
+#sk .nxBox summary{color:var(--text)}
+#sk .nxBox summary .nxMain{font-size:18px}
+#sk .nx .nxRow{scroll-margin-top:110px}
+#sk .panel input,#sk .panel select,#sk .panel table,#sk .panel .card{scroll-margin-top:100px}
+#sk .nxBox details[open] .nxNum{color:var(--text)}
+#sk .nav .nb.on{font-weight:700}
+html[data-wpd-theme="light"] #sk .nav .nb.on{color:#9c4c00}
+#sk .topbar>.sumline,#sk .topbar .apptitle{display:none}
+#sk .topbar #clock{font-size:12px;margin:3px 0 0}
+#sk .content{max-width:1080px;margin:auto;padding-bottom:115px}
+#sk .nav .nb.on{color:#ffbf42}
+#sk .nav .nb.on:before{background:#ffbf42}
+#sk .nav .nb .ic{display:flex;align-items:center;justify-content:center;filter:none}
+#sk .nav svg,.nx svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#sk .panel.nxFold>.card{display:none!important}
+#sk .panel.nxFold>.card.nxKeep{display:block!important}
+#sk .nx{margin:0 auto 16px;color:var(--text);font-variant-numeric:tabular-nums}
+#sk .nx button,#sk .nxBack{font:inherit;cursor:pointer;color:inherit;background:none;border:0;text-align:left;padding:0;min-height:46px}
+#sk .nx .nxTitle,#sk .nx .nxRow,#sk .nxBack{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#sk .nx .nxTitle{margin:0 0 18px;font-size:clamp(22px,4vw,32px);font-weight:700}
+#sk .nx .nxCta{font-size:16px;border-radius:12px;background:linear-gradient(#ffda79,#ffbc42);color:#251907;padding:9px 15px;font-weight:700;white-space:nowrap}
+#sk .nxGrid,#sk #materialMonthStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+#sk .nx .nxTile,#sk #materialMonthStats .stat,#sk #finCatBar .bp{border:0;color:#092335;background:linear-gradient(115deg,#c5f8db,#9beac9);border-radius:14px;padding:16px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;font-size:clamp(13px,2.3vw,17px);font-weight:600;overflow-wrap:anywhere}
+#sk .nxTile strong,#sk #materialMonthStats .v{font-size:clamp(17px,3vw,25px);color:inherit;line-height:1.25}
+#sk .nx .nxTile:nth-child(2),#sk #materialMonthStats .stat:nth-child(2),#sk #finCatBar .bp:nth-child(3n+2){background:linear-gradient(115deg,#cff0ff,#9ed4ff)}
+#sk .nx .nxTile:nth-child(3),#sk #materialMonthStats .stat:nth-child(3),#sk #finCatBar .bp:nth-child(3n){background:linear-gradient(115deg,#e9e5ff,#c7c0ff)}
+#sk .nx .nxTile.warn,#sk #materialMonthStats .stat:nth-child(4){background:linear-gradient(115deg,#fff0bd,#ffd474)}
+#sk .nx .nxTile.bad{background:linear-gradient(115deg,#ffe0e6,#ffadb4)}
+#sk .nxTile[aria-pressed=true],#sk #finCatBar .bp.on{outline:3px solid var(--accent);outline-offset:2px}
+#sk .nx input{margin:0 0 14px;min-height:48px}
+#sk .nxBox,#sk .nx .nxLink,#sk .nxBack{border:1px solid var(--border);border-radius:14px;background:var(--panel);margin:0 0 10px;overflow:hidden}
+#sk .nx .nxRow,#sk .nxBack{width:100%;padding:14px 16px;font-weight:600;line-height:1.5}
+#sk .nx .nxRow+.nxRow,#sk .nxBox details+details,#sk .nxBox details[open] summary{border-bottom:0;border-top:1px solid var(--border)}
+#sk .nx .nxRow:hover,#sk .nx .nxLink:hover{background:var(--panel2)}
+#sk .nx summary{cursor:pointer;list-style:none}
+#sk .nx summary::-webkit-details-marker{display:none}
+#sk .nx .nxMain{flex:1;min-width:0;overflow-wrap:anywhere}
+#sk .nx small,#sk .nxBack small{display:block;color:var(--dim);font-size:14px;font-weight:400}
+#sk .nx .nxNum{display:inline-grid;place-items:center;min-width:35px;height:35px;padding:0 4px;border:1px solid currentColor;border-radius:50%}
+#sk .nx .nxWarn{color:#422900;background:#ffce64;border-radius:8px;font-size:14px;padding:3px 8px}
+#sk .nx .nxBad{background:#ffb3bd;color:#6b1020}
+#sk .nx .nxActions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+#sk .nx .nxActions button{border:1px solid var(--border);border-radius:12px;padding:9px 13px;font-size:15px}
+#sk .nxBack{justify-content:flex-start;font-size:16px;margin-top:12px}
+#sk .nx [hidden],#sk .nxBack[hidden]{display:none!important}
+#sk #materialMonthStats{grid-template-columns:1fr 1fr}
+#sk #materialMonthStats .l,#sk #finCatBar .bp small{color:inherit;opacity:1}
+#sk #materialMonthStats .l{order:-1}
+#sk #finCatBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 16px}
+#sk #finCatBar .bp{min-width:0;font-size:16px;white-space:normal}
+#sk .nxBar{display:grid;grid-template-columns:minmax(80px,25%) 1fr auto;gap:12px;align-items:center;margin:10px 0;overflow-wrap:anywhere}
+#sk .nxBar i{height:16px;border-radius:5px;background:#64d8af}
+#sk .nxBar:nth-child(3n) i{background:#80bfff}
+#sk .nxBar:nth-child(3n+1) i{background:#b3a0ff}
+#sk .nxChart{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:15px}
+#sk .nxChart:empty{display:none}
+@media(max-width:520px){#sk .nxGrid{gap:6px}#sk .nx .nxTile{padding:11px 7px;font-size:13px}#sk .nx .nxTile strong{font-size:15px}#sk .nx .nxRow{gap:7px;padding:12px 10px;font-size:15px}#sk .nx small{font-size:12px}#sk .nx .nxCta{padding:9px;font-size:14px}}
+</style>
 </head>
 <body>
 <style>
@@ -694,6 +755,8 @@ const CustomerCaseStock=(()=>{
   }
   /* การ์ด "แตะดู..." ที่เลื่อนไปหาตาราง: ตารางพับอยู่ → เปิดให้ก่อน (ไม่งั้นแตะแล้วเหมือนไม่มีอะไรเกิดขึ้น) */
   function reveal(el){
+    var panel=el.closest('.panel.nxFold');
+    if(panel&&el.closest('.card:not(.nxKeep)')){panel.classList.remove('nxFold');var back=panel.querySelector('.nxBack');if(back)back.hidden=false;}
     for(var n = el; n && n !== document.body; n = n.parentElement){
       if(n.__wopen && n.style.display === 'none') n.__wopen();
       if(n.classList && n.classList.contains('wfold') && n.classList.contains('folded')) n.classList.remove('folded');
@@ -825,7 +888,7 @@ const CustomerCaseStock=(()=>{
 
     <!-- 1. FIBER -->
     <div class="panel" id="p-fiber">
-<section id="wdStock" class="wd19" data-wfold="no"><div class="wdFlex"><div class="wdTitle">สต๊อกวัตถุดิบ</div><button type="button" data-wdnav="receive" class="wdPrimary">＋ รับของเข้า</button></div><div class="wdTabs"><button type="button" data-wdnav="ทั้งหมด">คงเหลือ</button><button type="button" data-wdnav="customer">ผ้าลูกค้า</button><button type="button" data-wdnav="history">ประวัติ</button><button type="button" data-wdnav="month">สรุปรอบเดือน</button></div><div id="wdOptions" class="wdTabs"></div><div id="wdSummary" class="wdTiles"></div><div class="wdFlex"><b>ตรวจยอดคงเหลือ</b><small id="wdCount"></small></div><input type="search" id="wdSearch" aria-label="ค้นวัตถุดิบ" placeholder="ค้นชนิด เบอร์ก้อน ขนาด หรือวันรับเข้า"><div class="wdTabs" id="wdFilters"></div><div id="wdList" class="wdRows"></div><button type="button" id="wdMore" data-wdnav="more" hidden>ดูเพิ่ม</button><small>ยอดในคลังแยกจากยอดที่เบิกไปไลน์แล้ว · เตือนเมื่อก้อนหรือกระสอบเหลือไม่เกิน 15%</small></section>
+
       <div class="card"><h3>สต๊อกใย</h3><div id="fiberCards"></div></div>
       <div class="card">
         <h3>รับเข้าใย — ก้อนเดียว หรือหลายก้อนในครั้งเดียว</h3>
@@ -1300,7 +1363,7 @@ const CustomerCaseStock=(()=>{
         <h3>สรุปการใช้วัตถุดิบรายเดือน</h3>
         <div class="rf material-month-controls"><div><label for="materialMonthSelect">รอบวันที่ 6–5</label><select id="materialMonthSelect"></select></div><button class="btn sec" id="materialMonthCurrent">รอบปัจจุบัน</button><button class="btn sec" id="materialMonthExport">ดาวน์โหลด CSV</button></div>
         <p class="sumline" id="materialMonthRange" aria-live="polite"></p>
-        <div class="sg" id="materialMonthStats"></div>
+        <div class="sg" id="materialMonthStats"></div><div id="nxChart" class="nxChart"></div>
         <p class="sumline">ใยและถุงใช้ยอดใช้จริงสุทธิรวมปรับยอดในรอบ</p>
         <div class="material-month-grid">
           <section><h4>ใยแยกชนิด</h4><div class="scr"><table id="materialMonthFiber"></table></div></section>
@@ -2069,6 +2132,7 @@ window.WPDAUTH = {
       $('materialMonthRange').textContent=m.range+' · '+(m.closed?'ปิดรอบแล้ว':'กำลังสะสมยอด · ครบเมื่อจบวันที่ 5');
       $('materialMonthCurrent').disabled=select.value===report.current;
       $('materialMonthStats').innerHTML=[['ใยใช้สุทธิ',m.total.fiberKg,'กก.'],['ผ้าเริ่มใช้',m.total.fabricRolls,'ม้วน'],['ถุงใช้สุทธิ',m.total.bagKg,'กก.'],['แก๊สเริ่มใช้',m.total.gasCylinders,'ถัง']].map(([label,n,unit])=>'<div class="stat"><div class="v">'+fmt(n)+' <small>'+unit+'</small></div><div class="l">'+label+'</div></div>').join('');
+      nxMonth(m);
       const adjust=m.fiber.some(r=>r.adjustKg!==0);
       $('materialMonthFiber').innerHTML='<tr><th>ชนิดใย</th><th>ใช้สุทธิ (กก.)</th>'+(adjust?'<th>ในนี้ปรับยอด (กก.)</th>':'')+'</tr>'+(m.fiber.length?m.fiber.map(r=>'<tr><td>'+esc(r.name)+'</td><td><b>'+fmt(r.kg)+'</b></td>'+(adjust?'<td>'+fmt(r.adjustKg)+'</td>':'')+'</tr>').join(''):empty(adjust?3:2));
       $('materialMonthFabric').innerHTML='<tr><th>ชนิดผ้า</th><th>เริ่มใช้ม้วนใหม่</th><th>ม้วนที่ตัดในรอบ</th></tr>'+(m.fabric.length?m.fabric.map(r=>'<tr><td>'+esc(r.name)+'</td><td><b>'+fmt(r.newRolls)+'</b></td><td>'+fmt(r.cutRolls)+'</td></tr>').join(''):empty(3));
@@ -2697,7 +2761,7 @@ window.WPDAUTH = {
     document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
     renderPanel(); saveView();
   }
-  document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>show(b.dataset.p)));
+  document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>{show(b.dataset.p);const p=$('p-'+current);if(p.querySelector('.nxBack'))p.querySelector('.nxBack').click()}));
   function renderPanel(){
     if(current==='fiber') rFiber();
     else if(current==='fabric') rFabric();
@@ -2719,67 +2783,142 @@ window.WPDAUTH = {
   let fiberLotFilter=null, showEmptyLots=false;
   let prodTypeFilter=null;
   // Stock overview uses the warehouse ledger. Line balances are separate.
-  let wdGroup='ทั้งหมด',wdLimit=30;
-  function wdStock(stock,lots){
-    const box=$('wdStock');if(!box)return;box.hidden=false;
-    const btn=(key,label,on=false)=>'<button type="button" data-wdnav="'+key+'" aria-pressed="'+on+'">'+label+'</button>';
-    const labels=['ทั้งหมด','ใย','ผ้า','ถุง','แก๊ส'];
-    const rows=[],add=(kind,name,ref,time,qty,unit,original,target,extra='',tag='')=>{
-      const ratio=original>0?qty/original:null;
-      rows.push({kind,name,ref,time,qty,unit,ratio,target,extra,tag,low:ratio!=null&&ratio<=.15});
-    };
-    const byId=new Map(S.fiberReceipts.map(r=>[r.id,r]));
-    for(const l of lots)if(l.remaining>.05){
-      const receipt=byId.get(l.id),multi=+receipt?.baleCount>1;
-      add('ใย',l.fiberName,(multi?'ชุดรับ ':'ก้อน ')+(l.lotNo??'—'),l.time,l.remaining,'กก.',+l.kg,'fiber','รับ '+l.kg+' กก. · เบิกไปไลน์ '+l.used+' กก.',multi?'ใย':String(l.lotNo??'—'));
+  // Category homes use the same inventory calculations and original transaction forms.
+  const nxPaths=['M3 16a5 5 0 0 1 2-9 7 7 0 0 1 13 1 5 5 0 1 1 0 10H6a4 4 0 0 1-3-2','M4 18 14 4a5 5 0 0 1 7 7L13 21H5a3 3 0 1 1 3-3H5m4-4 7-9','M4 7h16l1 14H3L4 7Zm5 2V5a3 3 0 1 1 6 0v4','M9 6V2h6v4M6 10a6 4 0 0 1 12 0v10H6V10Zm0 3h12','M2 7 12 2l10 5v11l-10 4-10-4Zm0 0 10 5 10-5M12 12v10','M2 6h12v11H7m-4 0H2V6m12 4h5l3 4v3h-2m-4 0h-2M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0m13 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M4 20v-7h3v7zm7 0V8h3v12zm7 0V3h3v17z','M9 16 20 4M9 8l11 12M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5','M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2Z'];
+  const nxIcon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+nxPaths[i]+'"/></svg>';
+  document.querySelectorAll('#sk .nav .nb .ic').forEach((e,i)=>e.innerHTML=nxIcon(i));
+  const nxFmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:3});
+  const nxCfg={
+    fiber:['สต๊อกใย','รับใย','rwSel','ค้นหาชนิดใย เลขก้อน หรือวันที่รับ'],
+    fabric:['สต๊อกผ้า','รับผ้า','fabRecRolls','ค้นหาชนิดผ้า ไซซ์ หรือเลขม้วน'],
+    bag:['สต๊อกถุง','รับถุง','bagKind','ค้นหาชื่อ ไซซ์ หรือเลขกระสอบ'],
+    gas:['สต๊อกแก๊ส','รับถัง','gasQty','ค้นหาเลขถัง หรือวันที่รับ'],
+    fin:['สินค้าสำเร็จรูป','รับสินค้า','obFinSel','ค้นหาสินค้า ลูกค้า หรือขนาด'],
+    ship:['จัดส่ง','สร้างเที่ยวรถ','dpDate','ค้นหาลูกค้า รถ หรือวันที่'],
+    sum:['สรุปรายเดือน']
+  };
+  const nxSteps={fabRecRolls:'roll',tRollStatus:'roll',cutFabSel:'cut',sewPick:'sew',retPick:'ret',customerStock:'customer',tCutStock:'stock',wasteFabSel:'stock'};
+  function nxOpen(p,id,source){
+    const panel=$('p-'+p),el=$(id);
+    if(nxSteps[id])setFabStep(nxSteps[id]);
+    panel.classList.remove('nxFold');
+    panel.querySelector('.nxBack').hidden=false;
+    const target=source||el||panel.querySelector('.card');if(!id){panel.querySelector('.nxBack').scrollIntoView({block:'start'});return}
+    if(target)target.scrollIntoView({block:target.matches('input,select')?'center':'start'});
+  }
+  function nxHome(p,tiles,rows,links){
+    const panel=$('p-'+p),[title,cta,dest,hint]=nxCfg[p];
+    let host=$('nx-'+p);
+    if(!host){
+      panel.insertAdjacentHTML('afterbegin','<section class="nx" id="nx-'+p+'"><div class="nxTitle"><span>'+title+'</span>'+(cta?'<button class="nxCta" data-jump="'+dest+'">＋ '+cta+'</button>':'')+'</div><div class="nxGrid"></div>'+(hint?'<input type="search" placeholder="'+hint+'" aria-label="'+hint+'">':'')+'<div class="nxList"></div><div class="nxActions"></div></section><button class="nxBack" hidden>↑ กลับหน้า'+title+'</button>');
+      host=$('nx-'+p);
+      if(p==='fin')$('finCards').closest('.card').classList.add('nxKeep');
+      if(p==='sum')$('monthlyMaterials').classList.add('nxKeep');
+      panel.classList.add('nxFold');
+      panel.querySelector('.nxBack').onclick=()=>{panel.classList.add('nxFold');panel.querySelector('.nxBack').hidden=true;window.scrollTo(0,0)};
     }
-    const batches=CALC.cutBatchStatus(S.cutBatches,S.sewSent,S.sewReturns,PROD.fabricWd);
-    const pipe=CALC.fabricPipelineV3(batches);
-    const ready=pipe.reduce((n,r)=>n+Math.max(0,r.readyStock),0);
-    for(const r of pipe)if(r.readyStock>0)add('ผ้า',r.fabricType+' · '+r.size,'ปลอกพร้อมผลิต','',r.readyStock,'ใบ',0,'cases','รับกลับ '+r.returned+' ใบ · เบิกแล้ว '+r.used+' ใบ');
-    for(const type of new Set((S.fabricReceipts||[]).map(r=>r.fabricType))){
-      for(const r of CALC.availableRolls(S.fabricReceipts,S.cuts,type,S.cutBatches))add('ผ้า',type,'ม้วน '+(r.rollNo??'—'),r.time,1,'ม้วน',0,'roll','ม้วนที่ยังไม่ได้กดหมด · ตรวจผ้าจริงก่อนตัด');
-    }
-    for(const x of CALC.sackStatus(S.sackReceipts,PROD.bagWd))if(x.remainingKg>0)add('ถุง',(x.kind==='zip'?'ถุงซิล ':'ถุงแพ็ค ')+x.name+' '+(x.size||''),'กระสอบ '+x.sackNo,x.time,x.remainingKg,'กก.',x.netKg,'bags',x.weightPerBag>0?'ประมาณ '+x.remainingPieces+' ใบ · '+x.weightPerBag+' กก./ใบ':'ยังไม่ได้ระบุน้ำหนักต่อใบ');
-    const gas=CALC.gasStatus(S.gasReceipts,PROD.gasSwaps);
-    for(const [state,name] of [['full','ยังไม่ใช้'],['using','กำลังใช้'],['empty','ถังเปล่า']]){
-      const arr=gas.filter(g=>g.state===state);
-      if(arr.length)add('แก๊ส','แก๊ส · '+name,'สถานะถัง','',arr.length,'ถัง',0,'gas',arr.map(g=>GasCycles.label(g)).join(' · '));
-    }
-    rows.sort((a,b)=>Number(b.low)-Number(a.low)||String(b.time||'').localeCompare(String(a.time||''),'en'));
-    const lowCount=rows.filter(r=>r.low).length;
-    const total=r3(stock.reduce((n,r)=>n+r.stock,0));
-    const tile=(k,l,v,u)=>btn(k,l+' ↗<strong>'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:3})+' '+u+'</strong>',wdGroup===k);
-    $('wdSummary').innerHTML=tile('ใย','ใยในคลัง',total,'กก.')+tile('ปลอก','ปลอกพร้อมใช้',ready,'ใบ')+tile('น้อย','ใกล้หมด',lowCount,'รายการ');
+    const input=host.querySelector('input'),grid=host.querySelector('.nxGrid'),list=host.querySelector('.nxList');
+    grid.hidden=!tiles.length;grid.style.display=tiles.length?'grid':'none';
+    host.querySelector('.nxActions').innerHTML=links.concat([['','เครื่องมือและประวัติทั้งหมด']]).map(([k,l])=>'<button data-jump="'+k+'">'+l+'</button>').join('');
+    let limit=30;
     function draw(){
-      const term=$('wdSearch').value.trim().toLowerCase();
-      const filtered=rows.filter(r=>(wdGroup==='ทั้งหมด'||r.kind===wdGroup||wdGroup==='น้อย'&&r.low||wdGroup==='ปลอก'&&r.target==='cases')&&[r.name,r.ref,r.kind,r.time,thDate(r.time),r.extra].join(' ').toLowerCase().includes(term));
-      $('wdFilters').innerHTML=labels.map(x=>btn(x,x,x===wdGroup)).join('');
-      $('wdCount').textContent=(wdGroup==='น้อย'?'คงเหลือไม่เกิน 15% · ':wdGroup==='ปลอก'?'ปลอกพร้อมใช้ · ':'')+filtered.length+' รายการ';
-      const open=new Set(Array.from($('wdList').querySelectorAll('details[open]'),d=>d.dataset.key)),scroll=$('wdList').scrollTop;
-      $('wdList').innerHTML=filtered.slice(0,wdLimit).map(r=>{
-        const color=r.low?(r.ratio<=.05?'wr':'wy'):'',key=[r.name,r.ref,r.time].join('|');
-        return '<details data-key="'+esc(key)+'" '+(open.has(key)?'open':'')+'><summary><span class="wdIcon '+color+'">'+esc(r.tag||r.kind)+'</span><span class="wdMid">'+esc(r.name)+'<small>'+esc(r.ref)+(r.time?' · รับ '+esc(thDate(r.time)):'')+(r.low?' · ใกล้หมด':'')+'</small></span><span class="wdNum">'+Number(r.qty).toLocaleString('th-TH',{maximumFractionDigits:3})+' '+r.unit+(r.ratio!=null?'<span class="wdBar"><i style="width:'+Math.max(2,Math.min(100,r.ratio*100))+'%;background:'+(color==='wr'?'#d84047':color==='wy'?'#e6b222':'#139579')+'"></i></span>':'')+'</span></summary><div class="wdInfo wdFlex">'+esc(r.extra)+btn(r.target,'ดูรายละเอียด →')+'</div></details>'
-      }).join('')||'<div class="wdInfo">ไม่พบรายการตามตัวกรอง</div>';
-      $('wdList').scrollTop=scroll;
-      $('wdMore').hidden=filtered.length<=wdLimit;
-    }
-    $('wdSearch').oninput=()=>{wdLimit=30;draw();$('wdList').scrollTop=0};
-    box.onclick=e=>{
-      const el=e.target.closest('[data-wdnav]');if(!el)return;const k=el.dataset.wdnav;
-      if(labels.includes(k)||k==='ปลอก'||k==='น้อย'){
-        $('wdOptions').innerHTML='';wdGroup=k;wdLimit=30;$('wdSearch').value='';draw();$('wdList').scrollTop=0;
-        box.querySelectorAll('#wdSummary button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wdnav===k)));return;
+      const q=(input?.value||'').trim().toLowerCase();
+      grid.innerHTML=tiles.map(([label,value,key,color])=>'<button class="nxTile '+(color||'')+'" data-pick="'+key+'" aria-pressed="'+(host.dataset.pick===key)+'"><span>'+label+'</span><strong>'+value+'</strong></button>').join('');
+      if(p==='fin'){
+        let count=0;
+        panel.querySelectorAll('#finCards .scard,#tradeCards .scard').forEach(c=>{const ok=c.textContent.toLowerCase().includes(q);c.style.display=ok?'':'none';if(ok)count++});
+        list.innerHTML=q&&!count?'<p>ไม่พบสินค้าในหมวดนี้</p>':'';return;
       }
-      if(k==='more'){wdLimit+=30;draw();return}
-      if(k==='receive'||k==='history'){$('wdOptions').innerHTML=(k==='receive'?[['rw','รับใย'],['roll','รับม้วนผ้า'],['bagIn','รับถุง'],['gasIn','รับแก๊ส'],['customer','รับผ้าลูกค้า']]:[['rwHist','รับใย'],['rwUse','เบิกใย'],['cases','ผ้า'],['bagHist','รับถุง'],['bagUse','เบิกถุง'],['gasHist','เปลี่ยนถัง']]).map(a=>btn(...a)).join('');return}
-      const dest={rw:['fiber','rwSel'],fiber:['fiber','tFiberLots'],rwHist:['fiber','tRw'],rwUse:['fiber','tRwUse'],customer:['fabric','customerStock','customer'],cases:['fabric','fabSteps','stock'],roll:['fabric','fabRecRolls','roll'],bags:['bag','tSackStatus'],bagIn:['bag','bagKind'],bagHist:['bag','tBagHist'],bagUse:['bag','tBagWdHist'],gas:['gas','gasStats'],gasIn:['gas','gasQty'],gasHist:['gas','tGasSwapHist'],month:['sum','monthlyMaterials']}[k];
-      if(!dest)return;
-      if(k==='fiber')fiberLotFilter=null;if(k==='bags')bagCardFilter=null;
-      if(dest[2])setFabStep(dest[2]);if(current!==dest[0])show(dest[0]);else if(k==='fiber')rFiber();
-      const target=$(dest[1]);if(target)target.scrollIntoView({block:'center'});
+      if(!rows)return;
+      const found=rows.filter(r=>(p!=='fabric'||q||host.dataset.pick||!r.tags.length)&&(!host.dataset.pick||r.tags.includes(host.dataset.pick))&&r.search.toLowerCase().includes(q));
+      const opened=new Set(Array.from(list.querySelectorAll('details[open]'),d=>d.dataset.key));
+      list.innerHTML=(found.length?found.slice(0,limit).map(r=>r.html).join(''):'<div class="empty">ไม่พบรายการ</div>')+(found.length>limit?'<button class="nxLink nxRow" data-more>ดูเพิ่ม · เหลือ '+(found.length-limit)+' รายการ</button>':'');
+      list.querySelectorAll('details').forEach(d=>{if(opened.has(d.dataset.key)||q||host.dataset.pick==='low')d.open=true});
+    }
+    host.nxDraw=draw;
+    if(input)input.oninput=()=>{limit=30;draw()};
+    host.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      const d=b.dataset;
+      if('more' in d){limit+=30;draw();return}
+      if('pick' in d){host.dataset.pick=host.dataset.pick===d.pick?'':d.pick;input.value='';limit=30;draw();return}
+      if('fiber' in d){fiberLotFilter=d.fiber;showEmptyLots=true;rFiber()}
+      if('bag' in d){bagCardFilter=d.bag;rBag()}
+      if('jump' in d){
+        if(d.jump==='tFiberLots'&&!('fiber' in d)){fiberLotFilter=null;rFiber()}
+        if(d.jump==='tSackStatus'&&!('bag' in d)){bagCardFilter=null;rBag()}
+        const source='trip' in d?$('dpHistory').children[+d.trip]:null;
+        nxOpen(p,d.jump,source);
+      }
     };
     draw();
+  }
+  function nxRow(main,sub,end,jump,icon='',extra=''){
+    return '<button class="nxRow nxLink" data-jump="'+jump+'" '+extra+'>'+icon+'<span class="nxMain">'+esc(main)+'<small>'+esc(sub)+'</small></span>'+end+'<span aria-hidden="true">›</span></button>';
+  }
+  function nxFiber(stock,lots){
+    const groups=new Map();
+    for(const l of lots){if(!groups.has(l.fiberName))groups.set(l.fiberName,[]);if(l.remaining>.05)groups.get(l.fiberName).push(l)}
+    const rows=stock.filter(s=>groups.has(s.name)).map(s=>{
+      const th=fiberThOf(s.name),available=r3(groups.get(s.name).reduce((v,l)=>v+l.remaining,0)),gone=available<=0,low=!gone&&th>0&&available<th;
+      const a=groups.get(s.name),n=esc(s.name),badge=gone?'<span class="nxWarn nxBad">หมด</span>':low?'<span class="nxWarn">ใกล้หมด</span>':'';
+      return {tags:['all',gone?'out':low?'low':'ok'],search:s.name+' '+a.map(l=>[l.lotNo,l.time,thDate(l.time)].join(' ')).join(' '),
+        html:'<div class="nxBox"><details data-key="'+n+'"><summary class="nxRow"><span class="nxMain">'+n+'<small>'+badge+' '+a.length+' ล็อต'+(th>0?' · จุดเตือน '+nxFmt(th)+' กก.':'')+'</small></span>'+nxFmt(available)+' กก. ⌄</summary>'+(Math.abs(available-s.stock)>.05?'<div class="nxRow"><small>ตรวจสอบล็อตติดลบ · ยอดสุทธิตามบัญชี '+nxFmt(s.stock)+' กก.</small></div>':'')+
+        a.map(l=>'<div class="nxRow"><span class="nxNum">'+esc(l.lotNo??'–')+'</span><small class="nxMain">รับ '+esc(thDate(l.time))+'</small>'+nxFmt(l.remaining)+' กก.</div>').join('')+
+        '<button class="nxRow" data-fiber="'+n+'" data-jump="tFiberLots">ดูรายละเอียดทุกล็อต ›</button></details></div>'};
+    });
+    const rank=r=>({low:0,ok:1,out:2})[r.tags[1]];
+    rows.sort((a,b)=>rank(a)-rank(b));
+    nxHome('fiber',[['ใยในคลัง',nxFmt(r3(lots.reduce((s,x)=>s+(x.remaining>.05?x.remaining:0),0)))+' กก.','all'],['ใกล้หมด',rows.filter(r=>r.tags.includes('low')).length+' ชนิด','low','warn'],['หมด',rows.filter(r=>r.tags.includes('out')).length+' ชนิด','out','bad']],rows,[['thSel','ตั้งจุดเตือน'],['tRw','ประวัติรับ'],['tRwUse','ประวัติเบิก'],['tFiberLots','ทุกล็อต']]);
+  }
+  function nxFabric(types,pipe){
+    const rolls=types.flatMap(t=>CALC.availableRolls(S.fabricReceipts,S.cuts,t,S.cutBatches));
+    const rows=[['cutFabSel','ตัดผ้า',7],['sewPick','ส่งเย็บ',5],['retPick','รับกลับ',8],['customerStock','ผ้าลูกค้า',1],['wasteFabSel','ผ้าเปื้อนและของเสีย',9],['tCutStock','สต๊อกและประวัติ',6]].map(([k,l,i])=>({tags:[],search:l,html:nxRow(l,'','',k,nxIcon(i))}));
+    for(const r of rolls)rows.push({tags:['roll'],search:[r.fabricType,r.rollNo,r.time].join(' '),html:nxRow(r.fabricType,'ม้วน '+r.rollNo+' · '+thDate(r.time),'','tRollStatus')});
+    for(const r of pipe)for(const [key,n,to] of [['wait',r.awaitingSewing,'sewPick'],['ready',r.readyStock,'tCutStock']])if(n>0)rows.push({tags:[key],search:r.fabricType+' '+r.size,html:nxRow(r.fabricType+' '+r.size,key==='wait'?'รอส่งเย็บ':'พร้อมใช้',nxFmt(n)+' ใบ',to)});
+    const sum=k=>nxFmt(pipe.reduce((a,r)=>a+Math.max(0,r[k]),0))+' ใบ';
+    nxHome('fabric',[['ผ้าม้วน',rolls.length+' ม้วน','roll'],['รอส่งเย็บ',sum('awaitingSewing'),'wait'],['พร้อมใช้',sum('readyStock'),'ready']],rows,[['tRollStatus','ดูทุกม้วน']]);
+  }
+  function nxBag(sacks,zip,pack){
+    const groups=[...zip.map(x=>[x,'zip']),...pack.map(x=>[x,'pack'])];
+    const rows=groups.map(([g,k])=>{
+      const a=sacks.filter(s=>s.kind===k&&s.name===g.name&&s.remainingKg>0),low=g.remainingKg<bagTh(k),name=(k==='zip'?'ถุงซิล ':'ถุงแพ็ค ')+g.name;
+      return {tags:[k,low?'low':'ok'],active:a.length,search:name+' '+a.map(s=>[s.sackNo,s.size].join(' ')).join(' '),
+        html:'<div class="nxBox"><details data-key="'+esc(k+g.name)+'"><summary class="nxRow">'+nxIcon(2)+'<span class="nxMain">'+esc(name)+'<small>'+a.length+' กระสอบ · ประมาณ '+nxFmt(g.remainingPieces)+' ใบ</small></span>'+(low?'<span class="nxWarn">ใกล้หมด</span>':'')+nxFmt(g.remainingKg)+' กก. ⌄</summary>'+
+        a.map(s=>'<div class="nxRow"><span class="nxNum">'+esc(s.sackNo)+'</span><span class="nxMain">'+esc(s.size||s.name)+'<small>'+esc(thDate(s.time))+'</small></span>'+nxFmt(s.remainingKg)+' กก.</div>').join('')+
+        '<button class="nxRow" data-jump="tSackStatus" data-bag="'+esc(k+'|'+g.name)+'">ดูรายกระสอบ ›</button></details></div>'};
+    }).filter(r=>r.active||r.tags.includes('low')).sort((a,b)=>Number(b.tags.includes('low'))-Number(a.tags.includes('low')));
+    const count=k=>sacks.filter(s=>s.kind===k&&s.remainingKg>0).length+' กระสอบ';
+    nxHome('bag',[['ถุงแพ็ค',count('pack'),'pack'],['ถุงซิล',count('zip'),'zip'],['ใกล้หมด',rows.filter(r=>r.tags.includes('low')).length+' รายการ','low','warn']],rows,[['cardReuse','ถุงใช้ซ้ำ'],['tBagHist','ประวัติรับ'],['tBagWdHist','ประวัติเบิก'],['tSackStatus','ทุกกระสอบ']]);
+  }
+  function nxGas(using,empty,available){
+    const tabs=[['กำลังใช้',using,'using'],['ถังเปล่า',empty,'empty'],['ยังไม่ใช้',available,'full']];
+    nxHome('gas',tabs.map(([name,a,k])=>[name,a.length+' ถัง',k]),tabs.flatMap(([name,a,k])=>a.map(g=>{
+      const no=GasCycles.label(g),date=thDate(g.time);
+      return {tags:[k],search:[name,no,date,g.no,g.tankNo].join(' '),html:nxRow('ถัง '+no,'รับ '+date,name,'tGasStatus',nxIcon(3))};
+    })),[['gasCycleSummary','ใช้รอบนี้'],['gasPastSelect','ดูย้อนหลัง'],['tGasSwapHist','ประวัติเปลี่ยนถัง']]);
+  }
+  function nxShip(){
+    const today=todayStr(),trips=S.deliveries.slice().reverse();
+    const rows=trips.map((d,i)=>{
+      const labels=d.items.map(x=>x.kind==='trade'?[x.customer,x.name].join(' '):[srcLabel(x),x.customer].filter(Boolean).join(' ')).join(' · ');
+      return {tags:['all',d.date===today?'today':'past'],search:[d.date,d.truck,labels,d.id].join(' '),html:nxRow(d.truck||'ไม่ระบุรถ',d.date+' · '+labels,d.items.length+' รายการ','dpHistory',nxIcon(5),'data-trip="'+i+'"')};
+    });
+    if(dpItems.length)rows.unshift({tags:['draft'],search:'กำลังจัด '+dpItems.map(x=>x.customer||x.name||'').join(' '),html:nxRow('กำลังจัดเที่ยวรถ','ยังไม่บันทึก',dpItems.length+' รายการ','dpDate',nxIcon(5))});
+    nxHome('ship',[['กำลังจัด',dpItems.length+' รายการ','draft','warn'],['เที่ยววันนี้',trips.filter(d=>d.date===today).length+' เที่ยว','today'],['ประวัติทั้งหมด',trips.length+' เที่ยว','all']],rows,[['dpHistory','ประวัติเที่ยวรถ']]);
+  }
+  function nxMonth(m){
+    const items=m.fiber.slice().sort((a,b)=>b.kg-a.kg),max=Math.max(1,...items.map(x=>Math.abs(x.kg)));
+    $('nxChart').innerHTML=items.length?'<b>ปริมาณใยที่ใช้สุทธิ (กก.)</b>'+items.map(r=>'<div class="nxBar"><span>'+esc(r.name)+'</span><i style="width:'+Math.abs(r.kg)*100/max+'%;'+(r.kg<0?'background:#e16370':'')+'"></i><b>'+nxFmt(r.kg)+'</b></div>').join(''):'';
+    const targets=['materialMonthFiber','materialMonthFabric','materialMonthBags','materialMonthGas'];
+    $('materialMonthStats').querySelectorAll('.stat').forEach((el,i)=>{
+      el.tabIndex=0;el.setAttribute('role','button');el.style.cursor='pointer';
+      el.onclick=()=>$(targets[i]).scrollIntoView({block:'center'});
+      el.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();el.click()}};
+    });
+  }
+  function nxTry(fn,p){
+    try{fn()}catch(err){console.error('Stock home',p,err);$('p-'+p).classList.remove('nxFold')}
   }
 
   function rFiber(){
@@ -2811,7 +2950,7 @@ window.WPDAUTH = {
     updateRwLotPreview();
 
     let lots=CALC.fiberLotStock(S.fiberReceipts, PROD.wd);
-    try{wdStock(stock,lots)}catch(err){console.warn('Stock overview',err);$('wdStock').hidden=true}
+    nxTry(()=>nxFiber(stock,lots),'fiber');
     if(fiberLotFilter) lots=lots.filter(l=>l.fiberName===fiberLotFilter);
     /* ล็อตที่หมดแล้ว (เหลือ 0 — เบิกหมด หรือปรับยอดเป็น 0) ไม่ต้องโชว์ · ติดลบยังโชว์ไว้ (ต้องแก้) */
     const lotEmpty=l=>Math.abs(+l.remaining||0)<=0.05;
@@ -3242,6 +3381,7 @@ window.WPDAUTH = {
 
     const batchStatus=CALC.cutBatchStatus(S.cutBatches,S.sewSent,S.sewReturns,PROD.fabricWd);
     let pipe=CALC.fabricPipelineV3(batchStatus);
+    nxTry(()=>nxFabric(types,pipe),'fabric');
     if(fabCardFilter) pipe=pipe.filter(x=>x.fabricType===fabCardFilter);
     const cutBar=$('cutStockBar');
     if(cutBar) cutBar.innerHTML = fabCardFilter ? filterBar('btnClearFab',fabCardFilter) : '';
@@ -4927,6 +5067,7 @@ window.WPDAUTH = {
     const sackStatus=CALC.sackStatus(S.sackReceipts,PROD.bagWd);
     const zip=CALC.bagAggregate(sackStatus,'zip');
     const pack=CALC.bagAggregate(sackStatus,'pack');
+    nxTry(()=>nxBag(sackStatus,zip,pack),'bag');
     /* บรรทัดน้ำหนักต่อใบบนการ์ด — ถุงคนละล็อตหนักไม่เท่ากัน ต้องเห็นตั้งแต่หน้าแรก */
     function wpbLine(v){
       if(!v.weights.length) return '<span style="color:var(--yellow)">ยังไม่ได้ลงน้ำหนักต่อใบ</span>';
@@ -5235,6 +5376,7 @@ window.WPDAUTH = {
     $('gasCycleSummary').innerHTML='<div style="font-size:32px;font-weight:700">'+gasCycleUsed+' <span style="font-size:18px">ถัง</span></div><div>'+GasCycles.range(gasCurrentCycle)+'</div><p class="dim" style="margin:8px 0 0">นับเมื่อต่อถังเข้าระบบครั้งแรก · ถังเดียวกันนับครั้งเดียว</p>';
     const available=status.filter(g=>g.state==='full'), using=status.filter(g=>g.state==='using'), empty=status.filter(g=>g.state==='empty').sort(GasCycles.compare);
     const onHand=status.filter(g=>g.state!=='out');
+    nxTry(()=>nxGas(using,empty,available),'gas');
     /* ค่าตั้งต้น: รับใหม่เท่าถังเปล่าที่มี (เอาไปแลกหมด) — ยกเว้นผู้ใช้กำลังพิมพ์อยู่ */
     if(document.activeElement!==$('gasQty') && empty.length) $('gasQty').value=String(empty.length);
     const swapInfo=()=>{ const n=Math.min(+$('gasQty').value||0, empty.length);
@@ -5377,6 +5519,7 @@ window.WPDAUTH = {
       (_emptyN?'<div style="grid-column:1/-1;"><button class="ed" id="btnFinEmpty">'+(showEmptyFin?'ซ่อนสินค้าที่หมดแล้ว':'ดูสินค้าที่หมดแล้ว ('+_emptyN+')')+'</button></div>':'');
     if($('btnFinEmpty')) $('btnFinEmpty').onclick=()=>{ showEmptyFin=!showEmptyFin; rFin(); };
     rTrade();
+    nxTry(()=>nxHome('fin',[],null,[['cardTrade','สินค้าซื้อมาขาย'],['tFinIn','ประวัติผลิต'],['tFinPicnicOut','เบิกไปแพ็คปิกนิก'],['tFinAdj','ปรับยอด']]),'fin');
 
     $('finCards').querySelectorAll('[data-fincard]').forEach(c=>c.onclick=(ev)=>{
       if(ev.target && ev.target.hasAttribute && (ev.target.hasAttribute('data-finadj')||ev.target.hasAttribute('data-finfreeadj'))) return;
@@ -5778,6 +5921,7 @@ window.WPDAUTH = {
     $('dpDateSel').innerHTML='<option value="">— อัตโนมัติ (FIFO) —</option>'+dates.map(d=>'<option value="'+d+'">'+thDate(d)+'</option>').join('');
   }
   function rShip(){
+    nxTry(()=>nxShip(),'ship');
     if(!$('dpDate').value) $('dpDate').value=todayStr();
     if(!$('dpOrdSel').dataset.init){
       const keep=$('dpOrdSel').value,keepDate=$('dpDateSel').value;
@@ -6125,6 +6269,7 @@ window.WPDAUTH = {
     wcHBars($('chZipStock'), { rows:bag(zipS,'zip'), empty:'ยังไม่มีถุงซิล' });
   }
   function rSum(){
+    nxTry(()=>nxHome('sum',[],null,[['tLow','จุดเตือน'],['sumStats','ภาพรวมคลัง']]),'sum');
     renderMonthlyMaterials();
     const rawS=CALC.rawStock(S.fiberReceipts,PROD.wd);
     const finS=CALC.finStock(producedByOrder(),S.shipments,S.finAdjustments,PROD.sheetWd,PROD.orders);
@@ -6296,8 +6441,8 @@ window.WPDAUTH = {
     if(!hasStore){ storeDown=true; setSaveState('bad','ไม่รองรับ'); } else setSaveState('ok');
     const _customerLink=location.hash==='#customer-fabric';if(_customerLink)setFabStep('customer');
     const _v=_customerLink?{tab:'fabric',y:0,at:Date.now()}:loadView();
-    show(_v?_v.tab:'fiber');
-    if(_v){ setTimeout(()=>{ try{ if(_v.y) window.scrollTo(0,_v.y); if(_v.sheet && Date.now()-(+_v.at||0)<12*3600e3) openSheetKey(_v.sheet); }catch(e){} viewReady=true; saveView(); },60); }
+    show(_v?_v.tab:'fiber');if(_customerLink)nxOpen('fabric','customerStock');
+    if(_v){ setTimeout(()=>{ try{ if(_v.y&&!_customerLink) window.scrollTo(0,_v.y); if(_v.sheet && Date.now()-(+_v.at||0)<12*3600e3) openSheetKey(_v.sheet); }catch(e){} viewReady=true; saveView(); },60); }
     else viewReady=true;
   })();
 })();

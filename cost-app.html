@@ -153,7 +153,34 @@ html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b6
 #sk .content .panel .card{border-radius:17px}#sk .content .panel input:not([type=checkbox]):not([type=radio]),#sk .content .panel select{border-radius:10px}
 @media(max-width:580px){#sk .wd19 .wdTiles{gap:6px}#sk .wd19 .wdTiles button{font-size:13px;padding:11px 8px}#sk .wd19 summary{gap:7px;padding:12px 9px;font-size:14px}#sk .wd19 .wdNum{font-size:15px}#sk .wd19 small{font-size:12px}#sk .wd19 .wdTabs button{font-size:14px;padding:6px 9px}#sk .wd19 .wdHero{padding:16px}}
 </style>
-</head>
+<style>
+#sk #p-insights.salesOnly>:not(.wdTabs):not(#salesPane):not(dialog){display:none!important}
+#sk #salesPane[hidden],#sk #salesPane [hidden]{display:none!important}
+#sk #salesPane{font-variant-numeric:tabular-nums;min-width:0}
+#sk #salesPane .spLine{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+#sk #salesPane h2,#sk #salesPane h3{margin:0;line-height:1.45}
+#sk #salesPane h2{font-size:25px}#sk #salesPane h3{font-size:18px}
+#sk #salesPane small,#sk #spScope{color:var(--dim);font-size:14px}
+#sk #salesPane .ci-segment{margin:0}#sk #salesPane .ci-segment button{font-size:16px;min-height:40px}
+#sk .spFilters,#sk .spStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 8px}
+#sk .spFilters label{margin:0;min-width:0}#sk .spFilters select,#sk .spFilters input{margin-top:6px;font-size:16px}
+#sk #spLead{display:flex;align-items:center;gap:22px;text-align:left;padding:22px 26px;color:white;background:#084f49;border:none;border-radius:18px;cursor:pointer;width:100%;font:inherit;margin:16px 0}
+#sk #spLead svg{width:140px;flex:none}#sk #spLead strong,#sk .spStats strong{font:600 24px Kanit,sans-serif;display:block;overflow-wrap:anywhere}
+#sk #spLead .spGold{color:#ffdb88}#sk #spLead small{display:block;color:#cdf0e9}
+#sk #spLead .spQty{margin-left:auto;text-align:right;flex-shrink:0}#sk #spLead .spQty strong{font-size:32px}
+#sk #salesPane .spBox,#sk .spStats>div{padding:16px 22px;background:var(--panel);border:1px solid var(--border);border-radius:16px;margin:16px 0;min-width:0}
+#sk .spStats>div{margin:0}#sk #spSearch{max-width:220px;margin:0}
+#sk #salesPane .spRow{display:flex;gap:14px;align-items:center;width:100%;padding:13px 0;cursor:pointer;border:none;border-top:1px solid var(--border);background:none;color:var(--text);font:500 16px Kanit,sans-serif;text-align:left}
+#sk #salesPane .spRow:hover{background:var(--wash)}
+#sk .spRow .spN{display:grid;place-items:center;background:var(--wash);color:var(--text);border-radius:9px;width:32px;height:32px;flex:none}
+#sk .spRow:first-child .spN{background:#ffedbc;color:#825000}#sk .spRow:nth-child(2) .spN{background:#dfeaf4;color:#3c6180}#sk .spRow:nth-child(3) .spN{background:#fbe5d8;color:#95542a}
+#sk .spName{width:34%;overflow-wrap:anywhere}#sk .spTrack{flex:1;background:var(--wash);height:11px;border-radius:6px;overflow:hidden}
+#sk .spTrack i{display:block;height:100%;background:#61b6a9;border-radius:6px}#sk .spRow:first-child i{background:#008978}#sk .spRow strong{min-width:80px;text-align:right;font-size:18px}#sk .spRow small{width:65px;text-align:right}
+#sk .spTrend{display:flex;align-items:end;gap:8px;overflow:auto;margin:20px 0}
+#sk .spTrend div{flex:1;text-align:center;min-width:92px;font-size:15px}
+#sk .spTrend i{display:block;background:#94ccc2;width:54%;margin:6px auto;border-radius:8px 8px 0 0}#sk .spTrend div:last-child i{background:#008978}
+@media(max-width:700px){#sk #spLead svg{display:none}#sk #spLead{padding:14px;gap:8px}#sk #spLead strong,#sk #salesPane h2,#sk .spStats strong{font-size:19px}#sk #spLead .spQty{flex-shrink:1;min-width:100px}#sk #spLead .spQty strong{font-size:23px}#sk .spFilters{grid-template-columns:1fr 1fr}#sk .spFilters label:first-child{grid-column:span 2}#sk #salesPane .spBox,#sk .spStats>div{padding:10px}#sk #salesPane .spRow{gap:6px;font-size:14px}#sk .spRow strong{font-size:15px;min-width:50px}#sk .spStats{gap:5px}#sk #salesPane small{font-size:12px}#sk #spBuyers .spTrack{display:none}#sk #spBuyers .spName{flex:1}#sk .spRow .spN{width:25px;height:27px}#sk #salesPane .spRow strong{max-width:32%;overflow-wrap:anywhere}}
+</style></head>
 <body>
 <style>
   #sk, #sk * { box-sizing: border-box; }
@@ -1569,7 +1596,7 @@ window.WPDAUTH = {
   })();
 
   let customerInsightsCache=null;
-  const customerInsightsView={preset:'all',from:'',to:'',category:'',customerMetric:'ordersCount',source:'ordered',productMetric:'pieces'};
+  const customerInsightsView={preset:'all',from:'',to:'',category:'',customerMetric:'ordersCount',source:'shipped',productMetric:'pieces'};
   let customerInsightsVisible=null;
   function customerInsightsModel(){
     const refs=[PROD.orders,PROD.line,CUSTOMER_SALES,PRICE],c=customerInsightsCache,today=CustomerInsights.day(localISO());
@@ -1660,7 +1687,77 @@ window.WPDAUTH = {
     const rows=[...(product.ordered?.records||[]).map(r=>({...r,source:'ordered'})),...(product.shipped?.records||[]).map(r=>({...r,source:'shipped'}))].sort((a,b)=>b.date.localeCompare(a.date)||a.source.localeCompare(b.source));
     $('ciDetailTable').innerHTML='<thead><tr><th>วันที่</th><th>รายการ</th><th>แพ็ค</th><th>จำนวนสินค้า</th><th>มูลค่าประเมิน</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.date?thDate(x.date):'ไม่ระบุ')+'</td><td><span class="ci-status '+(x.source==='shipped'?'repeat':'once')+'">'+(x.source==='shipped'?'ส่งแล้ว':'ออเดอร์')+'</span></td><td>'+(x.packs==null?'ไม่ระบุ':ciNumber(x.packs,2))+'</td><td>'+(x.bulk?(x.kg==null?'ไม่ระบุน้ำหนัก':ciNumber(x.kg,2)+' กก.ตาม Standard'):(x.pieces==null?'ไม่ระบุ':ciNumber(x.pieces)+' ชิ้น/ใบ'))+'</td><td>'+(x.value==null?'ยังไม่มีราคา':'≈ '+ciNumber(x.value,2))+'</td></tr>').join('')+'</tbody>';
   }
-  let wdCostMode='customer',wdCalcRun=0;
+  let wdCostMode='product',wdCalcRun=0;
+  const salesPane=document.createElement('section'),insightRoot=$('p-insights'),salesTabs=$('wdCost').querySelector('.wdTabs');
+  salesPane.id='salesPane';salesPane.hidden=true;salesTabs.classList.add('costTabs');
+  salesTabs.querySelector('[data-wdmode="product"]').textContent='สินค้าขายดี';
+  insightRoot.prepend(salesTabs,salesPane);
+  salesPane.innerHTML='<div id="spMain"><div class="spLine"><h2>10 อันดับสินค้าขายดี</h2><div class="ci-segment" id="spSources"></div></div><div class="spFilters" id="spFilters"></div><div id="spScope"></div><button id="spLead" type="button"></button><div class="spBox"><div class="spLine"><div><h3 id="spLabel"></h3><small>แตะสินค้าเพื่อดูยอดแยกลูกค้า</small></div><input id="spSearch" type="search" placeholder="ค้นหาชื่อหรือขนาด" aria-label="ค้นหาชื่อหรือขนาด"></div><div id="spRows"></div></div><div class="spLine"><small id="spFoot"></small><button class="btn sec sm" id="spExport">ดาวน์โหลด CSV</button></div></div><div id="spDetails" hidden></div>';
+  for(const [key,label] of [['ciPreset','ช่วงเวลา'],['ciCategory','ประเภทสินค้า'],['ciProductMetric','จัดอันดับตาม'],['ciFrom','ตั้งแต่วันที่'],['ciTo','ถึงวันที่']]){
+    const field=$(key).cloneNode(true),wrap=document.createElement('label');field.id='sp'+key;wrap.textContent=label;wrap.append(field);$('spFilters').append(wrap);
+    field.onchange=()=>{$(key).value=field.value;$(key).onchange()};
+  }
+  $('spSources').append(...insightRoot.querySelectorAll('.ci-products [data-ci-source]'));
+  $('spExport').onclick=()=>$('ciExport').click();
+  let activeProduct=null,spY=0;
+  function spMode(){
+    const on=wdCostMode==='product';insightRoot.classList.toggle('salesOnly',on);salesPane.hidden=!on;
+    if(!on){activeProduct=null;return}
+    const v=customerInsightsView;
+    for(const key of ['ciPreset','ciCategory','ciProductMetric','ciFrom','ciTo']){
+      const el=$('sp'+key);el.value=$(key).value;el.parentElement.hidden=(key==='ciFrom'||key==='ciTo')&&v.preset!=='custom';
+    }
+    const err=$('ciDateError').textContent;
+    $('spScope').textContent=err||$('ciScope').textContent;
+    $('spScope').style.color=err?'var(--w-bad)':'';
+    $('spExport').disabled=!!err;
+    $('spMain').hidden=!!activeProduct&&!err;$('spDetails').hidden=!$('spMain').hidden;
+    if(activeProduct&&!err){const item=customerInsightsVisible.products.find(x=>x.key===activeProduct);if(item){spDetail(item);return}activeProduct=null;$('spDetails').hidden=true;$('spMain').hidden=false}
+    spList();
+  }
+  const spSource=()=>customerInsightsView.source==='shipped'?'ยอดส่งจริง':'ยอดสั่ง';
+  const spNumber=n=>ciNumber(n,customerInsightsView.productMetric==='ordersCount'?0:3);
+  const spEmpty=t=>'<div class="ci-empty">'+esc(t)+'</div>';
+  function spRow(index,label,value,percent,extra=''){
+    return '<button type="button" class="spRow"><span class="spN">'+index+'</span><span class="spName">'+esc(label)+'</span><span class="spTrack"><i style="width:'+Math.min(100,Math.max(0,percent))+'%"></i></span><strong>'+spNumber(value)+'</strong>'+extra+'<span aria-hidden="true">›</span></button>';
+  }
+  function spList(){
+    const invalid=$('ciDateError').textContent,products=invalid?[]:customerInsightsVisible.products,t=products[0],m=customerInsightsView.productMetric,q=$('spSearch').value.trim().toLowerCase(),lead=$('spLead');
+    const results=products.filter(x=>x.label.toLowerCase().includes(q)).slice(0,10);
+    $('spLabel').textContent=spSource()+' · '+ciUnit(m);
+    lead.hidden=!t||!!q;
+    if(t){
+      const picture=/หมอน/.test(t.category)?'<svg viewBox="0 0 154 116"><g transform="rotate(-11 77 58)"><path fill="#043d39" d="M8 30 Q35 38 70 32 T146 30 L144 107 Q80 97 8 107Z"/><path fill="#c2dcd9" d="M7 21 Q74 13 144 22 Q132 60 146 96 Q73 107 8 96 Q18 62 7 21"/><path fill="#f6fbfa" stroke="#bed6d4" d="M7 15 Q26 20 48 14 Q82 6 111 14 Q130 19 145 15 Q136 43 141 65 L146 91 Q130 86 114 92 Q78 101 45 92 Q25 87 8 91 Q19 55 7 15"/><path fill="none" stroke="#b1ccca" stroke-dasharray="3 3" d="M15 23 Q70 9 137 23 Q130 55 138 83 Q79 96 16 83 Q23 53 15 23Z"/><path d="M16 25l14 12M136 82l-14-10M18 81l12-12M134 25l-11 10" stroke="#b1ccca" fill="none"/></g></svg>':'<svg viewBox="0 0 120 100" aria-hidden="true"><path fill="#92d2c4" d="M5 64L63 38L115 62L57 91Z"/><path fill="#c9ece6" d="M5 49L63 23L115 47L57 76Z"/><path fill="#fff" d="M5 34L63 8L115 32L57 61Z"/></svg>';
+      lead.innerHTML=picture+'<span><b class="spGold">อันดับ 1 · '+spSource()+'</b><strong>'+esc(t.label)+'</strong><small>'+ciNumber(t.ordersCount)+' ออเดอร์ · ดูรายละเอียด →</small></span><span class="spQty"><strong>'+spNumber(t.amount)+'</strong>'+ciUnit(m)+'<small>'+ciNumber(t.share,1)+'% ของยอดที่มีข้อมูล</small></span>';
+      lead.onclick=()=>spEnter(t);
+    }
+    $('spRows').innerHTML=results.map(x=>spRow(x.rank,x.label,x.amount,100*x.amount/t.amount)).join('')||spEmpty(invalid|| (q?'ไม่พบสินค้าที่ค้นหา':'ยังไม่มีข้อมูลสำหรับหน่วยนี้ ลองเปลี่ยนหน่วยหรือเลือกยอดสั่ง'));
+    $('spRows').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>spEnter(results[i]));
+    $('spFoot').textContent=invalid?'':$('ciProductFoot').textContent+(m==='value'?' · มูลค่าประเมินตามราคาที่ตั้งไว้ เฉพาะรายการที่มีราคา':'')+(m==='ordersCount'?' · นับเฉพาะรายการที่เชื่อมกับออเดอร์':'');
+  }
+  $('spSearch').oninput=spList;
+  function spEnter(r){spY=scrollY;activeProduct=r.key;spMode();scrollTo(0,0);$('spBack').focus({preventScroll:true})}
+  function spDetail(r){
+    const view=customerInsightsView,m=view.productMetric,model=customerInsightsModel(),src=spSource(),unit=ciUnit(m),today=model.today;
+    const end=view.to&&view.to<today?view.to:today,k=CustomerInsights.cycle(end)||CustomerInsights.cycle(today),periods=[],map=new Map();
+    for(let i=4;i>=0;i--){const date=new Date(k+'-01T00:00:00Z');date.setUTCMonth(date.getUTCMonth()-i);const key=date.toISOString().slice(0,7);const period={key,...CustomerInsights.cycleRange(key),records:[]};periods.push(period);map.set(key,period)}
+    for(const rec of (view.source==='shipped'?model.shipmentRows:model.orderRows))if(rec.productKey===r.key&&rec.date<=end)map.get(CustomerInsights.cycle(rec.date))?.records.push(rec);
+    function amount(records){
+      if(!records.length)return 0;
+      if(m==='ordersCount'){const ids=new Set(records.map(x=>x.orderId).filter(Boolean));return ids.size||null}
+      const known=records.filter(x=>x[m]!=null);return known.length?known.reduce((n,x)=>n+x[m],0):null;
+    }
+    const points=periods.map(x=>amount(x.records)),max=Math.max(1,...points.map(x=>Math.abs(x||0)));
+    const buyers=new Map();for(const rec of r.records){if(!buyers.has(rec.buyer))buyers.set(rec.buyer,[]);buyers.get(rec.buyer).push(rec)}
+    const rows=[...buyers].map(([name,records])=>({name,n:amount(records)})).sort((a,b)=>(b.n??-Infinity)-(a.n??-Infinity)),peak=Math.max(1,...rows.map(x=>x.n||0));
+    const bars=periods.map((p,i)=>'<div><b>'+(points[i]==null?'—':spNumber(points[i]))+'</b><i style="height:'+Math.abs(points[i]||0)/max*110+'px;'+(points[i]<0?'background:#cd6659':'')+'"></i><small>'+ciShortDate(p.from)+'<br>– '+ciShortDate(p.to>end?end:p.to)+'</small></div>').join('');
+    const partial=r.records.some(x=>m==='ordersCount'?!x.orderId:x[m]==null);
+    $('spDetails').innerHTML='<button class="btn sec sm" id="spBack">← กลับไปอันดับสินค้า</button><div class="spLine"><h2>'+esc(r.label)+'</h2><small>'+esc($('ciScope').textContent)+'</small></div><div class="spStats">'+[[src+' ('+unit+')',spNumber(r.amount)],['ลูกค้าที่ระบุชื่อ',rows.filter(x=>x.name!=='ไม่ระบุลูกค้า').length+' ราย'],['ออเดอร์ที่เชื่อมโยง',r.ordersCount+' ครั้ง']].map(([s,n])=>'<div><small>'+s+'</small><strong>'+n+'</strong></div>').join('')+'</div>'+(partial?'<p>บางรายการไม่มีข้อมูลหน่วยนี้ ยอดรวมเฉพาะรายการที่คำนวณได้</p>':'')+'<div class="spBox"><h3>'+src+' 5 รอบย้อนหลัง · '+unit+'</h3><div class="spTrend">'+bars+'</div><small>รอบวันที่ 6–5 ถึง '+esc(thDate(end))+' · 0 ไม่มีรายการ · — ไม่มีข้อมูลหน่วยนี้</small></div><div class="spBox"><div class="spLine"><h3>ลูกค้าที่ซื้อสินค้านี้</h3><small>'+unit+' / สัดส่วน</small></div><div id="spBuyers">'+rows.map((x,i)=>spRow(i+1,x.name,x.n??0,100*x.n/peak,'<small>'+(x.n==null?'—':ciNumber(x.n/r.amount*100,1)+'%')+'</small>')).join('')+'</div><button class="btn sec sm" id="spAll">ดูรายการทั้งหมด</button></div>';
+    $('spBuyers').querySelectorAll('button').forEach((b,i)=>{if(rows[i].n==null)b.querySelector('strong').textContent='—';b.onclick=()=>{ciOpenBuyerProduct(rows[i].name,r.key);if(!$('ciDetail').open)$('ciDetail').showModal()}});
+    $('spAll').onclick=()=>ciOpenDetail('product',r.key);
+    $('spBack').onclick=()=>{activeProduct=null;spMode();scrollTo(0,spY)};
+  }
+
   function wdSalesReport(report,context){
     const chart=$('wdCost'),search=$('wdTerm'),area=$('p-insights').querySelector('.ci-charts');
     chart.hidden=false;const run=++wdCalcRun;
@@ -1679,9 +1776,10 @@ window.WPDAUTH = {
       area.querySelector('.ci-customers').hidden=wdCostMode!=='customer';
       area.querySelector('.ci-products').hidden=wdCostMode!=='product';
       $('wdProfit').hidden=!gainMode;
-      chart.querySelectorAll('[data-wdmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wdmode===wdCostMode)));
+      salesTabs.querySelectorAll('[data-wdmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wdmode===wdCostMode)));
       search.placeholder=wdCostMode==='product'?'ค้นสินค้าและขนาด':'ค้นชื่อลูกค้า';
       const filtered=a=>a.filter(r=>r.label.toLowerCase().includes(term));
+      spMode();if(wdCostMode==='product')return;
       if(!gainMode){
         const buyer=wdCostMode==='customer',target=$(buyer?'ciCustomerChart':'ciProductChart');
         const arr=filtered(buyer?customerInsightsVisible.buyers:customerInsightsVisible.products);
@@ -1693,7 +1791,7 @@ window.WPDAUTH = {
       $('wdProfit').querySelectorAll('[data-wdg]').forEach(b=>b.onclick=()=>{const x=ranked[+b.dataset.wdg];drill(x.items,x.name)})
     }
     search.oninput=draw;
-    chart.querySelectorAll('[data-wdmode]').forEach(b=>b.onclick=()=>{wdCostMode=b.dataset.wdmode;search.value='';draw()});
+    salesTabs.querySelectorAll('[data-wdmode]').forEach(b=>b.onclick=()=>{wdCostMode=b.dataset.wdmode;activeProduct=null;search.value='';draw();window.scrollTo(0,0)});
     $('wdHero').textContent='กำลังตรวจต้นทุนและราคาขาย…';draw();
     function batch(){
       if(run!==wdCalcRun||!$('p-insights').classList.contains('show'))return;
@@ -1732,7 +1830,7 @@ window.WPDAUTH = {
     $('ciCustomerMetric').onchange=()=>{view.customerMetric=$('ciCustomerMetric').value;rCustomerInsights();};
     $('ciProductMetric').onchange=()=>{view.productMetric=$('ciProductMetric').value;rCustomerInsights();};
     box.querySelectorAll('[data-ci-source]').forEach(b=>{const active=b.dataset.ciSource===view.source;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));b.onclick=()=>{view.source=b.dataset.ciSource;rCustomerInsights();};});
-    if($('ciDateError').textContent)return;
+    if($('ciDateError').textContent){spMode();return}
     const report=CustomerInsights.filter(model,view),buyers=CustomerInsights.rank(report.customers,view.customerMetric),products=CustomerInsights.rank(report.products,view.productMetric,view.productMetric==='pieces');
     customerInsightsVisible={report,buyers,products};
     $('ciCustomerTitle').textContent=view.customerMetric==='value'?'ลูกค้ามูลค่าสั่งสูง':'ลูกค้าที่สั่งบ่อย';
@@ -1746,7 +1844,7 @@ window.WPDAUTH = {
     $('ciCustomerFoot').textContent='แสดง '+Math.min(10,buyers.length)+' จาก '+buyers.length+' ลูกค้า · งานเดิมทำต่อหลายวันนับเป็นออเดอร์เดียว';
     const productLead=products[0];$('ciProductLead').innerHTML=productLead?'<b>'+esc(productLead.label)+'</b><span>'+ciValue(productLead.amount,view.productMetric)+' '+ciUnit(view.productMetric)+' · '+ciNumber(productLead.share,1)+'% ของยอดที่เปรียบเทียบได้</span>':'<span>ยังไม่มีข้อมูลในหน่วยที่เลือก</span>';
     $('ciProductChart').innerHTML=ciChart(products,view.productMetric,'product');
-    const bulk=report.products.some(p=>p.bulk),withoutQty=report.products.filter(p=>!p.known[view.productMetric]&&view.productMetric!=='ordersCount').length;
+    const bulk=report.products.some(p=>p.bulk),withoutQty=report.products.filter(p=>view.productMetric==='ordersCount'?!p.ordersCount:!p.known[view.productMetric]&&view.productMetric!=='ordersCount').length;
     $('ciProductFoot').textContent=(view.source==='shipped'?'ตามวันจัดส่ง ไม่ได้นับจากวันผลิต':'ตามจำนวนที่ลูกค้าสั่ง')+' · '+ciUnit(view.productMetric)+(view.productMetric==='pieces'&&bulk?' · ใยปั่น/ใยสางให้เลือกกก.หรือแพ็ค':'')+(withoutQty?' · '+withoutQty+' สินค้ายังไม่มีข้อมูลหน่วยนี้':'');
     const valueMode=view.customerMetric==='value'||view.productMetric==='value';$('ciValueNote').hidden=!valueMode;
     $('ciValueNote').textContent='มูลค่าประเมินจากราคาขายที่ตั้งไว้ ไม่ใช่ยอดรับเงินจริง · ออเดอร์ที่มีราคา '+report.stats.pricedOrders+'/'+report.stats.orders+' ออเดอร์';
@@ -4053,7 +4151,7 @@ window.WPDAUTH = {
   sections('price',['ใย','ผ้า','ถุง','แก๊ส'].map((s,i)=>[s,[price[i+1]]]),price[1]);
   sections('set',['ค่าเย็บ','ค่าแรง','ค่าใช้จ่ายแยกโรง','รายเดือน','กำไรและ VAT'].map((s,i)=>[s,[set[i]]]));
   const info=$('p-insights'),trend=info.querySelector('.ci-trend-surface');
-  info.querySelector('h2').textContent='อันดับและยอดผลิต';
+  info.querySelector('.ci-page-head h2').textContent='อันดับและยอดผลิต';
   info.querySelector('.ci-page-head p').remove();
   fold(trend,'แนวโน้มออเดอร์รายรอบ 6–5');
   function paintDaily(d){

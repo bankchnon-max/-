@@ -1381,7 +1381,7 @@ html[data-wpd-theme="dark"] #fr #p-order{--ow-orange:#ffb47e;--ow-orange-soft:#3
 <div class="wtHead"><h3>น้ำหนักเทียบ Standard รายออเดอร์</h3><button class="btn sec sm" id="weightCsv">ส่งออก CSV</button></div>
 <div class="scopeRow"><small id="weightRange"></small><select id="wtScope" aria-label="ช่วงรวมยอด"><option value="whole">รวมทั้งออเดอร์</option><option value="period">เฉพาะช่วงที่เลือก</option></select></div>
 <div id="weightOrders"></div></div>
-<div class="card" id="flowSpeed"><h3>ความเร็วผลิตงานเดียวกัน</h3><small>วันที่เลือกเทียบกับ 5 วันผลิตก่อนหน้าใน 90 วัน · เริ่มที่แพ็คแรก หักเวลาพักที่บันทึก</small><div id="flowChart"></div></div><div class="card">
+<div class="card" id="flowSpeed"><h3>เวลาผลิตงานเดียวกัน (นาที/แพ็ค) · ยิ่งน้อยยิ่งเร็ว</h3><small>วันที่เลือกเทียบกับ 5 วันผลิตก่อนหน้าใน 90 วัน · เริ่มที่แพ็คแรก หักเวลาพักที่บันทึก</small><div id="flowChart"></div></div><div class="card">
         <h3>📈 กราฟภาพรวม</h3>
         <div class="wc-h4">ผลิตรายวัน (30 วันที่มีผลิตล่าสุด ถึงวันที่เลือก)</div>
         <div id="chProd"></div>
@@ -3403,11 +3403,11 @@ window.WPDAUTH = {
       if(dayOf(l.time)!==date)continue;
       const d=idx.desc.get(l.orderId);if(!d?.code||!d.ppp)continue;
       const k=JSON.stringify([d.kind,d.layer,d.code,d.ppp]);if(shown.has(k))continue;shown.add(k);
-      const days=ProductionEta.dailyRates(groups.get(k)||[]).filter(r=>r.date<=date).map(r=>({...r,v:3600/(r.secondsPerPiece*d.ppp)}));
+      const days=ProductionEta.dailyRates(groups.get(k)||[]).filter(r=>r.date<=date).map(r=>({...r,v:r.secondsPerPiece*d.ppp/60}));
       const prev=days.filter(r=>r.date<date).slice(-5),now=days.find(r=>r.date===date),rows=now?[...prev,now]:prev;
-      const max=Math.max(1,...rows.map(r=>r.v)),avg=prev.reduce((s,r)=>s+r.v,0)/prev.length;
-      html+='<div class="flowGraph"><b>'+esc(orderById(d.id)?.code||d.code)+' · '+d.ppp+' ชิ้น/แพ็ค</b><small>'+(prev.length?'เฉลี่ย '+prev.length+' วันก่อนหน้า '+avg.toFixed(1)+' แพ็ค/ชม.':'ยังไม่มีวันก่อนหน้าให้เทียบ')+(now?' · วันที่เลือก '+now.v.toFixed(1)+' แพ็ค/ชม.':' · รอช่วงเวลาระหว่างแพ็ค')+'</small>'+
-      rows.map(r=>'<div class="flowBar"><span>'+r.date.slice(5).split('-').reverse().join('/')+'</span><i style="width:'+100*r.v/max+'%;background:'+(r===now?'#efaa42':'#20ae96')+'"></i><b>'+r.v.toFixed(1)+'</b></div>').join('')+'</div>';
+      const max=Math.max(0.001,...rows.map(r=>r.v)),avg=prev.length?prev.reduce((s,r)=>s+r.v,0)/prev.length:0;
+      html+='<div class="flowGraph"><b>'+esc(orderById(d.id)?.code||d.code)+' · '+d.ppp+' ชิ้น/แพ็ค</b><small>'+(prev.length?'เฉลี่ย '+prev.length+' วันก่อนหน้า '+avg.toFixed(2)+' นาที/แพ็ค':'ยังไม่มีวันก่อนหน้าให้เทียบ')+(now?' · วันที่เลือก '+now.v.toFixed(2)+' นาที/แพ็ค':' · รอช่วงเวลาระหว่างแพ็ค')+'</small>'+
+      rows.map(r=>'<div class="flowBar"><span>'+r.date.slice(5).split('-').reverse().join('/')+'</span><i style="width:'+100*r.v/max+'%;background:'+(r===now?'#efaa42':'#20ae96')+'"></i><b>'+r.v.toFixed(2)+' นาที/แพ็ค</b></div>').join('')+'</div>';
     }
     $('flowChart').innerHTML=html||'ไม่มีงานที่ระบุจำนวนชิ้นต่อแพ็คในวันที่เลือก';
   }
@@ -8750,5 +8750,5 @@ html[data-wpd-theme=dark] #fr .nav .nb.on{color:#ffca58}
 #fr #departmentBar>div{flex:1}
 #fr #departmentBar .btn{flex:1;white-space:nowrap;font-size:13px}}
 </style>
-<style>.flowNotice,.flowReady,.flowGraph{display:block;width:100%;text-align:left;font:inherit;line-height:1.55;padding:12px 15px;border-radius:12px;margin:10px 0;background:color-mix(in srgb,#16b89c 9%,var(--panel));color:var(--text);border:1px solid var(--border);border-left:4px solid #16ad95;overflow-wrap:anywhere}.flowNotice.watch{border-left-color:#e49a20;background:color-mix(in srgb,#efae37 10%,var(--panel))}.flowNotice.risk{border-left-color:#df554c;background:color-mix(in srgb,#ef5542 11%,var(--panel))}.flowNotice small,.flowReady small,.flowGraph small{display:block;color:var(--dim);font-size:14px}.flowStock{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;margin:12px 0}.flowStock progress{grid-column:1/-1;width:100%;height:8px;accent-color:#17b59d}.flowReady summary,#flowLogTitle{cursor:pointer;font-weight:700;padding:4px 0}.flowBar{display:grid;grid-template-columns:60px 1fr 55px;gap:10px;align-items:center;margin-top:7px}.flowBar i{height:12px;border-radius:4px}.flowBar b{text-align:right}.flowDue{font-size:13px;margin-top:4px}.flowRed,.flowReady .flowRed{color:var(--red,#e95549)}.flowGraph del{color:var(--dim)}#flowMore[hidden]{display:none}#fr .bagst.flowWatch{color:var(--text);border:1px solid #d99728;background:rgba(235,162,43,.12)}#fr .bagst.flowWatch button{color:var(--accent2)}</style></body>
+<style>.flowNotice,.flowReady,.flowGraph{display:block;width:100%;text-align:left;font:inherit;line-height:1.55;padding:12px 15px;border-radius:12px;margin:10px 0;background:color-mix(in srgb,#16b89c 9%,var(--panel));color:var(--text);border:1px solid var(--border);border-left:4px solid #16ad95;overflow-wrap:anywhere}.flowNotice.watch{border-left-color:#e49a20;background:color-mix(in srgb,#efae37 10%,var(--panel))}.flowNotice.risk{border-left-color:#df554c;background:color-mix(in srgb,#ef5542 11%,var(--panel))}.flowNotice small,.flowReady small,.flowGraph small{display:block;color:var(--dim);font-size:14px}.flowStock{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;margin:12px 0}.flowStock progress{grid-column:1/-1;width:100%;height:8px;accent-color:#17b59d}.flowReady summary,#flowLogTitle{cursor:pointer;font-weight:700;padding:4px 0}.flowBar{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px;align-items:center;margin-top:7px;font-variant-numeric:tabular-nums}.flowBar i{height:12px;border-radius:4px}.flowBar b{text-align:right}.flowDue{font-size:13px;margin-top:4px}.flowRed,.flowReady .flowRed{color:var(--red,#e95549)}.flowGraph del{color:var(--dim)}#flowMore[hidden]{display:none}#fr .bagst.flowWatch{color:var(--text);border:1px solid #d99728;background:rgba(235,162,43,.12)}#fr .bagst.flowWatch button{color:var(--accent2)}</style></body>
 </html>

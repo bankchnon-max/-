@@ -602,7 +602,7 @@ html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b6
   <div class="sideback" id="sideBack"></div>
   <aside class="sidemenu" id="sideMenu" aria-hidden="true">
     <div class="smhead"><img class="applogo" src="icons/windesign-logo.svg" alt="WinDesign"><b>เมนู</b><button type="button" class="smclose" id="sideClose" data-noguard="1" aria-label="ปิดเมนู">✕</button></div>
-    <div class="smsec">หน้า</div>
+    <div class="smsec">งานประจำ</div>
     <div class="smtabs" id="sideTabs">
       <button class="nb on" data-p="price"><span class="ic">💰</span>ราคาของ</button>
       <button class="nb" data-p="set"><span class="ic">⚙️</span>ตั้งค่า</button>
@@ -668,7 +668,8 @@ html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b6
 (function(){
   var m=document.getElementById('sideMenu'), bk=document.getElementById('sideBack');
   function open(){ m.classList.add('open'); bk.classList.add('show'); m.setAttribute('aria-hidden','false'); }
-  function close(){ m.classList.remove('open'); bk.classList.remove('show'); m.setAttribute('aria-hidden','true'); }
+  function close(){ m.classList.remove('open'); bk.classList.remove('show'); m.setAttribute('aria-hidden',String(innerWidth<1000)); }
+    const syncSide=()=>m.setAttribute('aria-hidden',String(innerWidth<1000&&!m.classList.contains('open')));syncSide();addEventListener('resize',syncSide);
   document.getElementById('menuBtn').onclick=open;
   document.getElementById('sideClose').onclick=close; bk.onclick=close;
   document.addEventListener('keydown',function(e){ if(e.key==='Escape' && m.classList.contains('open')) close(); });
@@ -958,17 +959,48 @@ html[data-wpd-theme="dark"] #sk #p-insights .ci-kpi-repeatPct{--ci-kpi-color:#b6
 
   </div>
 
-  <div class="nav">
-    <button class="nb on" data-p="price"><span class="ic">💰</span>ราคาของ</button>
-    <button class="nb" data-p="set"><span class="ic">⚙️</span>ตั้งค่า</button>
-    <button class="nb" data-p="job"><span class="ic">🧾</span>ต้นทุนจริง</button>
-    <button class="nb" data-p="quote"><span class="ic">🏷️</span>ตีราคา</button>
-    <button class="nb" data-p="sew"><span class="ic">🧵</span>ค่าเย็บ</button>
-    <button class="nb" data-p="insights"><span class="ic"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h16M6 16V9m6 7V4m6 12v-5" stroke-linecap="round"/></svg></span>ลูกค้า/สินค้า</button>
-    <button class="nb" data-p="sum"><span class="ic">📊</span>สรุป</button>
-  </div>
-
-  <div class="toast" id="toast"></div>
+<style>
+#sk{padding-bottom:0;--sea:light-dark(#086a64,#68decd);--wash:color-mix(in srgb,var(--text) 5%,var(--panel));font-variant-numeric:tabular-nums}
+#sk .content{max-width:1216px;padding:24px clamp(12px,3vw,32px) 52px}
+#sk .topbar{padding:16px clamp(12px,3vw,32px);box-shadow:none}
+#sk .topbar .sumline,#sk .topbar .applogo{display:none}
+#sk .topbar h1{margin:0;font-size:24px}
+#sk .topbar #clock{font-size:13px;margin-top:4px}
+#sk .sidemenu .smtabs .nb{gap:12px;min-height:48px;border-radius:10px;padding:10px 14px;font-size:16px}
+#sk .sidemenu .smtabs .nb.on{background:color-mix(in srgb,#15aa96 15%,var(--panel));color:var(--text);font-weight:600}
+#sk .sidemenu .smtabs .nb.on:before{background:#16ae97}
+#sk .groupTitle{margin:16px 4px 4px;font-size:13px;color:var(--dim);border-top:1px solid var(--border);padding-top:16px}
+#sk .costTabs,#sk #wdCost .wdTabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--border)}
+#sk .costTabs button,#sk #wdCost .wdTabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 16px;font:500 16px Kanit,sans-serif;min-height:44px;color:var(--dim);cursor:pointer;flex:none}
+#sk .costTabs button[aria-pressed=true],#sk #wdCost .wdTabs button[aria-pressed=true]{border-color:#12ad95;color:var(--text);font-weight:600;background:color-mix(in srgb,#12ad95 9%,transparent);border-radius:8px 8px 0 0}
+#sk .content .panel .card,#sk .costFold{border:1px solid var(--border);border-radius:14px;background:var(--panel);padding:20px;box-shadow:none;margin:0 0 16px;min-width:0}
+#sk .content .panel .card h3{font-size:18px;margin:0 0 14px}
+#sk .costPane[hidden],#sk .panel h3[hidden]{display:none!important}
+#sk .costFold summary{cursor:pointer;font:500 16px Kanit,sans-serif}
+#sk .content .panel .costFold>.card{padding:0;border:0;margin:12px 0 0}
+#sk .dayTable{padding:14px 0 0;margin:14px 0 0;border:0;border-radius:0;border-top:1px solid var(--border)}
+#sk .dailyGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+#sk .dailyGrid button{display:flex;flex-direction:column;align-items:start;text-align:left;gap:4px;padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--wash);color:var(--text);font:500 15px Kanit,sans-serif;cursor:pointer;min-width:0}
+#sk .dailyGrid strong{font-size:clamp(19px,2.1vw,30px);overflow-wrap:anywhere;max-width:100%;line-height:1.35}
+#sk .dailyGrid span{display:flex;justify-content:space-between;width:100%}
+#sk .dailyGrid span:after{content:'↗';opacity:.6}
+#sk .dailyGrid .gain{background:#096c61;color:white}
+#sk .dailyGrid .loss{background:#983f37;color:white}
+#sk .dailyNote{margin-top:12px;font-size:14px;color:var(--dim)}
+#sk .scr{overflow:auto;max-width:100%}
+#sk td,#sk th{padding:12px 10px;font-size:14px}
+#sk .content .rf>*{min-width:0}
+#sk #jobSel{margin-top:8px}
+#sk #btnSavePrice,#sk #btnSaveSet{position:sticky;bottom:12px;z-index:4;width:auto;min-width:180px;display:block;margin-left:auto;box-shadow:0 0 0 5px var(--panel)}
+#sk #wdHero{border-radius:12px;margin-bottom:16px}
+#sk #p-insights .ci-page-head h2{font-size:18px}
+#sk .costTabs button:hover,#sk .dailyGrid button:hover{background:color-mix(in srgb,#13a794 15%,var(--panel));color:var(--text)}
+@media(min-width:1150px){#sk .estimate:not([hidden]){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:16px;align-items:start}#sk .estimate>.card{grid-column:1}#sk .estimate>.card:last-child{grid-column:2;grid-row:1/4;position:sticky;top:16px}}
+@media(max-width:850px){#sk .dailyGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sk .content .panel .card,#sk .costFold{padding:14px}#sk .costTabs button,#sk #wdCost .wdTabs button{padding:8px 10px;font-size:15px}#sk .dailyGrid button{padding:12px}#sk .topbar h1{font-size:20px}#sk .content{padding-top:12px}}
+@media(max-width:520px){#sk .dailyGrid button{font-size:13px;padding:10px}#sk .dailyGrid strong{font-size:18px}#sk .rf{flex-wrap:wrap}#sk .rf>div{flex-basis:130px}#sk #btnSavePrice,#sk #btnSaveSet{width:100%}}
+#sk #wdHero[hidden]{display:none!important}#sk #jobSel[size]:not([size="1"]){height:auto;min-height:96px}#sk .dailyGrid button:nth-child(1){border-top:3px solid #23988d}#sk .dailyGrid button:nth-child(2){border-top:3px solid #df914f}#sk .dailyGrid button:nth-child(4){border-top:3px solid #648dce}
+</style>
+<div class="toast" id="toast"></div>
 </div>
 
 <script>
@@ -1643,7 +1675,7 @@ window.WPDAUTH = {
     }
     function draw(){
       const term=search.value.trim().toLowerCase(),gainMode=wdCostMode==='gain';
-      area.hidden=gainMode;
+      area.hidden=gainMode;$('wdHero').hidden=!gainMode;
       area.querySelector('.ci-customers').hidden=wdCostMode!=='customer';
       area.querySelector('.ci-products').hidden=wdCostMode!=='product';
       $('wdProfit').hidden=!gainMode;
@@ -2715,7 +2747,7 @@ window.WPDAUTH = {
   let QUOTES = [];
   let SEWPAY = { since:'', pays:[] };
   const SEWSEL = new Set();   /* รายการรับกลับที่ติ๊กไว้จะจ่าย (retId) */
-  let current='price', lastHash='';
+  let current='sum', lastHash='';
 
   const hasStore = !!(window.storage && window.storage.get && window.storage.set);
   let storeDown = !hasStore;
@@ -3285,6 +3317,7 @@ window.WPDAUTH = {
     if(!inp.value){ const today=localISO().slice(0,10), ds=PROD.line.map(l=>String(l.time).slice(0,10)).filter(d=>d<=today).sort(); inp.value=ds.length?ds[ds.length-1]:today; }
     const d=dayCloseData(inp.value), R_=v=>'<td style="text-align:right">'+v+'</td>';
     const pc=v=>v==null?'—':'<span style="color:'+(v<0?'var(--w-bad,#d33)':'var(--w-green,#16a34a)')+'">'+(v<0?'−':'')+fmtBaht(Math.abs(v))+'</span>';
+    paintDaily(d);
     if(!d.jobs.length && !(d.tot.total>0)){ $('tDayClose').innerHTML='<tr><td class="empty">วันที่ '+thDate(d.day)+' ไม่มีการผลิต</td></tr>'; $('dcNote').innerHTML=''; return; }
     $('tDayClose').innerHTML='<tr><th>งาน / ไซซ์</th><th style="text-align:right">ผลิต</th><th style="text-align:right">ต้นทุน</th><th style="text-align:right">ต้นทุน/ชิ้น</th><th style="text-align:right">ราคาขาย</th><th style="text-align:right">ยอดขาย</th><th style="text-align:right">กำไร</th></tr>'+
       d.jobs.map(x=>'<tr data-dcjob="'+x.id+'" style="cursor:pointer"><td>'+esc(orderLabel(x.o))+'</td>'+R_(fmtInt(x.r.packs)+' แพ็ค · '+fmtInt(x.r.pieces)+' ชิ้น')+R_(fmtBaht(x.r.total))+R_(x.r.pieces?fmtBaht(r2(x.r.total/x.r.pieces)):'—')+
@@ -3294,12 +3327,13 @@ window.WPDAUTH = {
       '<tr style="border-top:2px solid var(--w-border,#ccd)"><td><b>รวมทั้งวัน</b></td>'+R_('<b>'+fmtInt(d.tot.packs)+' แพ็ค · '+fmtInt(d.tot.pieces)+' ชิ้น</b>')+R_('<b>'+fmtBaht(d.tot.total)+'</b>')+R_('')+R_('')+
         R_(d.noPrice.length===d.jobs.length?'—':'<b>'+fmtBaht(d.sales)+'</b>')+R_(d.noPrice.length?'<span class="bdg warn">ใส่ราคาไม่ครบ</span>':'<b>'+pc(d.profit)+'</b>'+(d.sales>0?' <span style="color:var(--w-dim,#667385)">('+Math.round(d.profit/d.sales*1000)/10+'%)</span>':''))+'</tr>';
     $('dcNote').innerHTML=thDate(d.day)+' · '+d.jobs.length+' งาน · ต้นทุนของแต่ละงานคิดเฉพาะวันนี้ (ใย ถุง ผ้า ค่าแรง ไฟ ส่ง แก๊ส ดอกเบี้ย แบ่งตามชั่วโมงเดินเครื่อง) · ยอดขาย = ที่ผลิตวันนี้ × ราคาขายของไซซ์ · แตะแถวเพื่อดูต้นทุนทั้งงาน'+
-      (d.noPrice.length?'<br><span class="bdg warn">ยังไม่ใส่ราคาขาย '+d.noPrice.length+' งาน</span> ใส่ราคาให้ครบก่อนถึงจะเห็นกำไรรวมของวัน (แตะแถวงานนั้น แล้วใส่ราคาที่ตารางแยกรายการด้านล่าง)':'');
+      (d.noPrice.length?'<br><span class="bdg warn">ยังไม่ใส่ราคาขาย '+d.noPrice.length+' งาน</span> ใส่ราคาให้ครบก่อนถึงจะเห็นกำไรรวมของวัน (แตะแถวงานเพื่อเปิดหน้าต้นทุนจริงและใส่ราคาขาย)':'');
   }
   $('dcDay').addEventListener('change', renderDayClose);
   $('tDayClose').addEventListener('click', e=>{ const tr=e.target.closest('[data-dcjob]'); if(!tr) return;
-    const sel=$('jobSel'); if(![...sel.options].some(o=>o.value===tr.dataset.dcjob)) return;
-    sel.value=tr.dataset.dcjob; _jobAuto=false; renderJobCost(); sel.scrollIntoView({ behavior:'smooth', block:'start' }); });
+    const id=tr.dataset.dcjob; show('job');
+    const sel=$('jobSel'); if(![...sel.options].some(o=>o.value===id)) return;
+    sel.value=id; _jobAuto=false; renderJobCost(); sel.scrollIntoView({ behavior:'smooth', block:'start' }); });
   $('btnDcCsv').onclick=()=>{
     const day=$('dcDay').value; if(!day) return;
     const d=dayCloseData(day), n=v=>v==null?'':Math.round((+v||0)*100)/100;
@@ -3325,7 +3359,7 @@ window.WPDAUTH = {
     const want=now.length?now[0].o.id:(rest[0]&&rest[0].id);
     if(prev && !_jobAuto && [...sel.options].some(x=>x.value===prev)) sel.value=prev;
     else if(want){ sel.value=want; _jobAuto=true; }
-    renderDayClose();
+    find.oninput();
     renderJobCost();
   }
   /* 💵 ราคาขาย → ยอดขาย − ต้นทุนรวม = กำไร
@@ -3453,7 +3487,7 @@ window.WPDAUTH = {
         '<div class="scr"><table><tr><th>ใย</th><th style="text-align:right">กก./สูตร</th><th style="text-align:right">สัดส่วน</th><th style="text-align:right">บาท/กก.</th><th style="text-align:right">บาท/สูตร</th><th>ราคาจาก</th></tr>'+
         rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td style="text-align:right">'+r2(r.kg)+'</td><td style="text-align:right">'+(kgSum?Math.round(r.kg/kgSum*1000)/10:0)+'%</td><td style="text-align:right">'+(r.price>0?fmtBaht(r.price):'<span class="bdg warn">ยังไม่มีราคา</span>')+'</td><td style="text-align:right">'+fmtBaht(r.baht)+'</td><td style="color:var(--dim);font-size:12px">'+esc(r.src)+'</td></tr>').join('')+
         '<tr><td><b>รวม</b></td><td style="text-align:right"><b>'+r2(kgSum)+'</b></td><td></td><td style="text-align:right"><b style="color:var(--accent2);font-size:16px">'+fmtBaht(perKg)+'</b></td><td style="text-align:right"><b>'+fmtBaht(bahtSum)+'</b></td><td style="font-size:12px">← สูตรนี้ตกกิโลละ <b>'+fmtBaht(perKg)+'</b> บาท</td></tr></table></div>'+
-        (miss.length?'<div class="sumline" style="color:var(--yellow)">ยังไม่ได้ใส่ราคา: '+esc(miss.join(', '))+' — ใส่ที่แท็บ "ราคาของ" แล้วตัวเลขจะครบ</div>':'');
+        (miss.length?'<div class="sumline" style="color:var(--yellow)">ยังไม่ได้ใส่ราคา: '+esc(miss.join(', '))+' — ใส่ที่แท็บ "ราคาวัตถุดิบ" แล้วตัวเลขจะครบ</div>':'');
     }).join('')+'<div class="sumline" style="margin-top:8px;">บาท/กก. = ค่าใยทั้งสูตร ÷ น้ำหนักใยทั้งสูตร · ราคาใยใช้ของก้อนที่หักจริงในรอบของสูตรนั้น (ถ้ายังไม่มี ใช้ราคามาตรฐาน) · ยังไม่รวมของเสีย/ค่าแรง</div>';
   }
   function renderJobCost(){
@@ -3881,6 +3915,7 @@ window.WPDAUTH = {
       : '<span class="bdg ok">ไม่มีจุดผิดปกติ</span> ข้อมูลครบ ตัวเลขดูปกติ';
   }
   function rSum(){
+    renderDayClose();
     $('perMode').onchange=rPeriod; if($('perPlant')) $('perPlant').onchange=rPeriod; rPeriod();
     $('btnPerCsv').onclick=exportPeriodCsv;
     $('scMode').onchange=rScrap; $('scPlant').onchange=rScrap; try{ rScrap(); }catch(e){ console.error('scrap',e); }
@@ -3960,6 +3995,74 @@ window.WPDAUTH = {
   /* ═══════════════════════════════════════════════════════════════
      NAV + BOOT
      ═══════════════════════════════════════════════════════════════ */
+  const pageNames={sum:'ภาพรวม',job:'ต้นทุนจริง',quote:'ตีราคา',insights:'ลูกค้าและสินค้า',sew:'ค่าเย็บ',price:'ราคาวัตถุดิบ',set:'ตั้งค่าต้นทุน'};
+  const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6M9 12h6','M3 4h10l9 9-9 9-10-10z M8 8h.1','M3 20h18 M5 16v-5 M12 16V4 M19 16V8','M5 4h14l-2 4v8l2 4H5l2-4V8z M7 8h10M7 12h10M7 16h10','M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10','M3 7h6m4 0h8M3 17h11m4 0h3M9 5h4v4H9zM14 15h4v4h-4z'];
+  Object.keys(pageNames).forEach((p,i)=>{
+    const b=$('sideTabs').querySelector('[data-p="'+p+'"]');
+    if(i===5)$('sideTabs').insertAdjacentHTML('beforeend','<div class="groupTitle">ข้อมูลตั้งต้น</div>');
+    $('sideTabs').append(b);
+    b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'+pageNames[p];
+  });
+  const cards=p=>Array.from($('p-'+p).querySelectorAll(':scope > .card'));
+  const [home,job,quote,price,set,sew]=['sum','job','quote','price','set','sew'].map(cards);
+  document.querySelectorAll('.panel .card').forEach(c=>c.dataset.wfold='no');
+  function sections(p,groups,before){
+    const root=$('p-'+p),bar=document.createElement('div');
+    bar.className='costTabs';bar.setAttribute('role','group');bar.setAttribute('aria-label',pageNames[p]);
+    root.insertBefore(bar,before||root.firstChild);
+    const buttons=groups.map(([label,nodes])=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;bar.append(b);
+      const pane=document.createElement('div');pane.className='costPane';pane.append(...nodes);bar.after(pane);
+      b.onclick=()=>buttons.forEach(([btn,box])=>{btn.setAttribute('aria-pressed',String(btn===b));box.hidden=btn!==b});
+      return [b,pane];
+    });
+    buttons[0][0].onclick();
+    return i=>buttons[i][0].onclick();
+  }
+  function fold(card,title){
+    const box=document.createElement('details');box.className='costFold';
+    const label=document.createElement('summary');label.textContent=title;card.before(box);box.append(label,card);
+    card.querySelector('h3').hidden=true;
+  }
+  const day=job[0];day.querySelector('h3').textContent='ผลผลิตรายวัน';
+  const daily=document.createElement('div');daily.id='costDaily';day.querySelector('.scr').before(daily);
+  const detail=document.createElement('details');detail.className='costFold dayTable';
+  detail.innerHTML='<summary>ดูต้นทุนและกำไรแยกตามงาน</summary>';
+  detail.append(day.querySelector('.scr'),$('dcNote'));day.append(detail);
+  home[4].querySelector('h3').textContent='สะสมทุกงาน';
+  home[0].querySelector('h3').textContent='รายการที่ต้องตรวจ';
+  home[2].querySelector('h3').textContent='ต้นทุนตัดผ้า';
+  home[3].querySelector('h3').textContent='ของเสียจากการผลิต';
+  sections('sum',[['รายวัน',[day,home[0]]],['ตามช่วงเวลา',[home[1]]],['แยกตามงาน',[home[4],home[5],home[6],home[7],home[8]]],['ตัดผ้า',[home[2]]],['ของเสีย',[home[3]]]]);
+  fold(home[6],'เทียบราคาที่ประเมินกับต้นทุนจริง');fold(home[7],'กำลังการผลิต');fold(home[8],'ราคาวัตถุดิบที่ใช้คำนวณ');
+  job[1].after(job[2],job[4],job[6],job[3],job[5],job[7]);
+  job[6].querySelector('h3').textContent='ราคาขายและรายการต้นทุน';
+  fold(job[3],'วันที่และเวลาผลิต');fold(job[7],'ตรวจที่มาของตัวเลข');
+  const find=document.createElement('input');find.type='search';find.placeholder='ค้นหาลูกค้า สินค้า หรือขนาด';find.setAttribute('aria-label',find.placeholder);
+  $('jobSel').before(find);find.oninput=()=>{const q=find.value.trim().toLowerCase();for(const o of $('jobSel').options)o.hidden=!o.text.toLowerCase().includes(q);
+    const hits=Array.from($('jobSel').options).filter(o=>!o.hidden);$('jobSel').size=q?Math.min(5,Math.max(2,hits.length)):1;
+    $('jobHits').textContent=q?(hits.length?'พบ '+hits.length+' งาน · เลือกงานเพื่อดูต้นทุน':'ไม่พบงานที่ค้นหา'):'';
+  };
+  find.after(Object.assign(document.createElement('div'),{id:'jobHits',className:'sumline'}));
+  $('jobSel').addEventListener('change',()=>{find.value='';find.oninput()});
+  sections('quote',[['คำนวณราคา',quote.slice(0,4)],['ใบตีราคาที่บันทึก',quote.slice(4)]]);
+  quote.slice(0,3).forEach((c,i)=>c.querySelector('h3').textContent=['1  ข้อมูลงาน','2  วัตถุดิบ','3  ค่าแรง เวลา และกำไร'][i]);
+  quote[0].parentNode.classList.add('estimate');
+  sew[0].querySelector('h3').textContent='ยอดค้างจ่ายแยกตามช่าง';
+  sections('sew',[['รอจ่าย',sew.slice(0,2)],['ประวัติการจ่าย',[sew[2]]]]);
+  sections('price',['ใย','ผ้า','ถุง','แก๊ส'].map((s,i)=>[s,[price[i+1]]]),price[1]);
+  sections('set',['ค่าเย็บ','ค่าแรง','ค่าใช้จ่ายแยกโรง','รายเดือน','กำไรและ VAT'].map((s,i)=>[s,[set[i]]]));
+  const info=$('p-insights'),trend=info.querySelector('.ci-trend-surface');
+  info.querySelector('h2').textContent='อันดับและยอดผลิต';
+  info.querySelector('.ci-page-head p').remove();
+  fold(trend,'แนวโน้มออเดอร์รายรอบ 6–5');
+  function paintDaily(d){
+    const any=d.jobs.length>0,full=any&&!d.noPrice.length;
+    const items=[['ยอดขายประมาณ',any&&d.noPrice.length<d.jobs.length?fmtBaht(d.sales):'—','บาท'],['ต้นทุนทั้งวัน',fmtBaht(d.tot.total),'บาท'],[full&&d.profit<0?'ขาดทุนประมาณ':'กำไรประมาณ',full?fmtBaht(Math.abs(d.profit)):'—','บาท'],['ผลิตได้',fmtInt(d.tot.packs||0),'แพ็ค']];
+    daily.innerHTML='<div class="dailyGrid">'+items.map(([s,n,u],i)=>'<button type="button" class="'+(i===2&&full?(d.profit<0?'loss':'gain'):'')+'"><span>'+s+'</span><strong>'+n+'</strong><small>'+u+'</small></button>').join('')+'</div><div class="dailyNote">'+(d.noPrice.length?'ยังขาดราคาขาย '+d.noPrice.length+' งาน · ยอดขายรวมเฉพาะงานที่มีราคา จึงยังไม่แสดงกำไร':any?'ยอดขายประมาณจากจำนวนที่ผลิต × ราคาขายก่อน VAT':'ไม่มีงานผลิตในวันที่เลือก')+'</div>';
+    daily.querySelectorAll('button').forEach(b=>b.onclick=()=>{detail.open=true;detail.scrollIntoView({block:'nearest'})});
+  }
+
   function renderPanel(){
     if(current==='insights') rCustomerInsights();
     else if(current==='price') rPrice();
@@ -3971,6 +4074,8 @@ window.WPDAUTH = {
   }
   function show(p){
     current=p; formDirty=false;
+    document.querySelector('#sk .apptitle').textContent=pageNames[p];
+    if(p==='job')find.value='';
     document.querySelectorAll('.panel').forEach(el=>el.classList.remove('show'));
     const el=$('p-'+p); if(el) el.classList.add('show');
     document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('on', b.getAttribute('data-p')===p));
@@ -4184,7 +4289,7 @@ window.WPDAUTH = {
     lastHash=await wpdLoadFirst(readAll);
     try{ lastPulse=await pulses(); }catch(e){}
     if(!hasStore){ storeDown=true; setSaveState('bad','ไม่รองรับ'); } else setSaveState('ok');
-    show('price');
+    show('sum');
   })();
 })();
 </script>
